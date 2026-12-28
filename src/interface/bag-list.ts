@@ -1,7 +1,7 @@
 import type { Built,Organization } from '../build/bags.ts'
 import type { Stage } from '../render/stage.ts'
 import { studio } from '../render/photographer.ts'
-import { $,button,dialogOpen,escape,number } from './controls.ts'
+import { $,box,button,dialogOpen,escape,number,type UiCheckboxElement } from './controls.ts'
 import { icon } from './icons.ts'
 
 export function bagList(stage:Stage,guide:Organization,progress:Built,last:number,images:Map<number,string>,
@@ -26,7 +26,7 @@ export function bagList(stage:Stage,guide:Organization,progress:Built,last:numbe
           <span class="bag-model">${images.has(j)?`<img src="${images.get(j)}" alt="">`:icon('cube',20)}</span>
           <span class="bag-title"><small>Bag ${j+1} · ${number(bag.count)} ${bag.count===1?'piece':'pieces'}</small><strong>${escape(bag.name)}</strong></span>
         </button>
-        <input type="checkbox" class="built" data-bag-done="${j}" aria-label="Bag ${j+1} built">
+        ${box(`class="built" data-bag-done="${j}" aria-label="Bag ${j+1} built"`)}
       </div>`).join('')}</div>
     <div class="guide-foot" id="bag-foot"></div>`
   const panel=$('#bags')
@@ -42,7 +42,7 @@ export function bagList(stage:Stage,guide:Organization,progress:Built,last:numbe
       const done=progress.complete(bags[j])
       row.classList.toggle('finished',done)
       row.classList.toggle('viewing',j===active)
-      $<HTMLInputElement>('input',row).checked=done
+      $<UiCheckboxElement>('ui-checkbox',row).checked=done
       $('[data-bag]',row).setAttribute('aria-pressed',String(j===active))
     }
     // Continue from the bookmarked step, including when a builder started
@@ -99,9 +99,9 @@ export function bagList(stage:Stage,guide:Organization,progress:Built,last:numbe
     if(el.classList.contains('prepare-bag')&&active>=0)prepare(active)
   }
   const mark=(e:Event)=>{
-    const el=e.target as HTMLInputElement
+    const el=e.target as UiCheckboxElement
     if(el.dataset.bagDone===undefined)return
-    progress.mark(bags[Number(el.dataset.bagDone)],el.checked)
+    progress.mark(bags[Number(el.dataset.bagDone)],el.checked===true)
     save()
     redraw()
   }

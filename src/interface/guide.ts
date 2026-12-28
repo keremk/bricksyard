@@ -7,7 +7,7 @@ import { playback } from './playback.ts'
 import { prepare } from './prepare.ts'
 import { grid,type Grid } from '../build/locations.ts'
 import { item,shade } from '../catalog/parts.ts'
-import { $,button,escape,number,picture } from './controls.ts'
+import { $,button,check,escape,number,picker,picture,slider,type UiCheckboxElement,type UiSelectElement,type UiSliderElement } from './controls.ts'
 import { icon } from './icons.ts'
 import { map } from './map.ts'
 import type { Project } from '../project/format.ts'
@@ -31,6 +31,8 @@ export class Guide {
   private inner=0
   private key:string
   private lastId=0
+  // Draws the plan of this step again, in the colors of the theme.
+  redraw=()=>{}
   constructor(model:Project,stage:Stage){
     this.model=model
     this.stage=stage
@@ -159,26 +161,27 @@ export class Guide {
       <p class="datum">Count from the top left of the plan. Three plates equal one brick in height.</p>`:''}
       </div>
       <div class="guide-foot">
-        <label class="check" id="step-built"><input type="checkbox" id="built" ${this.built.complete({pieces:adding})?'checked':''}>${one?'Placed':'Step built'}</label>
-        <label class="check"><input type="checkbox" id="one" ${one?'checked':''}> One at a time</label>
-        <label class="check"><input type="checkbox" id="follow" ${this.follow?'checked':''}> Follow step</label>
-        <label class="check"><input type="checkbox" id="isolate" ${this.isolated?'checked':''}> ${one?'Isolate part':'Show only new parts'}</label>
+        ${check('built',one?'Placed':'Step built',this.built.complete({pieces:adding}),' id="step-built"')}
+        ${check('one','One at a time',one)}
+        ${check('follow','Follow step',this.follow)}
+        ${check('isolate',one?'Isolate part':'Show only new parts',this.isolated)}
         <p>Earlier pieces appear pale. ${one?'':'Tap a part to find each copy.'}</p>
         <button class="outline" type="button" data-action="guide">Back to building</button>
       </div>`
     $('#steps').innerHTML=`<button class="icon" data-action="prev" aria-label="Previous step" ${first?'disabled':''}>${icon('left',18)}</button>
-      <label class="jump"><select id="jump" aria-label="Jump to bag">
-        ${this.guide.bags.map((s,i)=>
-          `<option value="${s.start}" ${bagIndex===i?'selected':''}>${i+1} · ${escape(s.name)}</option>`
-        ).join('')}</select></label>
-      <input id="scrub" aria-label="Step in bag ${bagIndex+1}" type="range" min="1" max="${totalInBag}" value="${numberInBag}" ${totalInBag===1?'hidden':''}>
+      <div class="jump">${picker('jump','Jump to bag',this.guide.bags.map((s,i)=>[String(s.start),i+1+' · '+s.name]),String(bag.start),'quiet')}</div>
+      ${totalInBag===1?'':slider('scrub','Step in bag '+(bagIndex+1),1,totalInBag,numberInBag)}
       <span class="step-number"><input type="number" id="step-number" value="${numberInBag}" inputmode="numeric" min="1" max="${totalInBag}" aria-label="Go to step in bag ${bagIndex+1}" style="width:3.3ch" ${totalInBag===1?'readonly':''}> / ${number(totalInBag)}</span>
       <button class="primary" data-action="${last?'guide':'next'}">${last?'Done':nextBag?'Next bag':'Next'}${icon('right',16)}</button>`
-    if(one)map($<HTMLCanvasElement>('#plan'),this.world,shown,selected)
+    this.redraw=()=>{
+      const plan=document.querySelector<HTMLCanvasElement>('#plan')
+      if(plan)map(plan,this.world,shown,selected)
+    }
+    this.redraw()
     $('.to-bags').onclick=()=>this.overview(bagIndex)
     $('.prepare-bag').onclick=()=>this.prepareBag(bagIndex)
     $('#built').onchange=e=>{
-      this.built.mark({pieces:adding},(e.target as HTMLInputElement).checked)
+      this.built.mark({pieces:adding},(e.target as UiCheckboxElement).checked===true)
       this.record()
     }
     $('#one').onchange=()=>{
@@ -193,8 +196,9 @@ export class Guide {
       this.isolated=!this.isolated
       this.show(step,inner)
     }
-    $('#jump').onchange=()=>this.show(Number($<HTMLSelectElement>('#jump').value))
-    $('#scrub').onchange=()=>this.openBag(bagIndex,Number($<HTMLInputElement>('#scrub').value)-1)
+    $('#jump').onchange=()=>this.show(Number($<UiSelectElement>('#jump').value))
+    const scrub=document.querySelector<UiSliderElement>('#scrub')
+    if(scrub)scrub.onchange=()=>this.openBag(bagIndex,Number(scrub.value)-1)
     const go=$<HTMLInputElement>('#step-number')
     go.onfocus=()=>go.select()
     go.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go.blur()}}

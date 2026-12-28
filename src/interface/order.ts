@@ -5,7 +5,7 @@ import { brickLink,brickLinkUpload,brickLinkPage,brickLinkHelp,wanted } from '..
 import { pref } from '../project/store.ts'
 import type { Project } from '../project/format.ts'
 import { download,filename } from '../project/transfer.ts'
-import { $,closeDialog,escape,money,number,openDialog,search,picture } from './controls.ts'
+import { $,check,closeDialog,escape,money,number,openDialog,picker,search,picture,type UiCheckboxElement,type UiSelectElement } from './controls.ts'
 import { icon } from './icons.ts'
 import { uses } from './uses.ts'
 
@@ -37,7 +37,7 @@ export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,init
     <div class="order-main">
       <div class="order-table">
         <div class="table-tools">${search('find-part','Search name, color or ID')}
-          <label class="check"><input type="checkbox" id="needed"> Still needed</label></div>
+          ${check('needed','Still needed')}</div>
         <div class="headings line">${columns.map((c,n)=>`<button type="button" data-orderby="${c}">${headings[n]}</button>`).join('')}</div>
         <div id="rows" class="scroller"></div>
       </div>
@@ -49,11 +49,9 @@ export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,init
         <input type="file" id="collection-file" accept=".csv,text/csv" hidden>
         <button id="collection" type="button" class="action outline">${icon('upload',15)} Import owned CSV</button>
         <div id="adjustment" aria-live="polite"></div>
-        <label class="field">Supplier<select id="supplier">
-          <option value="lego">LEGO Pick a Brick</option><option value="bricklink">BrickLink</option><option value="owl">Brick Owl</option>
-        </select></label>
-        <label id="market-field" class="field">Store region<select id="market">${markets.map(([val,name])=>`<option value="${val}" ${market===val?'selected':''}>${name}</option>`).join('')}</select></label>
-        <label id="condition-field" class="field" hidden>Condition<select id="condition"><option value="new">New only</option><option value="either">New or used</option></select></label>
+        <label class="field">Supplier${picker('supplier','Supplier',[['lego','LEGO Pick a Brick'],['bricklink','BrickLink'],['owl','Brick Owl']])}</label>
+        <label id="market-field" class="field">Store region${picker('market','Store region',markets,market)}</label>
+        <label id="condition-field" class="field" hidden>Condition${picker('condition','Condition',[['new','New only'],['either','New or used']])}</label>
         <div id="batches"></div>
         <a class="action outline" id="source" target="_blank" rel="noopener"></a>
         <div id="order-note"></div>
@@ -63,12 +61,12 @@ export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,init
       </aside>
     </div>`,'order')
   const rows=$('#rows')
-  const missing=$<HTMLInputElement>('#needed')
+  const missing=$<UiCheckboxElement>('#needed')
   const term=$<HTMLInputElement>('#find-part')
   let expanded=current.rows.some(l=>l.part.id===initial)?initial:''
   if(expanded)term.value='#'+expanded
-  const supplier=$<HTMLSelectElement>('#supplier')
-  const condition=$<HTMLSelectElement>('#condition')
+  const supplier=$<UiSelectElement>('#supplier')
+  const condition=$<UiSelectElement>('#condition')
   const source=$<HTMLAnchorElement>('#source')
   const sorting=columns.map(c=>$<HTMLButtonElement>('[data-orderby='+c+']'))
   function sortLabels(){
@@ -185,12 +183,10 @@ export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,init
       const amounts=readInventory(await csv.text())
       if(!incoming.isConnected)return
       incoming.innerHTML=`<h3>Review owned bricks</h3><p class="filename">${escape(csv.name)}</p>
-        <label class="field">Owned quantities<select id="import-mode">
-          <option value="add">Add to existing</option><option value="replace">Replace all in this set</option>
-        </select></label><div id="match-count"></div>
+        <label class="field">Owned quantities${picker('import-mode','Owned quantities',[['add','Add to existing'],['replace','Replace all in this set']])}</label><div id="match-count"></div>
         <button type="button" class="primary" id="apply-collection">Apply quantities</button>
         <button type="button" class="text-btn" id="cancel-collection">Cancel</button>`
-      const mode=$<HTMLSelectElement>('#import-mode')
+      const mode=$<UiSelectElement>('#import-mode')
       const accept=$<HTMLButtonElement>('#apply-collection')
       function estimate(){
         const replace=mode.value==='replace'
@@ -213,7 +209,7 @@ export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,init
       $('#cancel-collection').onclick=()=>preview(false)
       estimate()
       preview(true)
-      mode.focus()
+      $('button',mode).focus()
     }catch(error){
       incoming.innerHTML=`<h3>Check your CSV</h3><p>${escape(error instanceof Error?error.message:'Unable to open the file.')}</p>
         <p>Your quantities haven’t changed.</p><button class="action outline" id="dismiss-import">Back to parts list</button>`
@@ -283,8 +279,9 @@ export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,init
     const idx=Number(button.dataset.file),files=pickFiles(current)
     download(files[idx],code+'-pick-a-brick'+(files.length>1?'-'+(idx+1):'')+'.csv','text/csv')
   }
-  $('#market').onchange=e=>{
-    market=(e.target as HTMLSelectElement).value
+  const region=$<UiSelectElement>('#market')
+  region.onchange=()=>{
+    market=String(region.value)
     pref.set('country',market)
     handoff()
     draw()

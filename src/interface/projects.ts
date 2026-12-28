@@ -4,17 +4,18 @@ import { quantity } from '../project/draft.ts'
 import { maximum, type Project, type Piece } from '../project/format.ts'
 import { baseControls,setupBase } from './base.ts'
 import type { Molds } from '../render/molds.ts'
-import { $,closeDialog,escape,number,openDialog,row } from './controls.ts'
+import { $,check,closeDialog,divider,escape,number,openDialog,row,type UiCheckboxElement } from './controls.ts'
 import { icon } from './icons.ts'
+import { samples } from '../sets/samples.ts'
 
 export function projectMenu(copy=false) {
   return row('new','New set','newFile','<kbd>⌘ N</kbd>')+row('open','My sets','folder')+
     row('design','Design with AI','idea')+row('modify','Modify this set with AI','tools')+
     row('settings','Set details','tune')+row('stages','Build stages','build')+row('checks','Build checks','checkList')+row('copy-set','Duplicate set','copy')+
-    (copy?row('paste','Paste selection','add','<kbd>⌘ V</kbd>'):'')+'<hr>'+
+    (copy?row('paste','Paste selection','add','<kbd>⌘ V</kbd>'):'')+divider+
     row('export','Download project','export')+row('import','Open project file','upload')+row('portable','Save interactive guide','book')+row('ldraw','Export LDraw model','cube')+
     row('booklet','Printable guide','book')+row('plan','Build plan CSV','list')+row('photo','Save image','photo')+
-    '<hr>'+row('village','Italian Coastal Village','addScenery')+row('example','Medieval Castle','castle')+row('houses','Istanbul Waterfront Houses','home')+
+    divider+samples.map(s=>row(s.key,s.name,s.id==='alderwick'?'castle':s.id==='porto-lume'?'addScenery':'home')).join('')+
     row('assist','Import a design file','upload')+row('help','Help & shortcuts','help','<kbd>?</kbd>')
 }
 export function settings(p:Project|undefined,save:(name:string,target:number,limit:boolean,pieces:Piece[])=>string,group=false,molds?:Molds) {
@@ -27,7 +28,7 @@ export function settings(p:Project|undefined,save:(name:string,target:number,lim
       <label class="field">Set name<input maxlength="80" name="name" id="set-name" value="${escape(p?.name??'Untitled set')}" type="text" required autofocus></label>
       <label class="field">Piece target<input name="target" id="target" value="${p?.target??500}" type="number" min="1" max="${maximum}" step="1" required></label>
       <div class="presets">${[250,500,1000,2500,5000].map(n=>`<button type="button" class="outline" data-target="${n}">${number(n)}</button>`).join('')}</div>
-      <label class="check"><input name="limit" type="checkbox" ${p?.limit?'checked':''}>Stop adding pieces at the target</label>
+      ${check('limit','Stop adding pieces at the target',p?.limit)}
       <p>Every brick and figure component counts. You can change the target while building.</p>
       ${molds?baseControls:''}
       ${report&&count?`<div class="review">
@@ -47,7 +48,7 @@ export function settings(p:Project|undefined,save:(name:string,target:number,lim
   form.onsubmit=e=>{
     e.preventDefault()
     const fd=new FormData(form)
-    const err=save(String(fd.get('name')).trim(),Number(fd.get('target')),fd.has('limit'),foundation())
+    const err=save(String(fd.get('name')).trim(),Number(fd.get('target')),$<UiCheckboxElement>('#limit').checked===true,foundation())
     if(err)$('#settings .error').textContent=err
     else closeDialog()
   }
@@ -61,16 +62,18 @@ export function help(){
     ['Select more / select all','Shift-click / ⌘ A'],['Copy / paste','⌘ C / ⌘ V'],
     ['Select supported parts above','U'],
     ['Show layers / lower / raise','X / [ / ]'],
-    ['Return to selection','Esc'],['Reset view / top view','F / T'],['Change light / toggle grid','L / G'],
+    ['Return to selection','Esc'],['Reset view / top view','F / T'],['Light or dark theme / grid','L / G'],
     ['Undo / redo','⌘ Z / ⇧ ⌘ Z'],['Focus mode','Shift F'],['Search the library','/'],
   ]
   openDialog('Help & shortcuts',`
+    <h3>Change a set</h3><p>Choose <strong>Modify with AI</strong> to describe your changes, or edit the bricks yourself. Your first change to a ready-made set saves a copy in <strong>My sets</strong>. The original stays as it is.</p>
     <h3>Start building</h3><p>Choose <strong>New set</strong> and set a piece target. Leave the table empty or start with a studded base. Pick a width, depth and color to see the plate count and price. All of these pieces count toward the target.</p>
     <p>Click a part, choose a color and click the table to place it. Press R to rotate before placing. Drag a part from the library for a single copy. Search by shape, color or element number, such as <strong>#6451128</strong> for a gray round corner.</p>
     <p>Green previews snap to the highest available studs. A red preview explains what needs to change. Select a piece to move, copy, recolor or remove it. Select a figure to customize its four components.</p>
     <p>Open the paint menu and choose <strong>Replace a color in set</strong> to preview a different palette. Only matching shapes change. Expand the list to see unavailable colors. Use <strong>Recolor matching parts</strong> on one part, or <strong>Replace color in selection</strong> on a group.</p>
     <p>Press X to see inside a set. Slide through the heights where bricks start. Higher layers are hidden, but still checked for collisions and included in your order.</p>
-    <p>Use the light menu for daylight, studio or dusk. Miniature focus softens the foreground and background. Double-click a subject to center it. Instructions stay sharp. Glow at dusk is a visual effect for windows and transparent parts. It adds no electrical components.</p>
+    <p>The button at the top right switches between the light and the dark theme. In the dark theme it is dusk around the set, and windows and transparent parts can glow. The glow is a visual effect. It adds no electrical components.</p>
+    <p>Choose <strong>Miniature focus</strong> in the camera menu to soften the foreground and background. Double-click a subject to center it. Instructions stay sharp.</p>
     <p>On touchscreens, drag to orbit and use two fingers to pan or zoom. Tap a placed piece for its controls.</p>
     <h3>Plan the build</h3>
     <p>Choose <strong>Build stages</strong> in the project menu to name each section of your instructions. Add a stage before you start the next section, or select bricks and move them into a stage. Keep supporting parts in the same or an earlier stage.</p>

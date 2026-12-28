@@ -12,7 +12,7 @@ export function portablePage(js:string,css:string,icon:string) {
   const styles=css.replace(/<\/style/gi,'<\\/style')
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fcfbf9"><title>Bricks Yard</title>
+<meta name="theme-color" content="#ffffff"><title>Bricks Yard</title>
 <link rel="icon" type="image/svg+xml" href="${icon}">
 <style id="workshop-styles">${styles}</style></head>
 <body style="margin:0"><main id="app"></main>

@@ -31,7 +31,8 @@ export interface Preferences {
   owned: Record<string,number>
 }
 export type V = [number,number,number]
-export type LightLevel = 'day' | 'dusk' | 'studio'
+// Day goes with the light theme and dusk with the dark one.
+export type LightLevel = 'day' | 'dusk'
 export const pitch = 0.4
 export const workspace = 256
 export const maximum = 10000

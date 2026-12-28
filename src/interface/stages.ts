@@ -2,7 +2,7 @@ import type { Draft } from '../project/draft.ts'
 import { quantity } from '../project/draft.ts'
 import { maximum,type Piece } from '../project/format.ts'
 import { StageOrder } from '../build/stages.ts'
-import { $,closeDialog,escape,number,openDialog } from './controls.ts'
+import { $,choose,closeDialog,number,openDialog,picker,type UiSelectElement } from './controls.ts'
 import { icon } from './icons.ts'
 
 export function stages(draft:Draft,selected:Piece[]){
@@ -12,7 +12,7 @@ export function stages(draft:Draft,selected:Piece[]){
   openDialog('Build stages',`<form id="stages">
     <p>Group your instructions by section. New bricks go into the last stage. The guide moves covered pieces earlier when needed.</p>
     <div class="stage-switch">
-      <select id="stage-list" aria-label="Choose stage"></select>
+      ${picker('stage-list','Choose stage')}
       <button type="button" class="outline" id="new-stage">${icon('add',16)}New stage</button>
     </div>
     <label class="field">Stage name<input id="stage-name" type="text" maxlength="80" required></label>
@@ -28,7 +28,7 @@ export function stages(draft:Draft,selected:Piece[]){
       <button class="primary" type="submit">Save stages</button>
     </div></form>`,'stage-modal')
   const form=$<HTMLFormElement>('#stages')
-  const list=$<HTMLSelectElement>('#stage-list')
+  const list=$<UiSelectElement>('#stage-list')
   const title=$<HTMLInputElement>('#stage-name')
   const add=$<HTMLButtonElement>('#new-stage')
   const earlier=$<HTMLButtonElement>('#earlier')
@@ -41,10 +41,13 @@ export function stages(draft:Draft,selected:Piece[]){
     const last=order.list[order.last]
     note.textContent='Next bricks go into '+(last.name.trim()||'stage '+(order.last+1))+'.'
   }
+  function names(){
+    const counts=order.counts()
+    choose(list,order.list.map(({name},i)=>[String(i),`${i+1}. ${name} · ${number(counts[i])} pcs`]),String(index))
+  }
   function draw(){
     const counts=order.counts()
-    list.innerHTML=order.list.map(({name},i)=>`<option value="${i}">${i+1}. ${escape(name)} · ${number(counts[i])} pcs</option>`).join('')
-    list.value=String(index)
+    names()
     title.value=order.list[index].name
     earlier.disabled=!index
     later.disabled=index===order.last
@@ -64,7 +67,7 @@ export function stages(draft:Draft,selected:Piece[]){
   list.onchange=()=>{index=Number(list.value);draw()}
   title.oninput=()=>{
     order.list[index].name=title.value
-    list.options[index].textContent=`${index+1}. ${title.value} · ${number(order.counts()[index])} pcs`
+    names()
     if(error.textContent)error.textContent=order.check(order.proposal())
     caption()
   }

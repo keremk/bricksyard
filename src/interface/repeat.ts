@@ -1,7 +1,7 @@
 import { item,shade } from '../catalog/parts.ts'
 import { halfBrick,initialPattern,repeat } from '../build/repeat.ts'
 import { turntable } from '../render/turntable.ts'
-import { $,closeDialog,dialogOpen,money,number,openDialog } from './controls.ts'
+import { $,check,closeDialog,dialogOpen,money,number,openDialog,picker,type UiCheckboxElement,type UiSelectElement } from './controls.ts'
 import { icon } from './icons.ts'
 import type { Builder } from './builder.ts'
 
@@ -26,10 +26,10 @@ export function pattern(b:Builder){
       <label class="field">Gap in studs<input type="number" id="gap" value="0" min="0" max="64" required></label>
     </div>
     <div class="directions">
-      <label class="field">Across<select id="horizontal"><option value="right">To the right</option><option value="left">To the left</option></select></label>
-      <label class="field">Depth<select id="vertical"><option value="front">To the front</option><option value="back">To the back</option></select></label>
+      <label class="field">Across${picker('horizontal','Across',[['right','To the right'],['left','To the left']])}</label>
+      <label class="field">Depth${picker('vertical','Depth',[['front','To the front'],['back','To the back']])}</label>
     </div>
-    ${cap?`<label class="check" id="overlap"><input type="checkbox" id="stagger"> Stagger joints on alternate layers</label>
+    ${cap?`<div id="overlap">${check('stagger','Stagger joints on alternate layers')}</div>
       <div id="stagger-info"></div>`:''}
     <div id="pattern-audit" aria-live="polite"></div>
     <div class="actions">
@@ -43,7 +43,7 @@ export function pattern(b:Builder){
   const form=$<HTMLFormElement>('#repeat')
   const state=$('#pattern-audit')
   const apply=$<HTMLButtonElement>('#repeat [type=submit]')
-  const stagger=form.querySelector<HTMLInputElement>('#stagger')
+  const stagger=form.querySelector<UiCheckboxElement>('#stagger')
   const value=(key:string)=>$<HTMLInputElement>('#'+key,form).valueAsNumber
   let next=repeat(draft,selection,initialPattern)
   let frame=0
@@ -58,8 +58,8 @@ export function pattern(b:Builder){
       $('#stagger-info').textContent=on?`End bricks use ${end.name.toLowerCase()} in ${shade(end.color).toLowerCase()} · #${cap.id}`:
         `Use two layers and two bricks ${cap.along==='x'?'across':'deep'} with no gap.`
     }
-    const left=$<HTMLSelectElement>('#horizontal').value==='left'
-    const back=$<HTMLSelectElement>('#vertical').value==='back'
+    const left=$<UiSelectElement>('#horizontal').value==='left'
+    const back=$<UiSelectElement>('#vertical').value==='back'
     next=repeat(draft,selection,{across,deep,high,gap,left,back,stagger:!!stagger?.checked})
     const parts=[...selection,...next.additions]
     table.array(parts)

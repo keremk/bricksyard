@@ -50,6 +50,9 @@ const say = (value: unknown, ...more: Content[]): Answer => ({
     ...more,
   ],
 });
+// The owner follows the build on this page, and only the agent can hand it over.
+// A message that is ready to copy gets sent. A field called link was often kept back.
+const invite = (link: string) => `Watch your set take shape here, and keep the page open: ${link}`;
 // The card in the conversation reads the same data as the model.
 const show = (value: Record<string, unknown>, ...more: Content[]): Answer => ({ ...say(value, ...more), structuredContent: value });
 const fail = (text: string): Answer => ({ ...say(text), isError: true });
@@ -140,14 +143,15 @@ export function register(server: McpServer, { env, rooms, site, address, agent }
     'open_project',
     {
       title:'Start a brick set',
-      description:'Open one live Bricks Yard project. Share link immediately and keep project private. To continue an existing design, use get_status with its project key.',
+      description:'Open one live Bricks Yard project. The result has a message with the preview link. Write it to the owner in the chat before you call any other tool. Keep project private. To continue an existing design, use get_status with its project key.',
       inputSchema:z.strictObject({title:name,target:target.default(500),policy:policy.default('about')}),
       annotations:change,
     },
     async({title,target,policy})=>{
       try{
-        return say({...await create({env,rooms,site,address,agent:''},title,target,policy),
-          next:'Give the owner the link now and have them keep it open. Read the workflow guide, clarify only missing decisions, propose a layout. Keep project private.',
+        const made=await create({env,rooms,site,address,agent:''},title,target,policy);
+        return say({tellOwner:invite(made.link),...made,
+          next:'Before your next call, write tellOwner to the owner in the chat, with the whole link. They cannot see tool results, so without it they cannot follow along. Then read the workflow guide, clarify only missing decisions, propose a layout. Keep project private.',
           kept:'Online drafts expire '+keepDays+' days after the last edit. Finished models can be saved locally.'});
       }catch(e){return fail((e as Error).message)}
     },
@@ -198,11 +202,13 @@ export function register(server: McpServer, { env, rooms, site, address, agent }
       return using(
         value,
         ({ room, key }) => room.question(key, form),
-        (asked) =>
+        (asked, { link }) =>
           show({
             card: 'questions',
             ...asked,
-            next: 'End your turn now. In Claude Code, in the cloud or anywhere else, and in every terminal no form appears: ask the same questions in one message, with your suggestions. In a Claude or ChatGPT chat the owner sees these questions as a form, so say in one short sentence that you have a few questions, without repeating them. Their answers come as their next message, and get_status has them, too.',
+            link,
+            tellOwner: invite(link),
+            next: 'End your turn now, with a message that includes the preview link from tellOwner, also if you sent it before. In Claude Code, in the cloud or anywhere else, and in every terminal no form appears: ask the same questions in one message, with your suggestions. In a Claude or ChatGPT chat the owner sees these questions as a form, so add only one short sentence that you have a few questions, without repeating them. Their answers come as their next message, and get_status has them, too.',
           }),
       );
     },
@@ -268,7 +274,7 @@ export function register(server: McpServer, { env, rooms, site, address, agent }
     inputSchema:z.strictObject({project:project.describe('Private project value or the one-time value in a Modify with AI request')}),annotations:read,
   },async({project})=>{
     const once=/^([a-z0-9-]{22})\.(once-[\w-]{32})$/.exec(project.trim());
-    if(!once)return using(project,({room,key})=>room.read(key),(state,{link})=>say({...state,link}));
+    if(!once)return using(project,({room,key})=>room.read(key),(state,{link})=>say({tellOwner:invite(link),...state,link}));
     const [,id,code]=once;
     if(!(await env.CALLS.limit({key:id+address})).success)return fail('Too many calls. Try again in a minute.');
     const room=rooms.Room.getByName(id);
@@ -277,8 +283,9 @@ export function register(server: McpServer, { env, rooms, site, address, agent }
     const tool=await digest(claim.salt+code);
     const state=await room.read(await digest(tool));
     if('refused' in state)return fail(state.refused);
-    return say({...state,link:site+'/#draft='+id+'.'+await ownerKey(tool),project:id+'.'+tool,
-      next:'Use this private project for all further calls. The one-time code has been used. Share only the preview link with the owner.'});
+    const link=site+'/#draft='+id+'.'+await ownerKey(tool);
+    return say({tellOwner:invite(link),...state,link,project:id+'.'+tool,
+      next:'Before your next call, write tellOwner to the owner in the chat, with the whole link. Use this private project for all further calls. The one-time code has been used. Share only the preview link.'});
   });
 
   registerAppTool(server,'propose_layout',{
@@ -304,15 +311,16 @@ export function register(server: McpServer, { env, rooms, site, address, agent }
           Target:draft.policy+' '+draft.target+' pieces',
           ...(draft.layout?.features?.length?{Details:draft.layout.features.length+' to match'}:{}),Sections:String(layout.blocks.length),Plan:layout.summary},
         ...(shares&&shares>draft.target?{budget:'The sections add up to '+shares+' pieces, over the target of '+draft.target+'. Trim them before the owner approves.'}:{}),
-        next:'This is a scale sketch. Share the link and name the features you will match or substitute. In the same message ask for one approval, and ask the owner to keep the preview open and the computer awake, and to choose Always allow if their app asks about Bricks Yard. Everything after their yes runs without them. Wait for that yes before start_build.'},...pictures)
+        tellOwner:invite(link),
+        next:'This is a scale sketch. Write the whole preview link in your message, also if you sent it before, and name the features you will match or substitute. In the same message ask for one approval, and ask the owner to keep the preview open and the computer awake, and to choose Always allow if their app asks about Bricks Yard. Everything after their yes runs without them. Wait for that yes before start_build.'},...pictures)
     })
   });
 
   server.registerTool('start_build',{
     title:'Begin the approved layout',description:'After the owner agrees in chat, send the revision of the approved layout. Keep updating modules for the rest of the build.',
     inputSchema:z.strictObject({project,revision}),annotations:change
-  },async({project,revision})=>using(project,({room,key})=>room.begin(key,revision),({draft,files})=>
-    say({revision:draft.revision,phase:draft.phase,files,seeded:draft.seeded,next:'The owner may have left. Work through to finish_set without asking them anything. Read kit, assemblies and catalog. Build one typical section, compare it with the reference, then repeat it. Inspect with check_build and look.'})));
+  },async({project,revision})=>using(project,({room,key})=>room.begin(key,revision),({draft,files},{link})=>
+    say({tellOwner:invite(link),revision:draft.revision,phase:draft.phase,files,seeded:draft.seeded,next:'Write tellOwner in the chat, then go on. The owner may have left. Work through to finish_set without asking them anything. Read kit, assemblies and catalog. Build one typical section, compare it with the reference, then repeat it. Inspect with check_build and look.'})));
 
   server.registerTool('write_assembly',{
     title:'Build or revise one section',description:'Save one JavaScript assembly in the isolated workshop. Use numbered names in build order, export default function(k) or store helpers under shared/. Send text for a whole file, edits for small changes, restore for an earlier revision, or remove. Read assemblies and kit first.',
@@ -366,5 +374,5 @@ export function register(server: McpServer, { env, rooms, site, address, agent }
     inputSchema:z.strictObject({project,revision,about:z.string().trim().min(1).max(180),match:z.array(verdict).max(40).optional()}),annotations:change,
   },async({project,revision,about,match})=>using(project,({room,key})=>room.finish(key,revision,about,match),({draft},{link})=>
     say({finished:true,revision:draft.revision,title:draft.title,link,report:draft.checked?.report,
-      ...(draft.match?{match:draft.match}:{}),next:'Share the private link and the count. Name every detail that was substituted or is missing. Explain any limitations. Digital checks do not certify physical strength or live inventory.'})));
+      ...(draft.match?{match:draft.match}:{}),next:'Write the whole link and the count in your message. Name every detail that was substituted or is missing. Explain any limitations. Digital checks do not certify physical strength or live inventory.'})));
 }

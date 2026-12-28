@@ -11,7 +11,9 @@ Describe your idea in Claude Code, ChatGPT or Codex. Attach a photo or sketch in
 1. Choose **Design with AI** and describe the set. Tap the piece count to choose **About**, **Exactly** or **At most**.
 2. Choose an app. **Claude Code** opens in the cloud. The first time, choose **Connect Claude Code**, then **Add to Claude**. Choose **Add** in Claude and return to **Open in Claude Code**. Pick **No repository**, attach any reference images and send the request. You can also choose **ChatGPT**, **Claude Code CLI** or **Codex**.
 3. Keep the private preview open. Refine the layout in chat. After approval, the agent writes construction sections, checks connections, inspects views, corrects errors and finishes the model.
-4. Choose **Explore set** to tour the result. **Modify with AI** makes a private copy of that model including manual changes. **Edit** opens the optional brick editor. **Instructions** and **Parts list** come from the same model.
+4. Choose **Open set** when it is finished. **Modify with AI** is the quickest way to change it and works on a private copy, including your manual changes. You can also edit any brick yourself. **Instructions** and **Parts list** come from the same model.
+
+Ready-made sets open the same way. Your first change to one saves a copy in **My sets**, so the original stays as it is and later releases never touch your work.
 
 Online drafts expire after 30 days without changes. My sets is local to the current browser and site. Download the project or interactive guide to take it elsewhere. Read the [agent workflow, privacy and deployment notes](docs/ai-sets.md) or inspect the [optional plugin](plugin/README.md).
 
@@ -86,7 +88,7 @@ Try [the 13-piece round tower study](output/round-tower/README.md) on one plate 
 
 [Offline instructions](output/alderwick/alderwick-interactive.html) · [All sample files](output/alderwick/README.md) · [Editable project](output/alderwick/alderwick.brickyard.json) · [LDraw geometry](output/alderwick/alderwick.ldr) · [Pick a Brick CSV](output/alderwick/alderwick-pick-a-brick.csv) · [BrickLink XML](output/alderwick/alderwick-bricklink.xml) · [Checklist](output/alderwick/alderwick-checklist.csv)
 
-![The village square with the dusk lighting preset](docs/images/village-dusk.png)
+![The village square in the dark theme](docs/images/village-dusk.png)
 
 ## Arnavutköy, Istanbul Waterfront Houses
 
@@ -117,7 +119,7 @@ Open **Parts list**. Select **Estimate** to sort by what each line costs. Enter 
 
 The editor offers 884 preset shape and color choices across 150 shapes and assemblies, plus customizable people. The [source table](docs/sourcing/catalog.csv) contains 921 US listings, including individual components and alternative parts. Prices are a dated US snapshot. Regional links help you check local listings. The app does not fetch live quantities, reserve parts or place orders. The six flagged BrickLink lines for this sample need a variant check. Use the exact LEGO IDs in the checklist for printed parts.
 
-**Physical limits.** The editor checks a stud grid, collision masks, support and connections. It supports upright parts, quarter turns, and a small set of explicit assemblies. The drawbridge moves by hand. Dusk lighting is a visual effect. Figure artwork is illustrative. Review [the physical checks and limitations](docs/build-checks.md) before buying. The digital castle is connected and has 17 groups to inspect for single-stud support. It has not been built in real bricks.
+**Physical limits.** The editor checks a stud grid, collision masks, support and connections. It supports upright parts, quarter turns, and a small set of explicit assemblies. The drawbridge moves by hand. The glow in the dark theme is a visual effect. Figure artwork is illustrative. Review [the physical checks and limitations](docs/build-checks.md) before buying. The digital castle is connected and has 17 groups to inspect for single-stud support. It has not been built in real bricks.
 
 ## Controls
 
@@ -130,7 +132,7 @@ The editor offers 884 preset shape and color choices across 150 shapes and assem
 | Add to selection, include supported parts, nudge | **Shift-click**, **U**, arrow keys |
 | Layers, lower, raise | **X**, **[**, **]** |
 | Undo, redo, copy, paste | **⌘ Z**, **⇧ ⌘ Z**, **⌘ C**, **⌘ V**. Use **Ctrl** on Windows or Linux. |
-| Library search, grid, lighting, focus mode | **/**, **G**, **L**, **Shift F** |
+| Library search, grid, light or dark theme, focus mode | **/**, **G**, **L**, **Shift F** |
 | Previous or next instruction, return to bags | **←**, **→**, **Esc** |
 
 ## How it fits Trainset

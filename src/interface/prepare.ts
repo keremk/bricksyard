@@ -3,7 +3,7 @@ import type { Organization } from '../build/bags.ts'
 import { shade,storeShade } from '../catalog/parts.ts'
 import { markets,pickABrick,shopping } from '../build/shopping.ts'
 import { pref } from '../project/store.ts'
-import { $,escape,number,openDialog,picture } from './controls.ts'
+import { $,check,escape,number,openDialog,picture,type UiCheckboxElement } from './controls.ts'
 import { icon } from './icons.ts'
 
 // Sorting the physical order into bags is separate from marking a step built
@@ -21,7 +21,7 @@ export function prepare(model:Project,guide:Organization,index:number){
   const market=markets.some(m=>m[0]===region)?region:'en-us'
   openDialog(`Bag ${index+1} · ${bag.name}`,`<div id="packing">
     <div class="pack-caption"><strong id="sorted-count" aria-live="polite"></strong>
-      <label class="check"><input type="checkbox" id="unsorted">Hide ready</label></div>
+      ${check('unsorted','Hide ready')}</div>
     <progress max="${bill.count}" value="0" aria-label="Pieces sorted"></progress>
     <div class="pick-list scroller">${bill.rows.map(({part:p,count})=>`
       <div class="pick-row">
@@ -41,7 +41,7 @@ export function prepare(model:Project,guide:Organization,index:number){
   </div>`,'packing')
   const rows=Array.from(document.querySelectorAll<HTMLElement>('#packing .pick-row'))
   const buttons=rows.map(row=>$('.pick-card',row))
-  const filter=$<HTMLInputElement>('#unsorted')
+  const filter=$<UiCheckboxElement>('#unsorted')
   const meter=$<HTMLProgressElement>('#packing progress')
   const draw=()=>{
     meter.value=[...sorted.values()].reduce((a,b)=>a+b,0)
@@ -49,7 +49,7 @@ export function prepare(model:Project,guide:Organization,index:number){
     for(const [j,l] of bill.rows.entries()){
       const ready=sorted.has(l.part.id)
       buttons[j].setAttribute('aria-pressed',String(ready))
-      rows[j].hidden=ready&&filter.checked
+      rows[j].hidden=ready&&filter.checked===true
     }
     $('.all-ready').hidden=!filter.checked||meter.value!==bill.count
   }

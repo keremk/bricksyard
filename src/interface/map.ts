@@ -8,25 +8,26 @@ import type { Piece } from '../project/format.ts'
 // marked in orange and a reticle when it covers only a few pixels.
 export function map(host:HTMLCanvasElement,world:Grid,all:Piece[],p:Piece){
   const n=300,g=host.getContext('2d')!
+  const theme=getComputedStyle(host),color=(name:string)=>theme.getPropertyValue('--map'+name)
   host.width=host.height=n
   const unit=(n-24)/Math.max(world.width,world.depth)
   const x=12+(n-24-world.width*unit)/2,z=12+(n-24-world.depth*unit)/2
-  g.fillStyle='#f4f5f6'
+  g.fillStyle=color('')
   g.fillRect(0,0,n,n)
   g.translate(x,z)
   g.scale(unit,unit)
   g.lineWidth=1/unit
-  g.fillStyle='white'
+  g.fillStyle=color('-base')
   g.fillRect(0,0,world.width,world.depth)
-  g.strokeStyle='#b9c3cf'
+  g.strokeStyle=color('-edge')
   g.strokeRect(0,0,world.width,world.depth)
   g.translate(-world.left,-world.back)
   for(const entry of all){
     if(entry===p)continue
     const {w,d}=size(item(entry.item),entry.r)
-    g.fillStyle='#d5dce2'
+    g.fillStyle=color('-piece')
     g.fillRect(entry.x,entry.z,w,d)
-    g.strokeStyle='#adbcc8'
+    g.strokeStyle=color('-seam')
     g.strokeRect(entry.x,entry.z,w,d)
   }
   const i=item(p.item)
@@ -52,6 +53,6 @@ export function map(host:HTMLCanvasElement,world:Grid,all:Piece[],p:Piece){
     g.beginPath()
     g.arc(cx,cz,14/unit,0,2*Math.PI);g.lineWidth=3/unit;g.stroke()
   }
-  g.fillStyle='#24344c'
+  g.fillStyle=color('-corner')
   g.fillRect(world.left-4/unit,world.back-4/unit,8/unit,8/unit)
 }

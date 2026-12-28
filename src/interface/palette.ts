@@ -2,7 +2,7 @@ import { item,shade } from '../catalog/parts.ts'
 import { colorGroups,targetColors,replaceColor,type Replacement } from '../build/palette.ts'
 import { net } from './order.ts'
 import { turntable } from '../render/turntable.ts'
-import { $,closeDialog,dialogOpen,dot,escape,money,number,openDialog,picture } from './controls.ts'
+import { $,choose,closeDialog,dialogOpen,dot,escape,money,number,openDialog,picker,picture,type UiSelectElement } from './controls.ts'
 import { icon } from './icons.ts'
 import type { Builder } from './builder.ts'
 
@@ -25,8 +25,8 @@ export function palette(b:Builder,scope:'all'|'matching'|'selection'='all'){
       <button type="button" class="icon" aria-label="Reset preview" id="reset-part">${icon('home',17)}</button>
     </div>
     <div class="repaint-scope">
-      <label class="field">From<select id="old-color">${groups.map(g=>`<option value="${g.color}">${escape(shade(g.color))} · ${number(g.count)}</option>`).join('')}</select></label>
-      <label class="field">Shape<select id="match-shape"></select></label>
+      <label class="field">From${picker('old-color','Replace this color',groups.map(g=>[String(g.color),shade(g.color)+' · '+number(g.count)]))}</label>
+      <label class="field">Shape${picker('match-shape','Shape')}</label>
     </div>
     <div class="base-caption">To <strong id="new-color"></strong></div>
     <div id="targets" role="group" aria-label="New color"></div>
@@ -39,8 +39,8 @@ export function palette(b:Builder,scope:'all'|'matching'|'selection'='all'){
   const table=turntable(b.stage.molds,item(source[0].item),host)
   $('#reset-part').onclick=table.reset
   const form=$<HTMLFormElement>('#repaint')
-  const from=$<HTMLSelectElement>('#old-color')
-  const shape=$<HTMLSelectElement>('#match-shape')
+  const from=$<UiSelectElement>('#old-color')
+  const shape=$<UiSelectElement>('#match-shape')
   const targets=$('#targets')
   const apply=$<HTMLButtonElement>('#repaint [type=submit]')
   const summary=$('#color-summary')
@@ -54,9 +54,10 @@ export function palette(b:Builder,scope:'all'|'matching'|'selection'='all'){
     table.array(original?source:next)
   }
   compare.onclick=()=>view(compare.getAttribute('aria-pressed')!=='true')
+  const code=()=>shape.value?String(shape.value):undefined
   const group=()=>groups.find(g=>g.color===Number(from.value))!
   const preview=()=>{
-    choice={from:group().color,to,ids,shape:shape.value||undefined}
+    choice={from:group().color,to,ids,shape:code()}
     $('#new-color').textContent=to<0?'No other colors available':shade(to)
     for(const button of targets.querySelectorAll<HTMLButtonElement>('[data-replace]'))
       button.setAttribute('aria-pressed',String(Number(button.dataset.replace)===to))
@@ -75,16 +76,17 @@ export function palette(b:Builder,scope:'all'|'matching'|'selection'='all'){
       '<p>Choose another shape or source color. Every replacement needs a matching catalog element.</p>'
   }
   const render=()=>{
-    const options=targetColors(group().entries,shape.value||undefined)
+    const options=targetColors(group().entries,code())
     if(!options.some(([color])=>color===to))to=options[0]?.[0]??-1
     targets.innerHTML=options.map(([c,n])=>`<button type="button" data-replace="${c}" title="${escape(shade(c))} · ${number(n)}" aria-label="${escape(shade(c))}">${dot(c)}</button>`).join('')
     for(const button of targets.querySelectorAll<HTMLButtonElement>('[data-replace]'))
       button.onclick=()=>{to=Number(button.dataset.replace);preview()}
     preview()
   }
-  const start=(code='')=>{
-    shape.innerHTML='<option value="">All shapes</option>'+group().entries.map(([i,n])=>`<option value="${i.code}">${escape(i.name)} · ${number(n)}</option>`).join('')
-    if(code&&group().entries.some(([i])=>i.code===code))shape.value=code
+  const start=(wanted='')=>{
+    const shapes=group().entries
+    choose(shape,[['','All shapes'],...shapes.map(([i,n])=>[i.code,i.name+' · '+number(n)] as const)],
+      shapes.some(([i])=>i.code===wanted)?wanted:'')
     render()
   }
   if(picked&&groups.some(g=>g.color===picked.color))from.value=String(picked.color)

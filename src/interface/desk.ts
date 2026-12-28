@@ -3,15 +3,14 @@ import { collect,position } from '../build/selection.ts'
 import { placementList } from '../build/locations.ts'
 import { ldraw } from '../project/ldraw.ts'
 import { Draft,quantity,area } from '../project/draft.ts'
-import { blank,newId,designFormat,type Project,type LightLevel } from '../project/format.ts'
+import { blank,newId,designFormat,type Project } from '../project/format.ts'
 import { Projects,pref } from '../project/store.ts'
+import { beginCopy,copyOf } from '../project/copies.ts'
 import { parse,exportProject,download,filename } from '../project/transfer.ts'
 import { makePortable } from '../project/portable.ts'
 import type { Stage } from '../render/stage.ts'
 import type { View } from '../render/navigation.ts'
-import { alderwick } from '../sets/alderwick.ts'
-import { porto } from '../sets/porto.ts'
-import { arnavutkoy } from '../sets/arnavutkoy.ts'
+import { isSample,sampleOf,setLink } from '../sets/samples.ts'
 import { designWithAI } from '../start/design.ts'
 import { Library,paintOptions } from './library.ts'
 import { Builder,isTool } from './builder.ts'
@@ -23,38 +22,37 @@ import { palette } from './palette.ts'
 import { Layers } from './layers.ts'
 import { checks } from './checks.ts'
 import { examine } from './examine.ts'
-import { icon,type Icon } from './icons.ts'
+import { icon } from './icons.ts'
 import { cube } from './cube.ts'
-import { $,closeDialog,dialogOpen,escape,money,number,openDialog,row,tips } from './controls.ts'
+import { $,closeDialog,dialogOpen,divider,escape,keyboardTaken,money,movesSlider,number,openDialog,row,tips,type UiCheckboxElement,type UiMenuElement,type UiPopoverElement,type UiSelectElement } from './controls.ts'
 import { help,projectMenu,settings } from './projects.ts'
 import { projects } from './collection.ts'
 import { net,orders } from './order.ts'
+import { themes } from './theme.ts'
 
-const levels=['day','studio','dusk'] as const
-const lighting:Record<LightLevel,[string,Icon]>={day:['Daylight','sun'],studio:['Studio','lamp'],dusk:['Dusk','moon']}
 const compact=matchMedia('(max-width: 760px)')
-const showCheck=(active:boolean)=>active?icon('done',16):''
+// Addresses that ask for something once. A reload opens the set as it is.
+const once=['light','new','sets','view','instructions','bag','step','parts','part','place','assist','edit','editor']
 export class Desk {
   private stage:Stage
   private store:Projects
   private editor:Builder
   private layers:Layers
   private lib=new Library()
-  private lighting:LightLevel='day'
   private grid=true
-  private menu=$('#popup')
-  private lastMenu=''
+  private files=$<UiMenuElement>('#files')
+  private views=$<UiMenuElement>('#views')
+  private filter=$<UiPopoverElement>('#color-filter')
+  private paints=$<UiPopoverElement>('#paints')
   private guide?:Guide
-  private priorLight:LightLevel='day'
+  private toggleTheme:()=>void
   private toastTimer=0
   private bridge=false
   private focusMode=false
   private savingPhoto=false
   private savingGuide=false
   private prevOpen=true
-  private exploring=false
   private launched=false
-  private tourIndex=-1
   constructor(model:Project,stage:Stage,store:Projects) {
     this.stage=stage
     this.store=store
@@ -62,7 +60,7 @@ export class Desk {
     this.layers=new Layers(this.editor)
     this.layers.changed=()=>this.updateBridge()
     $('#drawer').hidden=compact.matches
-    compact.addEventListener('change',()=>{$('#drawer').hidden=compact.matches||!!this.guide||this.exploring})
+    compact.addEventListener('change',()=>{$('#drawer').hidden=compact.matches||!!this.guide})
     this.events()
     this.stage.changed=()=>{
       $('#zoom').textContent=stage.nav.zoom+'%'
@@ -70,8 +68,10 @@ export class Desk {
     }
     this.open(model)
     this.setGrid(pref.get('grid')!=='off')
-    const label=levels.find(s=>s===pref.get('lighting'))
-    if(label)this.light(label)
+    this.toggleTheme=themes(theme=>{
+      stage.lightAt(theme==='dark'?'dusk':'day')
+      this.guide?.redraw()
+    })
     this.stage.miniature=pref.get('miniature')==='on'
     this.stage.request()
     if(store.recovery.length)this.notify('A saved set needs review. Download it from My sets.')
@@ -107,18 +107,14 @@ export class Desk {
   private insert(p:Project){
     closeDialog()
     if(this.guide)this.instructions()
-    if(this.exploring)this.mode(false)
     if(compact.matches)$('#drawer').hidden=true
     this.editor.paste(collect(p.pieces,p.name))
   }
   startAt(params:URLSearchParams){
     this.launched=true
     if(this.previewLink())return
-    if(this.draft.count&&!params.has('edit')&&!params.has('place')&&(params.has('sample')||params.has('set')))this.mode(true)
-    else if(params.has('sample')||params.has('set'))this.route()
+    this.route()
     if(params.has('assist'))return this.action('assist',$('#title'))
-    const level=levels.find(l=>l===params.get('light'))
-    if(level)this.light(level,false)
     if(params.has('new'))return this.action('new',$('#title'))
     if(params.has('sets'))return this.action('open',$('#title'))
     const view=params.get('view')
@@ -156,51 +152,17 @@ export class Desk {
     clearTimeout(this.toastTimer)
     el.textContent=message
     el.hidden=false
-    this.toastTimer=window.setTimeout(()=>{el.hidden=true},2700)
+    this.toastTimer=window.setTimeout(()=>{el.hidden=true},Math.max(2700,message.length*65))
   }
   private route(){
     if(!this.launched||location.protocol==='file:'||location.hash.startsWith('#design='))return
     const url=new URL(location.href)
-    if(this.exploring&&url.searchParams.has('sample')&&!this.draft.model.revision)return
-    url.searchParams.delete('sample')
-    url.searchParams.set('set',this.draft.model.id)
-    if(this.exploring)url.searchParams.delete('edit')
-    else url.searchParams.set('edit','')
-    history.replaceState(null,'',url)
+    for(const key of ['sample','set',...once])url.searchParams.delete(key)
+    for(const [key,value] of new URLSearchParams(setLink(this.draft.model.id)))url.searchParams.set(key,value)
+    try{history.replaceState(null,'',url)}catch{/* Some file URL viewers disallow this. */}
   }
-  private mode(explore:boolean){
-    if(this.guide)this.instructions()
-    const b=this.editor
-    this.closeMenu()
-    this.layers.close(false)
-    b.choose()
-    this.exploring=explore
-    b.disabled=explore
-    $('#app').classList.toggle('exploring',explore)
-    $('#drawer').hidden=explore||compact.matches
-    this.stage.grid(explore?0:Number(this.grid))
-    this.stage.hover(0)
-    const button=$('#mode')
-    button.innerHTML=explore?icon('edit',17)+'<span>Edit</span>':icon('orbit',18)+'<span>Explore</span>'
-    button.setAttribute('aria-label',explore?'Edit set':'Explore set')
-    this.tourIndex=-1
-    this.tour()
-    if(!this.stage.nav.touched)this.stage.fit()
-    this.route()
-  }
-  private tour(delta=0){
-    const views=this.draft.model.shots??[],host=$('#tour')
-    host.hidden=!this.exploring||!views.length
-    if(host.hidden)return
-    if(delta)this.tourIndex=(this.tourIndex+delta+views.length+2)%(views.length+1)-1
-    const shot=views[this.tourIndex]
-    host.innerHTML=`<button class="icon" data-action="tour-prev" aria-label="Previous view">${icon('left',17)}</button>
-      <button data-action="views" class="tour-name">${escape(shot?.name??'Overview')}</button>
-      <button class="icon" data-action="tour-next" aria-label="Next view">${icon('right',17)}</button>`
-    if(delta)shot?this.stage.nav.go(shot):this.stage.fit()
-  }
-  private open(p:Project,explore=false) {
-    this.closeMenu()
+  private find(id:string){return sampleOf(id)?.make()??this.store.find(id)}
+  private open(p:Project) {
     if(dialogOpen())closeDialog()
     if(this.guide)this.instructions()
     this.stage.resetBridge()
@@ -211,17 +173,21 @@ export class Desk {
     this.lib.clear()
     this.stage.show(p.pieces)
     this.stage.fit()
-    if(!this.store.find(p.id))this.save(p)
+    if(isSample(p)){
+      this.saved()
+      const copy=copyOf(p.id,this.store)
+      if(copy)this.notify('Your changes are in “'+copy.name+'”. Open it from My sets.')
+    }else if(!this.store.find(p.id))this.save(p)
     else {this.store.use(p.id);this.saved()}
     this.details()
-    if(this.launched){
-      const url=new URL(location.href)
-      url.searchParams.delete('sample')
-      if(location.protocol!=='file:')history.replaceState(null,'',url)
-      this.mode(explore&&!!p.pieces.length)
-    }
+    this.route()
   }
   private saved(){
+    if(isSample(this.draft.model)){
+      $('#status').innerHTML='<span>Ready-made set</span>'
+      $('#status').title='Your first change saves a copy in My sets'
+      return
+    }
     $('#status').innerHTML=this.store.canSave?`${icon('cloud',18)}<span>Saved</span>`:`${icon('save',17)}<span>Download to save</span>`
     $('#status').title=this.store.canSave?'Saved in this browser':'Local storage unavailable. Download a project file to keep a copy.'
   }
@@ -230,11 +196,15 @@ export class Desk {
     this.store.keep(p).then(()=>{if(p===this.draft.model)this.saved()})
   }
   private changed=(model:Project)=>{
+    if(isSample(model)){
+      model=beginCopy(this.draft,this.store)
+      this.notify('Saved as “'+model.name+'” in My sets. The original stays as it is.')
+      this.route()
+    }
     this.layers.reconcile()
     this.stage.show(this.editor.visible)
     this.editor.inspect()
     this.save(model)
-    if(this.exploring)this.route()
     this.details()
   }
   private details(){
@@ -242,7 +212,9 @@ export class Desk {
     const order=net(model)
     $('#name').textContent=model.name
     document.title=model.name+' · Bricks Yard'
-    $<HTMLButtonElement>('#mode').disabled=!this.draft.count
+    const wish=model.pieces.length?'Modify':'Design'
+    $('#modify').innerHTML=icon('idea',18)+`<span><span class="wish">${wish} with </span>AI</span>`
+    $('#modify').setAttribute('aria-label',wish+' with AI')
     const count=number(order.count)
     const target=number(model.target)
     const remaining=order.needed!==order.count
@@ -254,7 +226,7 @@ export class Desk {
     $('#meter').dataset.tip=`Target ${target} pieces · Set details`
     $<HTMLButtonElement>('[data-action=undo]').disabled=!this.draft.undoable
     $<HTMLButtonElement>('[data-action=redo]').disabled=!this.draft.redoable
-    $<HTMLButtonElement>('.guide-button').disabled=!order.count
+    $<HTMLButtonElement>('.guide-button').disabled=$<HTMLButtonElement>('.order-button').disabled=!order.count
     this.bridge=model.pieces.some(p=>item(p.item).kind==='bridge')
     this.updateBridge()
   }
@@ -271,18 +243,12 @@ export class Desk {
     $('[data-action=grid]').setAttribute('aria-pressed',String(flag))
     this.stage.grid(flag?1:0)
   }
-  private light(level:LightLevel,remember=!this.guide){
-    this.lighting=level
-    if(remember)pref.set('lighting',level)
-    this.stage.lightAt(level)
-    $('[data-action=light]').innerHTML=icon(lighting[level][1],19)
-  }
   private instructions(){
     if(!this.draft.count)return
     const showing=!this.guide
     this.layers.close(false)
     this.editor.choose()
-    this.editor.disabled=showing||this.exploring
+    this.editor.disabled=showing
     $('#tools').hidden=showing
     $('#meter').hidden=showing
     $('.top-left').hidden=showing
@@ -291,15 +257,12 @@ export class Desk {
       this.prevOpen=!$('#drawer').hidden
       $('#drawer').hidden=true
       this.stage.resetBridge()
-      this.priorLight=this.lighting
-      this.light('studio',false)
       this.stage.fit()
       this.guide=new Guide(this.draft.model,this.stage)
     }else{
       this.guide!.close()
       this.guide=undefined
-      this.light(this.priorLight,false)
-      $('#drawer').hidden=compact.matches||!this.prevOpen||this.exploring
+      $('#drawer').hidden=compact.matches||!this.prevOpen
     }
     this.updateBridge()
   }
@@ -311,34 +274,32 @@ export class Desk {
     b.dataset.tip=this.focusMode?'Leave focus mode (Esc)':'Focus mode (Shift F)'
     b.setAttribute('aria-pressed',String(this.focusMode))
   }
-  private closeMenu(){
-    this.menu.hidden=true
-    this.lastMenu=''
-    $('#title').setAttribute('aria-expanded','false')
-  }
-  private popup(name:string,el:HTMLElement,body:string) {
-    const active=this.lastMenu===name
-    this.closeMenu()
-    if(active)return
-    const popup=this.menu
-    this.lastMenu=name
-    if(name==='files')$('#title').setAttribute('aria-expanded','true')
-    popup.innerHTML=body
-    popup.hidden=false
-    const r=el.getBoundingClientRect()
-    const width=popup.offsetWidth,height=popup.offsetHeight
-    const alignRight=(name==='views'||name==='light')
-    const left=alignRight?r.right-width:r.left
-    const top=r.bottom+height+15>innerHeight&&r.top>height+14?r.top-height-7:r.bottom+7
-    popup.style.left=Math.max(9,Math.min(innerWidth-width-10,left))+'px'
-    popup.style.top=Math.max(8,Math.min(innerHeight-height-8,top))+'px'
-  }
   private viewOptions(){
     const shots=this.draft.model.shots??[]
     const bookmarks=shots.map(({name},n)=>row('shot-'+n,name,'photo')).join('')
     return row('home','Home view','home','<kbd>F</kbd>')+row('top','Top view','grid','<kbd>T</kbd>')+
-      row('fit','Fit to view','overview')+(bookmarks?'<hr>'+bookmarks:'')+
-      (this.guide?'':'<hr>'+row('save-view','Save current view','add')+(bookmarks?row('views-manage','Edit views','edit'):''))
+      row('fit','Fit to view','overview')+(bookmarks?divider+bookmarks:'')+
+      (this.guide?'':divider+row('save-view','Save current view','add')+(bookmarks?row('views-manage','Edit views','edit'):'')+
+      divider+row('miniature','Miniature focus','target',this.stage.miniature?icon('done',16):''))
+  }
+  private paintOptions(){
+    return paintOptions(this.editor.color)+(this.draft.count?`<hr><button type="button" class="option" data-action="replace-all">${icon('paint',18)}Replace a color in set</button>`:'')
+  }
+  // Each menu shows the set as it is when it opens.
+  private menus(){
+    const fill=(host:HTMLElement,body:()=>string)=>host.addEventListener('openchange',e=>{
+      if((e as CustomEvent<{value:boolean}>).detail.value)host.firstElementChild!.innerHTML=body()
+    })
+    fill(this.files,()=>projectMenu(!!this.editor.clipboard))
+    fill(this.views,()=>this.viewOptions())
+    fill(this.filter,()=>this.lib.options())
+    fill(this.paints,()=>this.paintOptions())
+    for(const host of [this.files,this.views])
+      host.addEventListener('action',e=>this.action(e.detail.value!,host))
+    for(const host of [this.filter,this.paints])host.addEventListener('pointerover',e=>{
+      const color=(e.target as Element).closest<HTMLElement>('[data-color]')?.dataset.color
+      if(color!==undefined)$('.color-caption',host).textContent=color==='-1'?'All colors':shade(Number(color))
+    })
   }
 
   private bookmarks(add=false) {
@@ -373,42 +334,31 @@ export class Desk {
     const piece=this.draft.find(id)
     if(!piece)return
     if(this.guide)this.instructions()
-    if(this.exploring)this.mode(false)
     this.layers.close()
     this.editor.choose('select',piece)
     this.stage.focus(piece)
   }
-  private action(key:string,el:HTMLElement){
+  private action(key:string,el:HTMLElement,clicked=false){
     const b=this.editor,lib=this.lib,stage=this.stage,d=this.draft,model=d.model
-    const popup=(body:string)=>this.popup(key,el,body)
-    if(key==='files')return popup(projectMenu(!!b.clipboard))
-    if(key==='category')return popup(lib.categories())
-    if(key==='filter')return popup(lib.options())
-    if(key==='light')return popup(levels.map(v=>row('light-'+v,...lighting[v],showCheck(this.lighting===v))).join('')+
-      (this.guide?'':'<hr>'+row('miniature','Miniature focus','target',showCheck(stage.miniature))))
-    if(key==='views')return popup(this.viewOptions())
     if(key==='paint'||key==='choose-paint'){
       if(key==='paint')b.choose('paint')
-      return popup(paintOptions(b.color)+(d.count?'<hr>'+row('replace-all','Replace a color in set','paint'):''))
+      // The tool button opens the colors itself.
+      if(!clicked||!el.closest('ui-popover-trigger'))void this.paints.api.open({anchor:el})
+      return
     }
-    this.closeMenu()
     if(isTool(key)){b.choose(key);return}
     if(key.startsWith('shot-')){
-      this.tourIndex=Number(key.slice(5))
-      this.tour()
-      const shot=model.shots?.[this.tourIndex]
+      const shot=model.shots?.[Number(key.slice(5))]
       if(shot)stage.nav.go(shot)
       return
     }
-    if(key.startsWith('light-'))return this.light(key.slice(6) as LightLevel)
+    const sample=sampleOf(key)
+    if(sample)return this.open(sample.make())
     switch(key){
-      case 'landing':if(location.protocol==='file:')this.action('files',$('#title'));else location.assign('./');break
+      case 'landing':if(location.protocol==='file:')this.files.open=true;else location.assign('./');break
       case 'design':designWithAI();break
       case 'modify':designWithAI(d.count?model:undefined,model.target);break
-      case 'mode':this.mode(!this.exploring);break
-      case 'tour-next':this.tour(1);break
-      case 'tour-prev':this.tour(-1);break
-      case 'home':this.tourIndex=-1;this.tour();stage.fit();break
+      case 'home':stage.fit();break
       case 'fit':stage.fit('current');break
       case 'top':stage.fit('top');break
       case 'in':stage.nav.magnify(1.23);break
@@ -435,7 +385,7 @@ export class Desk {
       case 'replace-all':palette(b);break
       case 'replace-color':if(b.active&&b.tool==='select')palette(b,b.multiple?'selection':'matching');break
       case 'copy':b.copy();break
-      case 'paste':if(this.guide)this.instructions();if(this.exploring)this.mode(false);b.paste();if(compact.matches)$('#drawer').hidden=true;break
+      case 'paste':if(this.guide)this.instructions();b.paste();if(compact.matches)$('#drawer').hidden=true;break
       case 'save-selection':{
         const g=b.collect()
         if(!g)return
@@ -461,7 +411,6 @@ export class Desk {
         const parts=this.guide.editing(el.dataset.bagIndex===undefined?undefined:Number(el.dataset.bagIndex))
         if(!parts.length)break
         this.instructions()
-        if(this.exploring)this.mode(false)
         b.highlight(new Set(parts.map(p=>p.id)))
         break
       }
@@ -489,14 +438,10 @@ export class Desk {
         break
       case 'checks':checks(model,ids=>{
         if(this.guide)this.instructions()
-        if(this.exploring)this.mode(false)
         this.layers.close()
         if(compact.matches)$('#drawer').hidden=true
         b.highlight(ids)
       });break
-      case 'example':this.open(alderwick(),true);break
-      case 'village':this.open(porto(),true);break
-      case 'houses':this.open(arnavutkoy(),true);break
       case 'assist':void this.propose();break
       case 'copy-set':this.open({...model,id:newId(),name:model.name.slice(0,73)+' copy',revision:0});break
       case 'sets':case 'open':projects(this.store,model,stage.molds);break
@@ -539,23 +484,26 @@ export class Desk {
 
   private events() {
     const b=this.editor,lib=this.lib,stage=this.stage
+    this.menus()
     window.addEventListener('hashchange',this.previewLink)
     document.addEventListener('pointerdown',e=>{
       const el=e.target as Element
-      if(!el.closest('#popup,[data-action]'))this.closeMenu()
       if(compact.matches&&!$('#drawer').hidden&&el.closest('#workbench'))$('#drawer').hidden=true
     })
     document.addEventListener('click',e=>{
       const el=(e.target as Element).closest<HTMLElement>('button,[data-view]')
       if(!el||el.hasAttribute('disabled'))return
       const d=el.dataset
-      if(d.action){this.action(d.action,el);return}
-      if(d.category){lib.category=d.category;lib.draw()}
-      if(d.color!==undefined){
-        if(this.lastMenu==='filter')lib.filter(Number(d.color))
-        else{b.color=Number(d.color);b.inspect()}
+      if(d.action){
+        if(el.closest('ui-popover-content'))this.paints.open=false
+        this.action(d.action,el,true)
+        return
       }
-      this.closeMenu()
+      if(d.color!==undefined){
+        if(this.filter.contains(el))lib.filter(Number(d.color))
+        else{b.color=Number(d.color);b.inspect()}
+        this.filter.open=this.paints.open=false
+      }
       if(d.fold)lib.fold(d.fold)
       if(d.star)lib.toggle(d.star)
       if(d.id){
@@ -575,11 +523,11 @@ export class Desk {
       if(d.view)stage.fit(d.view as View)
       if(d.find)this.guide?.find(Number(d.find))
       if(d.load){
-        const p=this.store.find(d.load)
-        if(p)this.open(p,this.exploring)
+        const p=this.find(d.load)
+        if(p)this.open(p)
       }
       if(d.insert){
-        const p=this.store.find(d.insert)
+        const p=this.find(d.insert)
         if(!p?.pieces.length)return
         this.insert(p)
       }
@@ -592,14 +540,10 @@ export class Desk {
         $('#delete-set').onclick=()=>{this.store.erase(p.id);projects(this.store,this.draft.model,stage.molds)}
       }
     })
-    this.menu.addEventListener('pointerover',e=>{
-      const color=(e.target as Element).closest<HTMLElement>('[data-color]')?.dataset.color
-      if(color!==undefined)$('.color-caption',this.menu).textContent=color==='-1'?'All colors':shade(Number(color))
-    })
-    document.addEventListener('change',e=>{
-      const el=e.target as HTMLSelectElement|HTMLInputElement
-      if(el.dataset.slotIndex!==undefined)b.customize(Number(el.dataset.slotIndex),el.value)
-      if(el.id==='lit'&&el instanceof HTMLInputElement)b.illuminate(el.checked)
+    $('#editor').addEventListener('change',e=>{
+      const el=e.target as UiSelectElement&UiCheckboxElement
+      if(el.id.startsWith('slot-'))b.customize(Number(el.id.slice(5)),String(el.value))
+      if(el.id==='lit')b.illuminate(el.checked===true)
     })
     const upload=$<HTMLInputElement>('#file')
     upload.onchange=async()=>{
@@ -618,21 +562,19 @@ export class Desk {
     }
     document.addEventListener('keydown',e=>{
       const el=e.target as HTMLElement
-      if(dialogOpen())return
+      if(e.defaultPrevented||dialogOpen()||keyboardTaken(e))return
       if(e.key==='Escape'){
-        if(!this.menu.hidden)this.closeMenu()
-        else if(this.focusMode)this.full()
+        if(this.focusMode)this.full()
         else if(this.guide?.demonstrating)this.guide.stopPlayback()
         else if(this.guide&&!this.guide.browsing)this.guide.overview()
         else if(this.guide)this.instructions()
-        else if(el.matches('input:not(#layer),select,textarea'))el.blur()
+        else if(el.matches('input:not([type=range]),textarea'))el.blur()
         else if(this.layers.active&&b.tool==='select'&&!b.active){this.layers.close();this.updateBridge()}
         else if(compact.matches&&!$('#drawer').hidden)$('#drawer').hidden=true
         else b.choose()
         return
       }
-      if(el.closest('input:not(#layer),select,textarea,[contenteditable]'))return
-      if(el.id==='layer'&&e.key.startsWith('Arrow'))return
+      if(el.closest('input:not([type=range]),textarea,[contenteditable]')||movesSlider(e))return
       if(el.closest('[data-view]')&&['Enter',' '].includes(e.key)){
         stage.fit(el.closest<HTMLElement>('[data-view]')!.dataset.view as View)
         e.preventDefault()
@@ -662,10 +604,6 @@ export class Desk {
         else if(key==='arrowright')command='next'
         else if(!['top','grid','home','in','out','help'].includes(command))return
       }
-      if(this.exploring&&!this.guide){
-        if(key==='arrowleft'||key==='arrowright'){this.tour(key==='arrowleft'?-1:1);e.preventDefault();return}
-        if(!['top','home','in','out','help','export','new'].includes(command)&&key!=='l')return
-      }
       if(key==='/'&&!this.guide){
         e.preventDefault()
         if(this.focusMode)this.full()
@@ -673,7 +611,7 @@ export class Desk {
         $('#search').focus()
         return
       }
-      if(key==='l'){this.light(levels[(levels.indexOf(this.lighting)+1)%3]);return}
+      if(key==='l'){this.toggleTheme();return}
       if(key==='f'&&e.shiftKey){
         e.preventDefault();this.full();return
       }
@@ -686,6 +624,5 @@ export class Desk {
       e.preventDefault()
       this.action(command,document.querySelector<HTMLElement>('[data-action="'+command+'"]')??$('#tools'))
     })
-    window.addEventListener('resize',()=>this.closeMenu())
   }
 }

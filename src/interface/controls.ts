@@ -1,5 +1,15 @@
+// UI SDK runs the controls that are hard to get right, as in Trainset: lists,
+// menus, popovers, check boxes, sliders and dialogs. app.css styles their parts.
+import '@ui-sdk/web/checkbox'
 import '@ui-sdk/web/dialog'
+import '@ui-sdk/web/menu'
+import '@ui-sdk/web/popover'
+import '@ui-sdk/web/select'
+import '@ui-sdk/web/slider'
+import type { UiCheckboxElement } from '@ui-sdk/web/checkbox'
 import type { UiDialogElement } from '@ui-sdk/web/dialog'
+import type { UiSelectElement } from '@ui-sdk/web/select'
+import type { UiSliderElement } from '@ui-sdk/web/slider'
 import { icon,type Icon } from './icons.ts'
 import { imageStyle } from '../catalog/pictures.ts'
 import { finish,item,shade,type Item } from '../catalog/parts.ts'
@@ -30,9 +40,48 @@ export function dot(c:number){
 export function colors(i:Item) {
   return i.variants.map(v=>`<button type="button" data-variant="${v.id}" data-tip="${shade(v.color)} · ${money(v.cents)}" aria-label="${shade(v.color)}" aria-pressed="${v.id===i.id}">${dot(v.color)}</button>`).join('')
 }
+export type { UiCheckboxElement,UiSelectElement,UiSliderElement }
+export type { UiMenuElement } from '@ui-sdk/web/menu'
+export type { UiPopoverElement } from '@ui-sdk/web/popover'
+export const divider='<ui-menu-separator></ui-menu-separator>'
 export function row(action:string,title:string,key:Icon,after='') {
-  return `<button type="button" class="option" data-action="${action}">${icon(key,18)}<span>${escape(title)}</span>${after}</button>`
+  return `<ui-menu-item value="${action}">${icon(key,18)}<span>${escape(title)}</span>${after}</ui-menu-item>`
 }
+// Their contents follow the set, so the desk fills them when they open.
+export const menu=(id:string,align='start')=>
+  `<ui-menu id="${id}"><ui-menu-content class="pop" align="${align}" side-offset="7"></ui-menu-content></ui-menu>`
+export const popover=(id:string)=>
+  `<ui-popover id="${id}"><ui-popover-content class="pop" align="start" side-offset="7"></ui-popover-content></ui-popover>`
+export type Choice=readonly [value:string,label:string]
+export const options=(list:readonly Choice[])=>
+  list.map(([value,label])=>`<ui-select-item value="${escape(value)}">${escape(label)}</ui-select-item>`).join('')
+export function picker(id:string,label:string,list:readonly Choice[]=[],value=list[0]?.[0]??'',cls=''){
+  return `<ui-select id="${id}" value="${escape(value)}"><ui-select-trigger>
+    <button type="button" class="picker ${cls}" aria-label="${escape(label)}"><ui-select-value></ui-select-value>${icon('down',15)}</button>
+    </ui-select-trigger><ui-select-content class="pop" side-offset="5">${options(list)}</ui-select-content></ui-select>`
+}
+// Fill a list again after its choices change.
+export function choose(list:UiSelectElement,choices:readonly Choice[],value:string){
+  $('ui-select-content',list).innerHTML=options(choices)
+  list.value=value
+}
+export function check(id:string,label:string,on=false,more=''){
+  return `<label class="check"${more}>${box(`id="${id}"`,on)}${label}</label>`
+}
+export function box(attributes:string,on=false){
+  return `<ui-checkbox ${attributes}${on?' default-checked':''}><ui-checkbox-indicator aria-hidden="true">${icon('tick',12)}</ui-checkbox-indicator></ui-checkbox>`
+}
+export function slider(id:string,label:string,min:number,max:number,value=min){
+  return `<ui-slider id="${id}" min="${min}" max="${max}" step="1" value="${value}" thumb-alignment="edge"><ui-slider-control><ui-slider-track>
+    <ui-slider-indicator></ui-slider-indicator><ui-slider-thumb aria-label="${escape(label)}"></ui-slider-thumb></ui-slider-track></ui-slider-control></ui-slider>`
+}
+// A list, menu or popover has the keyboard while it is open. A list also picks
+// options by typing while it only has focus.
+export const keyboardTaken=(e:KeyboardEvent)=>
+  !!document.querySelector(':is(ui-dialog-content,ui-menu-content,ui-select-content,ui-popover-content)[data-open]')||
+  e.target instanceof Element&&!!e.target.closest('ui-select')
+const stepping=/^(Arrow|Page|Home|End)/
+export const movesSlider=(e:KeyboardEvent)=>e.target instanceof Element&&!!e.target.closest('ui-slider')&&stepping.test(e.key)
 export function search(id:string,placeholder:string) {
   return `<label class="search">${icon('search',18)}<input id="${id}" autocomplete="off" type="search" aria-label="${placeholder}" placeholder="${placeholder}"></label>`
 }

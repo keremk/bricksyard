@@ -5,6 +5,7 @@ import { recognize } from '../project/connected.ts'
 import { parse,exportProject } from '../project/transfer.ts'
 import { $,escape,number } from '../interface/controls.ts'
 import { icon } from '../interface/icons.ts'
+import { themeButton,themes } from '../interface/theme.ts'
 import { asset } from '../assets.ts'
 import { follow } from './connection.ts'
 import { build } from './box.ts'
@@ -17,13 +18,13 @@ export const liveShell=`
     <a class="brand" href="./" aria-label="Bricks Yard home"><img src="${asset('mark.svg')}" alt="">Bricks Yard</a>
     <div class="rule"></div><h1 id="live-title">Private preview</h1>
     <div class="spacer"></div><span id="live-state" role="status">Connecting</span>
+    ${themeButton}
   </header>
   <section id="stage" class="live-stage" aria-label="Live preview">
     <canvas id="workbench" aria-label="Drag to orbit the model and scroll to zoom"></canvas>
     <div id="loading">Opening the workshop…</div>
     <div class="live-tools surface">
       <button class="icon" id="live-reset" aria-label="Fit view">${icon('home',18)}</button>
-      <button class="icon" id="live-light" aria-label="Change lighting">${icon('sun',19)}</button>
       <button class="icon" id="live-plus" aria-label="Zoom in">${icon('add',18)}</button>
       <button class="icon" id="live-minus" aria-label="Zoom out">${icon('minus',18)}</button>
     </div>
@@ -35,12 +36,12 @@ export const liveShell=`
       <strong id="live-message" aria-live="polite">Connecting to the workshop…</strong><p id="live-note"></p></div>
     <div id="live-count"></div><div id="live-actions" hidden>
       <button class="outline" id="live-download">${icon('save',17)} Save file</button>
-      <button class="primary" id="live-explore">Explore set ${icon('right',17)}</button>
+      <button class="primary" id="live-open">Open set ${icon('right',17)}</button>
     </div>
   </footer>`
 
 export function livePage(link:{id:string;key:string},stage:Stage,store:Projects) {
-  let current:Design|undefined,model:Project|undefined,finding:Report|undefined,level=0,hasScene=false
+  let current:Design|undefined,model:Project|undefined,finding:Report|undefined,hasScene=false
   const wait=$('#live-wait'),actions=$('#live-actions'),legend=$('#live-legend'),chapter=$('#live-chapter')
   const note=$('#live-note'),message=$('#live-message'),count=$('#live-count'),state=$('#live-state')
   stage.grid(0)
@@ -49,13 +50,9 @@ export function livePage(link:{id:string;key:string},stage:Stage,store:Projects)
   $('#live-reset').onclick=()=>stage.fit()
   $('#live-plus').onclick=()=>stage.nav.magnify(1.25)
   $('#live-minus').onclick=()=>stage.nav.magnify(.8)
-  $('#live-light').onclick=()=>{
-    level=(level+1)%3
-    stage.lightAt((['day','dusk','studio'] as const)[level])
-    $('#live-light').innerHTML=icon((['sun','moon','lamp'] as const)[level],19)
-  }
+  themes(theme=>stage.lightAt(theme==='dark'?'dusk':'day'))
   $('#live-download').onclick=()=>{if(model)exportProject(model)}
-  $('#live-explore').onclick=()=>{
+  $('#live-open').onclick=()=>{
     if(!model)return
     if(!store.canSave){exportProject(model);return}
     location.assign('./?set='+model.id)
@@ -128,9 +125,9 @@ export function livePage(link:{id:string;key:string},stage:Stage,store:Projects)
           pref.set(storageKey,next.id)
         }
         if(signal.aborted)return
-        note.textContent=store.canSave?'Saved in My sets. Open the set to explore, edit or start building.':'Browser storage is unavailable. Save a project file to keep this set.'
+        note.textContent=store.canSave?'Saved in My sets. Open the set to edit it or start building.':'Browser storage is unavailable. Save a project file to keep this set.'
         actions.hidden=false
-        $('#live-explore').hidden=!store.canSave
+        $('#live-open').hidden=!store.canSave
       }else{
         note.textContent=result.groups>1?result.groups+' groups so far. The build is in progress.':
           (result.sectionCount??result.sections.length)+' sections · '+number(result.lots)+' unique parts and colors · Continue in chat.'

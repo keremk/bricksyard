@@ -45,6 +45,12 @@ const look=async(name,options={})=>{
 const see=selector=>page.locator(selector).first().waitFor({state:'visible'})
 const click=selector=>page.locator(selector).first().click()
 const text=async selector=>(await page.locator(selector).first().innerText()).replace(/\s+/g,' ').trim()
+// Shared selects open a list. Pick an entry just as the owner does.
+const pick=async(selector,value)=>{
+  await click(selector+' button')
+  await click('ui-select-item[value="'+value+'"]:visible')
+}
+const menu=async value=>{await click('#title');await click('ui-menu-item[value="'+value+'"]')}
 const ready=()=>see('#workbench[data-ready=true]')
 const screenshot=async(name,force=false)=>{
   if(!force&&!show)return
@@ -58,7 +64,7 @@ async function download(trigger){
   assert.ok(file.suggestedFilename().endsWith('.brickyard.json'))
   return parse(await json(await file.path()),false)
 }
-const exportSet=()=>download(async()=>{await click('#title');await click('[data-action=export]')})
+const exportSet=()=>download(()=>menu('export'))
 async function preview(link){
   // Never send the owner URL to another service or print it in the console.
   const parts=new URL(link)
@@ -66,11 +72,17 @@ async function preview(link){
   await page.goto(link)
   await see('#live-state[data-state=online]')
 }
+// The agent gets a message to send as it is, with the owner's link and never the edit key.
+function invited(value,link=value.link){
+  assert.ok(value.tellOwner?.includes(link),'The agent needs a message with the preview link')
+  assert.ok(!value.tellOwner.includes(project))
+}
 async function open({title,target,policy}){
   const value=(await call('open_project',{title,target,policy})).value
   project=value.project
   base=0
   assert.ok(value.link&&!value.link.includes(project))
+  invited(value)
   await preview(value.link)
   return value.link
 }
@@ -115,7 +127,7 @@ async function smallScreens(){
     await viewport(w,h)
     const problems=await page.evaluate(()=>{
       const visible=['.start-top .brand','#how','#my-sets','.start-copy h1','#blank','#design','.start-copy p',
-        '.start-view','.start-bottom','.start-hint'].map(s=>[s,document.querySelector(s).getBoundingClientRect()]).filter(([,r])=>r.width)
+        '#theme','.start-view','.start-bottom','.start-hint'].map(s=>[s,document.querySelector(s).getBoundingClientRect()]).filter(([,r])=>r.width)
       const hits=[]
       for(const [s,r] of visible){
         if(r.left< -2||r.right>innerWidth+2||r.top< -2||r.bottom>innerHeight+2)hits.push(s+' outside')
@@ -155,13 +167,10 @@ async function smallScreens(){
   }
   await viewport(390,844)
   await tap('button[aria-label="Close dialog"]')
-  await tap('#explore')
-  await see('#app.exploring')
+  await tap('#open-set')
+  await see('#modify')
   await ready()
-  await screenshot('explore-touch')
-  await tap('[data-action=tour-next]')
-  await see('.tour-name:has-text("waterfront")')
-  await tap('[data-action=tour-prev]')
+  await screenshot('set-touch')
   await tap('#modify')
   await see('#prepare-copy')
   await tap('button[aria-label="Close dialog"]')
@@ -185,7 +194,7 @@ async function smallScreens(){
     assert.deepEqual(await readFile(await file.path()),await readFile('output/porto-lume/porto-lume-pick-a-brick-'+(i+1)+'.csv'))
   }
   await screenshot('parts-touch')
-  step('Touch handoff, example tour, editing prompt, bell tower section and both exact part downloads')
+  step('Touch handoff, editing prompt, bell tower section and both exact part downloads')
 }
 
 // Use real anchors and new tabs, just as on Trainset. Intercept the request in
@@ -225,7 +234,7 @@ async function handoff(){
   const draft=await page.inputValue('#wish')
   assert.ok(draft.startsWith(initial+'\n')&&draft.includes('reference image'))
   await click('#target-toggle')
-  await page.selectOption('#wish-rule','exact')
+  await pick('#wish-rule','exact')
   await page.fill('#wish-count','10001')
   await main.click()
   assert.equal(await title(),'What would you like to build?')
@@ -340,23 +349,25 @@ async function landing(){
   await see('#start')
   assert.equal(await text('#sample-name'),'Italian Coastal Village')
   await screenshot('home')
-  await click('#switch-light')
-  await screenshot('dusk')
+  const theme=()=>page.evaluate(()=>document.documentElement.dataset.theme)
+  assert.equal(await theme(),'light')
+  await click('#theme')
+  assert.equal(await theme(),'dark')
+  await screenshot('dark')
   await click('#next-sample')
   assert.equal(await text('#sample-name'),'Medieval Castle')
   await click('#previous-sample')
-  await click('#switch-light')
+  await click('#theme')
   await handoff()
-  await click('#explore')
-  await see('#app.exploring')
+  await click('#open-set')
+  await see('#modify')
   await ready()
   assert.equal(await text('#name'),'Porto Lume')
   assert.match(await text('#meter'),/2,500/)
-  assert.ok(!await page.locator('#drawer').isVisible())
-  await click('[data-action=tour-next]')
-  assert.equal(await text('.tour-name'),'The waterfront')
-  await screenshot('tour')
-  await click('[data-action=tour-prev]')
+  await see('#drawer')
+  assert.equal(await text('#modify'),'Modify with AI')
+  assert.equal(new URL(page.url()).search,'?sample=porto-lume')
+  await screenshot('set')
   await click('[data-action=guide]')
   await see('#bags img')
   assert.match(await text('#bags'),/Porto Lume|Ligurian Sea/)
@@ -366,14 +377,14 @@ async function landing(){
   await screenshot('step')
   await click('#bar [data-action=guide]')
   await see('#modify')
-  await click('#mode')
   await see('#drawer')
-  assert.ok(new URL(page.url()).searchParams.has('set'))
+  assert.ok(!new URL(page.url()).searchParams.has('set'),'Looking around must not make a copy')
   await click('#meter')
   await page.fill('#set-name','My own coastline')
   await click('#settings [type=submit]')
   await see('#status:has-text("Saved")')
   const edited=page.url()
+  assert.ok(new URL(edited).searchParams.has('set'),'The first change makes a copy')
   await page.reload()
   await ready()
   assert.equal(await text('#name'),'My own coastline')
@@ -384,7 +395,7 @@ async function landing(){
   await page.goto(edited)
   await ready()
   assert.equal(await text('#name'),'My own coastline')
-  step('3D tour, interactive bags and steps, private edit, reload and clean sample')
+  step('Both themes, interactive bags and steps, a copy on the first change, reload and clean original')
 }
 const layout={width:16,depth:16,summary:'A garden pavilion with four white columns on a stone terrace.',
   blocks:[{name:'Terrace',x:0,z:0,w:16,d:16,h:3,color:'#d7c6a9'},
@@ -403,6 +414,8 @@ async function pavilion(){
   const q=await rpc('ask_owner',{understood:'Four white columns, a tiled roof and an open terrace.',table:{width:128,depth:128},
     questions:[{id:'color',question:'Which color for the roof?',options:[{label:'Red'},{label:'Blue'}],suggested:['Red']}]})
   assert.equal(q.card,'questions')
+  assert.equal(q.link,link)
+  invited(q,link)
   const args={project,answers:{number:q.number,choices:{color:['Red']},table:{width:128,depth:128}}}
   const answers=await call('card_state',args)
   assert.equal(answers.value.answers.choices.color[0],'Red')
@@ -414,13 +427,14 @@ async function pavilion(){
   const proposed=await call('propose_layout',{project,base,...layout,features,
     sections:[{name:'Stone terrace',pieces:10},{name:'Garden pavilion',pieces:50}]})
   base=proposed.value.revision
+  invited(proposed.value,link)
   await picture(resolve(output,'pavilion-plan.jpg'),proposed)
   await see('#live-legend')
   await screenshot('pavilion-proposal')
   const first=base
   await change('propose_layout',{base,...layout,summary:'Include an overhanging pitched roof.'})
   await expectError('start_build',{revision:first},/revision/)
-  await change('start_build',{revision:base})
+  invited(await change('start_build',{revision:base}),link)
   await expectError('write_assembly',{name:'01-base.js',text:'export default {',about:'Typo.'},/syntax/)
   step('owner feedback, 3D composition, revised approval, stale-write and syntax checks')
   await write('01-base.js',ground,'The stone terrace is ready.')
@@ -475,13 +489,13 @@ async function pavilion(){
   const final=await change('finish_set',{revision:base,about:'A garden pavilion with four white columns.',match})
   assert.deepEqual(final.match,match)
   assert.equal(final.report.count,63)
-  await see('#live-explore')
+  await see('#live-open')
   const model=await download(()=>click('#live-download'))
   const {budget:shares,...audited}=checked
   assert.equal(shares.onCourseFor,63)
   assert.deepEqual(report(model,'exact'),audited)
   await screenshot('pavilion-ready')
-  await click('#live-explore')
+  await click('#live-open')
   await see('#modify')
   await ready()
   assert.equal(await text('#name'),'Garden pavilion')
@@ -508,6 +522,7 @@ async function privateCopy(){
   assert.ok(code&&link&&!link.includes(code)&&!prompt.includes('#draft'))
   const status=(await call('get_status',{project:code})).value
   project=status.project
+  invited(status,link)
   assert.ok(project&&project!==code&&link===status.link&&!prompt.includes(project))
   await expectError('get_status',{project:code},/already used/)
   await preview(link)
@@ -518,21 +533,19 @@ async function privateCopy(){
 
 async function fork(original){
   // Make a manual change outside the agent's requested work.
-  await click('#mode')
   await click('#tools [data-action=paint]')
-  await click('#popup [data-action=replace-all]')
+  await click('#paints [data-action=replace-all]')
   await see('#preview-part canvas')
-  await page.selectOption('#old-color','320')
+  await pick('#old-color','320')
   await click('[data-replace="272"]')
   await click('#repaint [type=submit]')
-  await click('#mode')
   const modified=await exportSet(),url=page.url()
   assert.equal(modified.id,original.id)
   assert.ok(modified.pieces.some((p,i)=>item(p.item).color===272&&item(original.pieces[i].item).color===320))
   await click('#modify')
   await page.fill('#wish','Change just one white column brick to yellow. Keep my blue roof.')
   await click('#target-toggle')
-  await page.selectOption('#wish-rule','at-most')
+  await pick('#wish-rule','at-most')
   await page.fill('#wish-count','80')
   await click('#target-done')
   const status=await privateCopy()
@@ -551,7 +564,7 @@ async function fork(original){
   assert.ok(r.ok&&r.count===63&&r.groups===1)
   await look('garden-redesigned')
   await change('finish_set',{revision:base,about:'Finished with your blue roof and one yellow brick.'})
-  await see('#live-explore')
+  await see('#live-open')
   const output=await download(()=>click('#live-download'))
   assert.ok(output.limit&&output.target===80)
   assert.ok(output.id!==modified.id)
@@ -597,7 +610,7 @@ async function replay(){
   for(const view of ['home','front','back','top'])await look('porto-'+view,{view})
   await look('porto-dusk',{view:'home',light:'dusk'})
   await change('finish_set',{revision:base,about:'Porto Lume is ready. Explore the village or start building section by section.'})
-  await see('#live-explore')
+  await see('#live-open')
   const model=await download(()=>click('#live-download'))
   assert.deepEqual(report(model,policy),audit)
   assert.deepEqual(inventory(model),rows)
@@ -615,12 +628,12 @@ async function replay(){
 }
 
 async function editVillage(model,layout){
-  await click('#live-explore')
+  await click('#live-open')
   await see('#modify')
   await click('#modify')
   await page.fill('#wish','Change the first glazed window at the left of the foundation to dark green. Preserve every other detail.')
   await click('#target-toggle')
-  await page.selectOption('#wish-rule','exact')
+  await pick('#wish-rule','exact')
   await click('#target-done')
   const {draft}=await privateCopy()
   assert.ok(draft.seeded&&draft.policy==='exact'&&draft.target===2500)
@@ -634,18 +647,17 @@ async function editVillage(model,layout){
   assert.ok(audit.ok&&audit.count===2500)
   await look('porto-adjustment',{center:[1,3,4],offset:[-12,3,4],light:'day'})
   await change('finish_set',{revision:base,about:'One green window frame. Every other piece remains in place.'})
-  await see('#live-explore')
+  await see('#live-open')
   const edited=await download(()=>click('#live-download'))
   const expected=model.pieces.map(p=>p.id===target.id?{...p,item:'glazed:288'}:p)
   assert.deepEqual(edited.pieces,expected)
   assert.deepEqual(edited.shots,model.shots)
   assert.deepEqual(edited.stages,model.stages)
   step('A 2,500-piece private copy accepted exactly one requested window change')
-  await click('#live-explore')
+  await click('#live-open')
   await see('#modify')
   const downloading=page.waitForEvent('download')
-  await click('#title')
-  await click('[data-action=portable]')
+  await menu('portable')
   const file=await downloading
   const path=resolve(output,'private-test.html')
   await file.saveAs(path)

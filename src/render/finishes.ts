@@ -32,6 +32,12 @@ export function coating(roughness: number, metalness: number, course=false) {
       'varying vec3 vPart;\nuniform sampler2D finishGrain;\n' +
       shader.fragmentShader
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + finishShader)
+        // The lamps are large and soft. Spread their highlight without dulling
+        // the reflections of the room.
+        .replace(
+          '#include <lights_fragment_begin>',
+          'float sheen=material.roughness;\nmaterial.roughness=min(1.,sheen+.2);\n#include <lights_fragment_begin>\nmaterial.roughness=sheen;',
+        )
         .replace(
           '#include <normal_fragment_maps>',
           '#include <normal_fragment_maps>\nnormal=normalize(normal+.013*normalJitter);',

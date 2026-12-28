@@ -3,12 +3,14 @@ import type { LightLevel, V } from '../project/format.ts';
 
 // Only the reflections see this set. The same cards light the catalog and table.
 // Bright, narrow windows leave long specular streaks on the polished studs.
-export function makeWorkshopReflections(renderer: T.WebGLRenderer) {
+// On a whole roof those streaks turn into chalky patches, so the build table
+// limits how bright a card can get. The parts photos use the full range.
+export function makeWorkshopReflections(renderer: T.WebGLRenderer, peak = Infinity) {
   const studio = new T.Scene();
   const panel = new T.PlaneGeometry();
   const surfaces: T.MeshBasicMaterial[] = [];
   function card(pos: V, w: number, h: number, tint: number, power: number, tilt = 0) {
-    const paint = new T.MeshBasicMaterial({ color: new T.Color(tint).multiplyScalar(power) });
+    const paint = new T.MeshBasicMaterial({ color: new T.Color(tint).multiplyScalar(Math.min(power, peak)) });
     const plane = new T.Mesh(panel, paint);
     plane.position.set(...pos);
     plane.scale.set(w, h, 1);
@@ -47,12 +49,13 @@ export function makeWorkshopReflections(renderer: T.WebGLRenderer) {
 
 
 const looks = {
-  day:{sun:[0xfff1de,3.15],fill:[0xd8eaff,0xe1e6f4,1.15],side:[0xf3f4ff,0.93],reflections:0.48,
+  // A bright, overcast window: most of the light is soft and the sun only shapes it.
+  day:{sun:[0xfff4e6,2.4],fill:[0xeaf2ff,0xd8d4cd,1.75],side:[0xf3f4ff,0.8],reflections:0.42,
     fog:0xe6e6e2,ground:0xfafdfb,exposure:1.04,density:0.00031},
-  studio:{sun:[0xfffdfb,2.38],fill:[0xe2edff,0xd3caca,1.6],side:[0xfdfbff,1.12],reflections:0.88,
-    fog:0xe0e8ec,ground:0xedf2f5,exposure:1.02,density:0.00012},
-  dusk:{sun:[0xadc2ff,0.92],fill:[0x91aaff,0x897494,0.54],side:[0xef9d63,0.41],reflections:0.23,
-    fog:0x263451,ground:0x2d3b5f,exposure:1.09,density:0.00082},
+  // Late evening in the same room. Neutral light keeps the brick colors true
+  // while the lamps in the set do the warming.
+  dusk:{sun:[0xdde5ff,1.35],fill:[0xbccaf0,0x6f6a6c,0.85],side:[0xf0b487,0.45],reflections:0.27,
+    fog:0x383b41,ground:0x3d4047,exposure:1.06,density:0.0006},
 } as const
 export const exposure=(look:LightLevel)=>looks[look].exposure
 
@@ -71,7 +74,7 @@ export function lighting(scene:T.Scene,renderer:T.WebGLRenderer) {
   renderer.shadowMap.enabled=true
   renderer.shadowMap.autoUpdate=false
   renderer.shadowMap.type=T.PCFSoftShadowMap
-  scene.environment=makeWorkshopReflections(renderer)
+  scene.environment=makeWorkshopReflections(renderer,5)
   scene.environmentRotation.y=1.36
   const fog=new T.FogExp2(0xe6e6e2)
   scene.fog=fog

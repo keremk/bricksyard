@@ -1,6 +1,7 @@
 import { tabler } from './tabler.ts'
 const drawing={
   ...tabler,
+  tick:'<path d="m5 12.5 4.6 4.6L19 7.5" stroke-width="3.4"/>',
   pause:'<path d="M8 5v14m8-14v14" stroke-width="3"/>',
   idea:'<path d="M12 5c.8 6.3 2 7.8 7.5 9-5.5 1-6.7 2.5-7.5 8-1-5.5-2.2-7-8-8 5.8-1.2 7-2.7 8-9ZM19 2v6m-3-3h6M5 3v4M3 5h4"/>',
   layers:'<path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/>',

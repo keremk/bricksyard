@@ -300,7 +300,9 @@ export class Stage {
       if(part)this.show(part)
       if(ask.center&&ask.offset)this.nav.go({name:'Detail',center:ask.center,offset:ask.offset})
       else if(ask.view!=='current')this.fit(ask.view)
-      if(ask.light&&ask.light!==level)this.lightAt(ask.light)
+      // The owner's theme must not decide how an agent sees the colors.
+      const look=ask.light==='dusk'?'dusk':'day'
+      if(look!==level)this.lightAt(look)
       draw()
       const source=this.renderer.domElement
       const canvas=document.createElement('canvas'),scale=Math.min(1,1280/source.width,960/source.height)

@@ -6,7 +6,7 @@ import type { Piece,Project } from '../project/format.ts'
 import { uses } from './uses.ts'
 import { turntable } from '../render/turntable.ts'
 import type { Molds } from '../render/molds.ts'
-import { $,closeDialog,dialogOpen,escape,money,number,openDialog,picture } from './controls.ts'
+import { $,closeDialog,dialogOpen,escape,money,number,openDialog,picture,slider,type UiSliderElement } from './controls.ts'
 import { icon } from './icons.ts'
 
 interface Context {bagNumber:number;bag:Piece[];step:Piece[]}
@@ -56,7 +56,7 @@ export async function examine(molds:Molds,id:string,model:Project,context?:Conte
     const label=steps.length?`${kind} · ${index+1} of ${steps.length}`:kind
     const bridge=part.kind==='bridge'&&index===steps.length-1
     detail.innerHTML=`<div class="assembly-label">${label}</div><h2>${escape(caption)}</h2>
-      ${bridge?`<label class="raise-deck">Lift deck<input type="range" min="0" max="90" value="0" id="lift-preview"><output>0°</output></label>`:''}
+      ${bridge?`<div class="raise-deck">Lift deck${slider('lift-preview','Lift deck',0,90)}<output>0°</output></div>`:''}
       ${s?`<p>${s.description}</p>`:''}
       <div class="components">${[...counts].map(([key,n])=>{
         const el=partById(key)
@@ -69,7 +69,7 @@ export async function examine(molds:Molds,id:string,model:Project,context?:Conte
         <a class="source-part" href="${pickABrick(market,id)}" target="_blank" rel="noopener">View on LEGO Pick a Brick ${icon('open',14)}</a>`:''}
       <div class="price-date">US estimate from ${priceDate}. Check local stock and quantity.</div>`
     if(bridge){
-      const lift=$<HTMLInputElement>('#lift-preview')
+      const lift=$<UiSliderElement>('#lift-preview')
       lift.oninput=()=>{
         $('.raise-deck output').textContent=lift.value+'°'
         table?.show(index,Number(lift.value)/90,false)

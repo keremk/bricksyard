@@ -1,4 +1,4 @@
-import { $,number } from './controls.ts'
+import { $,number,type UiSliderElement } from './controls.ts'
 import type { Builder } from './builder.ts'
 import { quantity } from '../project/draft.ts'
 
@@ -9,7 +9,7 @@ export class Layers {
   private levels:number[]=[]
   private prior?:Map<number,number>
   private panel=$('#slice')
-  private slider=$<HTMLInputElement>('#layer')
+  private slider=$<UiSliderElement>('#layer')
   private button=$<HTMLButtonElement>('#tools [data-action=layers]')
   private queued=0
   changed=()=>{}
@@ -72,9 +72,9 @@ export class Layers {
     const y=this.levels[index]
     b.layer=index===max?Infinity:y
     const hide=b.draft.count-quantity({pieces:b.visible})
-    this.slider.max=String(max)
-    this.slider.value=String(index)
-    this.slider.setAttribute('aria-valuetext',y+' plates')
+    this.slider.max=max
+    this.slider.value=index
+    this.slider.format=()=>y+' plates'
     $('#level').textContent=hide?(y===0?'Table layer':`Base ≤ ${y} ${y===1?'plate':'plates'}`):'All layers'
     $('#hidden-count').textContent=hide?number(hide)+' hidden':''
     $<HTMLButtonElement>('[data-action=layer-down]').disabled=index===0

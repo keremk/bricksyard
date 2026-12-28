@@ -1,7 +1,7 @@
 import { library,lookup,matches,sections,item,shade,colorNames,type Shape,type Item } from '../catalog/parts.ts'
 import { example } from '../catalog/pictures.ts'
 import { pref } from '../project/store.ts'
-import { $, dot, escape, money, picture } from './controls.ts'
+import { $, choose, dot, escape, money, picture, type UiSelectElement } from './controls.ts'
 import { icon } from './icons.ts'
 
 const popular=['3001','3003','3004','3010','3005','3009','3020','3022','3023','3039','98283','3062b','16577','lattice','guard']
@@ -22,16 +22,19 @@ export class Library {
   category=groupAll
   private panel=$('#catalog')
   private search=$<HTMLInputElement>('#search')
+  private sorts=$<UiSelectElement>('#category')
   private current=''
   private stars=new Set((pref.get('stars')??'').split(',').filter(Boolean))
   private closed=new Set<string>()
   private chosen=new Map<string,string>()
   constructor(){
     this.search.addEventListener('input',()=>this.draw())
+    choose(this.sorts,[groupAll,favorites,...sections].map(s=>[s,s]),this.category)
+    this.sorts.addEventListener('change',()=>{
+      this.category=String(this.sorts.value)
+      this.draw()
+    })
     this.draw()
-  }
-  categories(){
-    return [groupAll,favorites,...sections].map(s=>`<button class="option" data-category="${s}">${s===favorites?icon('star',17):''}<span>${s}</span>${s===this.category?icon('done',17):''}</button>`).join('')
   }
   filter(c:number){
     this.color=c
@@ -112,10 +115,10 @@ export class Library {
       <p>${this.category===favorites&&!this.stars.size?'Star a part to keep it here.':'Try another color, name or ID.'}</p>
       <button class="outline" type="button" data-action="clear">Show all parts</button></div>`
     this.panel.scrollTop=reset?0:old
-    $('#category').textContent=this.category
+    this.sorts.value=this.category
     $('#filter').innerHTML=filterName(this.color)
-    $('[data-action="filter"]').classList.toggle('chosen',this.color>=0)
-    $('[data-action="category"]').classList.toggle('chosen',this.category!==groupAll)
+    $('.filters>:last-child .picker').classList.toggle('chosen',this.color>=0)
+    $('.picker',this.sorts).classList.toggle('chosen',this.category!==groupAll)
   }
 }
 function countOf(i:Item){return i.components.length+' pcs'}

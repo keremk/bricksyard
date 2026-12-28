@@ -23,6 +23,17 @@ export class Draft {
     this.area=area(model.pieces)
     this.changed=change
   }
+  // The state that undo leads back to
+  get original(){return this.past[0]??this.model}
+  // Continue as another project. The history comes along, so undo stays in the
+  // copy too. A name that the owner has just chosen stays.
+  adopt(id:string,name:string){
+    const before=this.original.name
+    const move=(p:Project)=>({...p,id,name:p.name===before?name:p.name})
+    this.model=move(this.model)
+    this.past=this.past.map(move)
+    this.future=this.future.map(move)
+  }
   get undoable(){return !!this.past.length}
   get redoable(){return !!this.future.length}
   find(id:number){return this.model.pieces.find(p=>p.id===id)}

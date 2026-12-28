@@ -1,6 +1,6 @@
 import { Stage } from './render/stage.ts'
 import { Molds } from './render/molds.ts'
-import { alderwick } from './sets/alderwick.ts'
+import { sampleOf,starter } from './sets/samples.ts'
 import { Projects } from './project/store.ts'
 import { embeddedProject } from './project/portable.ts'
 import { Desk } from './interface/desk.ts'
@@ -9,9 +9,8 @@ import { $,usePortraits } from './interface/controls.ts'
 import { portraits } from './render/photographer.ts'
 import './interface/app.css'
 import './interface/panels.css'
-import './interface/explore.css'
 import { draftLink } from './live/connection.ts'
-import { home,homeShell,samples } from './start/home.ts'
+import { home,homeShell } from './start/home.ts'
 
 async function start(){
   const params=new URLSearchParams(location.search)
@@ -40,31 +39,12 @@ async function start(){
     model=store.find(included.id)??included
     if(!params.size&&!location.hash)params.set('instructions','')
   }
-  const selected=samples.find(s=>s.id===params.get('sample'))
-  if(selected){
-    const sample=selected.make()
-    // Reuse a pristine copy. Editing or renaming it never overwrites an
-    // existing project when another link to the original sample is opened.
-    const signature=JSON.stringify(sample.pieces.map(p=>[p.id,p.item,p.x,p.z,p.y,p.r,p.stage,p.lit]))
-    model=store.list().find(({model:m})=>m.revision===0&&m.name===sample.name&&m.target===sample.target&&
-      !m.limit&&JSON.stringify(m.shots)===JSON.stringify(sample.shots)&&JSON.stringify(m.stages)===JSON.stringify(sample.stages)&&
-      JSON.stringify(m.pieces.map(p=>[p.id,p.item,p.x,p.z,p.y,p.r,p.stage,p.lit]))===signature)?.model??sample
-  }
-  model??=alderwick()
+  const sample=sampleOf(params.get('sample'))
+  if(sample)model=sample.make()
+  model??=starter.make()
   usePortraits(portraits(molds))
   const desk=new Desk(model,stage,store)
   desk.startAt(params)
-  // Reload should reopen the last edit, even after following a sample link.
-  const actions=['light','new','sets','view','instructions','bag','step','parts','part','place','assist']
-  if(actions.some(key=>params.has(key))){
-    const clean=new URL(location.href)
-    for(const key of actions)clean.searchParams.delete(key)
-    if(!clean.searchParams.has('sample')&&!included){
-      clean.searchParams.set('set',model.id)
-      if(!params.has('set'))clean.searchParams.set('edit','')
-    }
-    try{history.replaceState(null,'',clean)}catch{/* Some file URL viewers disallow this. */}
-  }
   if(import.meta.env.DEV&&new URLSearchParams(location.search).has('review'))Object.assign(window,{stage,desk})
   requestAnimationFrame(()=>{$('#loading').hidden=true})
 }

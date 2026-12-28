@@ -1,5 +1,5 @@
 import { item,shade,choices,figureSlots,canLight,illuminates,type Item } from '../catalog/parts.ts'
-import { $,button,dot,colors,countLabel,escape,money,number,picture } from './controls.ts'
+import { $,button,check,dot,colors,picker,countLabel,escape,money,number,picture } from './controls.ts'
 import { icon } from './icons.ts'
 import type { Builder } from './builder.ts'
 import { paintable } from '../build/palette.ts'
@@ -7,9 +7,7 @@ import { paintable } from '../build/palette.ts'
 function figure(def:Item){
   return `<details class="outfit"><summary>${icon('tune',16)} Customize figure</summary>
     <div class="slots">${figureSlots.map((name,i)=>`<label>${picture(def.components[i].id)}${name}
-    <select aria-label="${name}" data-slot-index="${i}">${choices[i].map(el=>
-      `<option value="${el.id}"${el.id===def.components[i].id?' selected':''}>${i===3?el.name:shade(el.color)} · ${el.id}</option>`
-    ).join('')}</select></label>`).join('')}</div>
+    ${picker('slot-'+i,name,choices[i].map(el=>[el.id,(i===3?el.name:shade(el.color))+' · '+el.id]),def.components[i].id)}</label>`).join('')}</div>
   </details>`
 }
 
@@ -59,8 +57,8 @@ export function inspect(builder:Builder){
     const id=`<button type="button" class="element" data-examine="${i.id}">${i.components.length===1?'Element #'+i.id:'Assembly guide'} ${icon('right',12)}</button>`
     const title=builder.pending?`${t==='move'?'Move':'Place'} ${i.name}`:i.name
     const swatch=i.variants.length>1?`<div class="colors">${colors(i)}</div>`:''
-    const glow=canLight(i)?`<label class="check lighting-toggle" data-tip="A visual effect only. No light kit is included.">
-      <input type="checkbox" id="lit" ${illuminates(i,builder.pending?builder.pendingLight:p?.lit)?'checked':''}> Glow at dusk ${icon('moon',14)}</label>`:''
+    const glow=canLight(i)?`<div class="lighting-toggle" data-tip="A visual effect only. No light kit is included.">${
+      check('lit','Glow in the dark theme '+icon('moon',14),illuminates(i,builder.pending?builder.pendingLight:p?.lit))}</div>`:''
     editor.innerHTML=`<div class="part-info">${picture(i.id)}
       <div><h3>${escape(title)}</h3><span>${details}</span>${id}</div>
       <div class="spacer"></div>${cancel}</div>

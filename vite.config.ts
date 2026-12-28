@@ -30,8 +30,10 @@ export default defineConfig({
   // Pages load these on demand. Preparing one late would make Vite reload the page.
   optimizeDeps: {
     include: [
+      '@ui-sdk/web/checkbox',
       '@ui-sdk/web/dialog',
       '@ui-sdk/web/menu',
+      '@ui-sdk/web/popover',
       '@ui-sdk/web/select',
       '@ui-sdk/web/slider',
       'three',

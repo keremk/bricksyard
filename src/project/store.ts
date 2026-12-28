@@ -24,7 +24,17 @@ async function run<T>(mode:IDBTransactionMode,work:(store:IDBObjectStore)=>IDBRe
 }
 export const pref={
   get(key:string){try{return localStorage.getItem('brickyard.'+key)}catch{return null}},
-  set(key:string,value:string){try{localStorage.setItem('brickyard.'+key,value)}catch{/* optional */}}
+  set(key:string,value:string){try{localStorage.setItem('brickyard.'+key,value)}catch{/* optional */}},
+  // Notes about one set have its id in their key: owned.<id>, sorted.<id>.<bag>
+  move(from:string,to:string){
+    try{
+      const keys=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)!)
+      for(const key of keys)if(key.startsWith('brickyard.')&&(key+'.').includes(from+'.')&&!key.startsWith('brickyard.copy.')){
+        localStorage.setItem(key.replace(from,to),localStorage.getItem(key)!)
+        localStorage.removeItem(key)
+      }
+    }catch{/* optional */}
+  }
 }
 export class Projects{
   private recent=new Map<string,Kept>()

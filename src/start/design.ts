@@ -2,7 +2,7 @@
 import type { Project } from '../project/format.ts'
 import { quantity } from '../project/draft.ts'
 import { connectedApps,rememberApp,type App } from '../project/connected.ts'
-import { $,escape,openDialog,dialogOpen,number } from '../interface/controls.ts'
+import { $,escape,openDialog,dialogOpen,number,picker,type UiSelectElement } from '../interface/controls.ts'
 import { icon } from '../interface/icons.ts'
 import './design.css'
 
@@ -64,9 +64,7 @@ export function designWithAI(source?:Project,initial=2500){
         <button type="button" id="target-toggle" aria-expanded="false" aria-controls="wish-target"><span></span>${icon('down',14)}</button>
       </div>
       <div class="wish-target" id="wish-target" hidden>
-        <select id="wish-rule" aria-label="Piece target type">
-          <option value="about">About</option><option value="exact">Exactly</option><option value="at-most">At most</option>
-        </select>
+        ${picker('wish-rule','Piece target type',[['about','About'],['exact','Exactly'],['at-most','At most']])}
         <input id="wish-count" type="number" min="1" max="10000" required inputmode="numeric">
         <label for="wish-count">pieces</label>
         <button type="button" id="target-done" class="soft">Done</button>
@@ -92,7 +90,7 @@ export function designWithAI(source?:Project,initial=2500){
   </div>`,'design-dialog',desktop?'#wish':'content')
 
   const form=$('#agent-form'),wish=$<HTMLTextAreaElement>('#wish'),count=$<HTMLInputElement>('#wish-count')
-  const rule=$<HTMLSelectElement>('#wish-rule'),setup=$('#connect-app'),toggle=$('#target-toggle'),budget=$('#wish-target')
+  const rule=$<UiSelectElement>('#wish-rule'),setup=$('#connect-app'),toggle=$('#target-toggle'),budget=$('#wish-target')
   const prepare=form.querySelector<HTMLButtonElement>('#prepare-copy')
   const status=$('#agent-status'),text=$<HTMLTextAreaElement>('#prompt-text'),follow=$<HTMLAnchorElement>('#follow-link')
   const every=<E extends HTMLElement>(selector:string)=>form.querySelectorAll<E>(selector)
@@ -100,7 +98,7 @@ export function designWithAI(source?:Project,initial=2500){
   count.value=previous?.count??String(source?.target??initial)
   rule.value=previous?.rule??(source?.limit?'at-most':'about')
   function remember(){
-    last={id:source?.id,wish:wish.value,sent,count:count.value,rule:rule.value,app:app.id}
+    last={id:source?.id,wish:wish.value,sent,count:count.value,rule:String(rule.value),app:app.id}
   }
   function request(){
     const goal=rule.value==='exact'?'exactly':rule.value==='at-most'?'at most':'about'
@@ -111,6 +109,7 @@ export function designWithAI(source?:Project,initial=2500){
     // Let an explicit count in the brief take precedence over the suggested size.
     const sized=rule.value==='about'&&count.valueAsNumber===initial&&/\d[\d,.]*[\s-]*(pieces?|bricks?|parts?)\b/i.test(idea)
     return 'Use the Bricks Yard connector to '+intro+(sized?'':'\nUse '+size+'.')+
+      '\nSend me the preview link first, so I can follow along.'+
       (linked?'\nMy one-time project value is '+linked.handoff:'')
   }
   function clear(){

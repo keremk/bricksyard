@@ -3,7 +3,7 @@ import type { Molds } from '../render/molds.ts'
 import { download,filename } from '../project/transfer.ts'
 import { plan } from '../build/guide.ts'
 import { booklet } from '../booklet/booklet.ts'
-import { $,closeDialog,dialogOpen,escape,number,openDialog } from './controls.ts'
+import { $,closeDialog,dialogOpen,number,openDialog,picker,type Choice,type UiSelectElement } from './controls.ts'
 
 export function printGuide(model:Project,molds:Molds,notify:(message:string)=>void,at=0) {
   const {steps}=plan(model)
@@ -13,15 +13,14 @@ export function printGuide(model:Project,molds:Molds,notify:(message:string)=>vo
     if(!sections.has(s.section))sections.set(s.section,{start:i+1,end:i+1,name:s.name})
     else sections.get(s.section)!.end=i+1
   }
+  const chapters:Choice[]=[['1-'+steps.length,'Full build · '+number(steps.length)+' steps'],
+    ...(at?[[at+'-'+at,'Current step · '+at] as const]:[]),
+    ...Array.from(sections.values(),s=>[s.start+'-'+s.end,s.start+'–'+s.end+' · '+s.name] as const),
+    ['range','Custom range']]
   openDialog('Printable guide',`<form id="book-form">
     <p>Save an illustrated HTML file that opens offline. Print it or use your browser’s Save as PDF option. Each step has its own page, with diagrams for assemblies at the back.</p>
     <div id="book-settings">
-    <label class="field">Steps<select id="chapter">
-      <option value="1-${steps.length}">Full build · ${number(steps.length)} steps</option>
-      ${at?`<option value="${at}-${at}">Current step · ${at}</option>`:''}
-      ${Array.from(sections.values(),s=>`<option value="${s.start}-${s.end}">${s.start}–${s.end} · ${escape(s.name)}</option>`).join('')}
-      <option value="range">Custom range</option>
-    </select></label>
+    <label class="field">Steps${picker('chapter','Steps',chapters,chapters[at?1:0][0])}</label>
     <div class="directions">
       <label class="field">From<input type="number" min="1" max="${steps.length}" required id="first-step" value="1"></label>
       <label class="field">Through<input type="number" min="1" max="${steps.length}" required id="last-step" value="${steps.length}"></label>
@@ -35,7 +34,7 @@ export function printGuide(model:Project,molds:Molds,notify:(message:string)=>vo
     </div>
   </form>`)
   const form=$<HTMLFormElement>('#book-form')
-  const pick=$<HTMLSelectElement>('#chapter')
+  const pick=$<UiSelectElement>('#chapter')
   const first=$<HTMLInputElement>('#first-step')
   const last=$<HTMLInputElement>('#last-step')
   const error=$('.error',form)
@@ -46,11 +45,11 @@ export function printGuide(model:Project,molds:Molds,notify:(message:string)=>vo
   const button=$<HTMLButtonElement>('[type=submit]',form)
   const choose=()=>{
     if(pick.value==='range')return
-    const [a,b]=pick.value.split('-')
+    const [a,b]=String(pick.value).split('-')
     first.value=a
     last.value=b
   }
-  if(at){pick.selectedIndex=1;choose()}
+  if(at)choose()
   pick.onchange=choose
   first.oninput=last.oninput=()=>{pick.value='range'}
   form.onsubmit=async e=>{

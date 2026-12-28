@@ -6,12 +6,15 @@ import { studio } from '../render/photographer.ts'
 import type { Molds } from '../render/molds.ts'
 import { $,dialogOpen,escape,number,openDialog,search } from './controls.ts'
 import { icon } from './icons.ts'
+import { samples } from '../sets/samples.ts'
 
 // Edits create fresh arrays, so cached previews cannot outlive their model.
 // Photos are produced locally on demand. No additional project files are stored.
 const photos=new WeakMap<Piece[],string>()
 export function projects(store:Projects,active:Project|undefined,molds:Molds){
-  const entries=store.list()
+  const own=store.list()
+  // The ready-made sets follow the owner's. They have no date and can't be deleted.
+  const entries:{model:Project;saved?:number}[]=[...own,...samples.map(s=>({model:s.make()}))]
   const date=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'})
   const recovery=store.recovery.map((q,i)=>`<button class="option" data-recovery="${i}">${icon('export',16)} Download for review · ${escape(q.name)}</button>`).join('')
   openDialog('My sets',`<div class="collection-tools">
@@ -25,7 +28,7 @@ export function projects(store:Projects,active:Project|undefined,molds:Molds){
       const current=m.id===active?.id
       const info=count?`${number(count)} ${count===1?'piece':'pieces'} · ${box.w} × ${box.d} studs`:'Empty table'
       const name=escape(m.name)
-      return `<article class="project" data-entry="${index}">
+      return (index===own.length?'<h3 class="ready-made">Ready-made sets</h3>':'')+`<article class="project" data-entry="${index}">
         <button type="button" data-load="${m.id}" title="Open ${name}">
           <span class="set-picture">${icon(count?'cube':'grid',28)}</span>
           <strong>${name}</strong><small>${info}</small>
@@ -33,12 +36,12 @@ export function projects(store:Projects,active:Project|undefined,molds:Molds){
         <div class="set-options">
           ${current?`<span class="current-set">${icon('done',14)} Current</span>`:
             `${count&&active?`<button type="button" class="outline" data-insert="${m.id}" aria-label="Insert ${name}">${icon('add',14)}Insert</button>`:'<span></span>'}
-            <button type="button" aria-label="Delete set" title="Delete ${name}" class="icon danger" data-erase="${m.id}">${icon('delete',16)}</button>`}
-          <small>${date.format(saved)}</small>
+            ${saved?`<button type="button" aria-label="Delete set" title="Delete ${name}" class="icon danger" data-erase="${m.id}">${icon('delete',16)}</button>`:''}`}
+          ${saved?`<small>${date.format(saved)}</small>`:''}
         </div></article>`
     }).join('')}</div>
-    <div class="empty" id="no-sets" ${entries.length?'hidden':''}>${entries.length?'No matching sets':'Your saved sets will appear here. Open a file or create your first set.'}</div>
-    <p class="collection-note">${store.canSave?'Saved in this browser.':'Browser storage unavailable. Download your sets before closing this tab.'} ${active?'Open a set to edit it, or use Insert to add a copy to your current build.':'Open a set to explore it or make changes.'}</p>`,'collection')
+    <div class="empty" id="no-sets" hidden>No matching sets</div>
+    <p class="collection-note">${store.canSave?'Saved in this browser.':'Browser storage unavailable. Download your sets before closing this tab.'} ${active?'Open a set to edit it, or use Insert to add a copy to your current build.':'Open a set to edit it. Your first change to a ready-made set saves a copy.'}</p>`,'collection')
   const host=$('.project-list')
   const cards=[...host.querySelectorAll<HTMLElement>('.project')]
   const filter=$<HTMLInputElement>('#set-filter')
@@ -46,6 +49,7 @@ export function projects(store:Projects,active:Project|undefined,molds:Molds){
   filter.oninput=()=>{
     const term=filter.value.trim().toLowerCase()
     for(const [j,card] of cards.entries())card.hidden=!entries[j].model.name.toLowerCase().includes(term)
+    $('.ready-made',host).hidden=!cards.slice(own.length).some(c=>!c.hidden)
     host.scrollTop=0
     empty.hidden=cards.some(c=>!c.hidden)
   }

@@ -21,7 +21,7 @@ interface Layout {
   link?: string;
   facts: Record<string, string>;
 }
-type Shown = ({ card: 'questions' } & Form) | ({ card: 'layout' } & Layout);
+type Shown = ({ card: 'questions'; link?: string } & Form) | ({ card: 'layout' } & Layout);
 
 const root = document.getElementById('card')!;
 const app = new App({ name: 'Bricks Yard', version: '1.0.0' }, {});
@@ -176,7 +176,16 @@ function questionField({ id, question, options, suggested, several }: Question, 
     value: () => [...chosen, ...(mine && other.value.trim() ? [other.value.trim()] : [])],
   };
 }
-function questions(form: Form, before?: Answers) {
+// A button for the live page. The app asks the owner before it opens anything.
+function preview(link: string, status: HTMLElement) {
+  const open = make('button', { type: 'button' }, 'Open in 3D');
+  open.onclick = async () => {
+    const { isError } = await app.openLink({ url: link }).catch(() => ({ isError: true }));
+    if (isError) status.textContent = 'This app can’t open the page. Use the link in the chat.';
+  };
+  return open;
+}
+function questions(form: Form & { link?: string }, before?: Answers) {
   const table = tableField(form, before),
     fields = form.questions.map((q) => questionField(q, before?.choices[q.id])),
     status = make('p', { id: 'status', role: 'status' }, before ? 'You have answered. You can change it and send it again.' : ''),
@@ -188,7 +197,7 @@ function questions(form: Form, before?: Answers) {
     make('header', {}, make('h1', {}, form.title), make('p', {}, form.understood)),
     table.box,
     ...fields.map((f) => f.box),
-    make('footer', {}, status, go),
+    make('footer', {}, status, ...(form.link ? [preview(form.link, status)] : []), go),
   );
   go.onclick = async () => {
     go.disabled = true;
@@ -210,8 +219,7 @@ function questions(form: Form, before?: Answers) {
 const wanted = ['Footprint', 'Target', 'Details', 'Sections', 'Plan'];
 function layout({ title, version, link, facts }: Layout, picture?: string) {
   const status = make('p', { id: 'status', role: 'status' }, 'Want something different? Write it in the chat.'),
-    yes = make('button', { type: 'button', className: 'main' }, 'Build the set'),
-    open = make('button', { type: 'button' }, 'Open in 3D');
+    yes = make('button', { type: 'button', className: 'main' }, 'Build the set');
   const settle = (now?: State) => {
     const newer = !!now?.layout && now.layout > version,
       agreed = now?.agreed === version;
@@ -225,10 +233,6 @@ function layout({ title, version, link, facts }: Layout, picture?: string) {
     if (!settle(await state())) status.textContent = await send(`I like layout version ${version}. Go ahead and build the set.`);
     yes.disabled = false;
   };
-  open.onclick = async () => {
-    const { isError } = await app.openLink({ url: link! }).catch(() => ({ isError: true }));
-    if (isError) status.textContent = 'This app can’t open the page. Use the link in the chat.';
-  };
   root.replaceChildren(
     make(
       'article',
@@ -240,7 +244,7 @@ function layout({ title, version, link, facts }: Layout, picture?: string) {
         {},
         ...wanted.filter((label) => facts[label]).map((label) => make('div', {}, make('dt', {}, label), make('dd', {}, facts[label]))),
       ),
-      make('footer', {}, status, ...(link ? [open] : []), yes),
+      make('footer', {}, status, ...(link ? [preview(link, status)] : []), yes),
     ),
   );
   void state().then(settle);
