@@ -1,0 +1,122 @@
+{
+  "format": "brickyard/design@1",
+  "name": "Harbor beacon",
+  "target": 32,
+  "limit": true,
+  "stages": [
+    {
+      "name": "Rocky shore",
+      "parts": [
+        {
+          "item": "6106692",
+          "x": 0,
+          "z": 0
+        },
+        {
+          "item": "4243831",
+          "x": 1,
+          "z": 1
+        },
+        {
+          "item": "6514224",
+          "x": 0,
+          "z": 5,
+          "repeat": {
+            "across": 3
+          }
+        },
+        {
+          "item": "4211525",
+          "x": 0,
+          "z": 0,
+          "repeat": {
+            "deep": 3,
+            "gap": 1
+          }
+        },
+        {
+          "item": "6514058",
+          "x": 5,
+          "z": 0,
+          "repeat": {
+            "deep": 2,
+            "gap": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "Striped tower",
+      "parts": [
+        {
+          "item": "300101",
+          "x": 1,
+          "z": 1,
+          "repeat": {
+            "deep": 2
+          }
+        },
+        {
+          "item": "300121",
+          "x": 1,
+          "z": 1,
+          "r": 1,
+          "repeat": {
+            "across": 2
+          }
+        },
+        {
+          "item": "300101",
+          "x": 1,
+          "z": 1,
+          "repeat": {
+            "deep": 2
+          }
+        },
+        {
+          "item": "300121",
+          "x": 1,
+          "z": 1,
+          "r": 1,
+          "repeat": {
+            "across": 2
+          }
+        },
+        {
+          "item": "300101",
+          "x": 1,
+          "z": 1,
+          "repeat": {
+            "deep": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lantern",
+      "parts": [
+        {
+          "item": "4515350",
+          "x": 1,
+          "z": 1
+        },
+        {
+          "item": "6514281",
+          "x": 2,
+          "z": 2,
+          "lit": true
+        },
+        {
+          "item": "403226",
+          "x": 2,
+          "z": 2
+        },
+        {
+          "item": "4216652",
+          "x": 2,
+          "z": 2
+        }
+      ]
+    }
+  ]
+}

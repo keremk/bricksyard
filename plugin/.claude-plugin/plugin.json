@@ -1,0 +1,19 @@
+{
+  "name": "bricks-yard",
+  "version": "1.0.0",
+  "description": "Turn your idea or photo into a brick set with a live 3D preview, an exact parts list and step-by-step building instructions.",
+  "author": {
+    "name": "Bricks Yard",
+    "url": "https://bricksyard.app"
+  },
+  "homepage": "https://bricksyard.app",
+  "keywords": [
+    "brick building",
+    "3D design",
+    "diorama",
+    "architecture",
+    "LEGO parts",
+    "building instructions"
+  ],
+  "displayName": "Bricks Yard"
+}

@@ -1,0 +1,61 @@
+.modal.design-dialog{width:min(580px,calc(100vw - 28px))}
+.design-dialog .modal-head{padding-bottom:12px}
+.design-dialog ui-dialog-title{font-size:23px;letter-spacing:-.043em;text-wrap:balance}
+#agent-form textarea,#agent-form input,#agent-form select{border:1px solid var(--line);border-radius:11px;font:inherit;line-height:1.45;color:inherit;outline:none}
+#agent-form :is(textarea,input,select):focus{border-color:var(--accent);box-shadow:0 0 0 3px #fb581c13}
+#agent-form textarea{resize:none;padding:13px 15px;width:100%;display:block;background:var(--soft);border-color:transparent;font-size:16px}
+#agent-form textarea:focus{background:white}
+#agent-form textarea::placeholder{color:#777c83;opacity:1}
+.wish-ideas,.agent-choice,.wish-target,.copy-field,.source-name{display:flex;align-items:center;gap:6px}
+.wish-ideas{flex-wrap:wrap;margin:11px 0 23px}
+.wish-ideas button{font-size:13px;min-height:34px;padding:0 12px;border-radius:20px;background:var(--soft);color:#4b5057}
+.wish-ideas button:hover,.wish-ideas button[aria-expanded=true]{color:var(--emphasis);background:var(--selected)}
+#target-toggle{margin-left:auto;gap:4px}
+#target-toggle[aria-expanded=true] svg{rotate:180deg}
+.wish-target{margin:-11px 0 18px;font-size:14px}
+#agent-form .wish-target :is(select,input){height:38px;min-width:0;width:100px;padding:5px 10px;background:white}
+#agent-form .wish-target input{width:88px;font-variant-numeric:tabular-nums}
+#target-done{margin-left:auto;color:var(--emphasis)}
+.source-name{min-width:0;max-width:100%;font-size:13px;color:var(--secondary);white-space:nowrap}
+.source-name strong{overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.agent-choice{gap:4px;padding:4px;border-radius:12px;background:#eff0f1}
+.agent-choice button{flex:1 1 auto;padding:0 9px;min-height:39px;color:#585d65;border-radius:9px;font-weight:600;white-space:nowrap}
+.agent-choice button:hover{color:var(--ink)}
+.agent-choice button[aria-pressed=true]{color:var(--ink);background:white;box-shadow:0 1px 5px #1112}
+#agent-form :is(a.primary,a.soft){display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+#agent-form a.soft{color:var(--ink)}
+#agent-form a.soft:hover{background:var(--soft)}
+#agent-form [data-step=wish]>.primary{width:100%;height:48px;margin-top:12px;font-size:16px;border-radius:11px}
+#agent-form a[aria-disabled=true]{cursor:default;opacity:.5}
+#agent-form p,#agent-form ol{margin:0;font-size:15px;line-height:1.5;color:var(--ink);font-weight:450}
+#agent-form p+p,#agent-form li+li,#agent-form .copy-field+p{margin-top:12px}
+#agent-form p+.copy-field{margin-top:9px}
+#agent-form ol{padding-left:22px}
+#agent-form b{font-weight:650}
+#agent-form .actions{justify-content:space-between;margin-top:26px}
+#agent-form .actions :is(button,a),#agent-form [data-add]{min-height:42px}
+#agent-form .link{display:inline;color:var(--emphasis);text-decoration:underline;text-underline-offset:3px}
+.copy-field{display:inline-flex;max-width:100%;background:var(--soft);border-radius:10px;padding:3px 4px 3px 12px;vertical-align:middle}
+.copy-field code{font:13px/1.5 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;user-select:all}
+.copy-field button:hover{color:var(--emphasis)}
+#agent-form #follow-link{display:flex;align-items:center;justify-content:center;margin-top:12px;gap:5px;font-size:13px}
+#agent-form #agent-status{margin-top:12px;font-size:13px;color:#246249}
+#agent-form #agent-status.warning{color:#ae3f19}
+#agent-form #prompt-text{margin-top:10px;min-height:100px}
+@media(max-width:565px){
+  .agent-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .agent-choice button{padding:0 4px}
+  .design-dialog ui-dialog-title{font-size:21px}
+  .wish-ideas{margin-bottom:18px}
+  .wish-ideas button{font-size:12px;padding:0 11px}
+  .wish-ideas:has([data-idea]) #target-toggle{margin-left:0}
+  #agent-form .wish-target :is(input,select){font-size:16px}
+  #target-done{padding:0 7px}
+}
+@media(max-width:380px){
+  .agent-choice button{font-size:13px}
+  .wish-ideas button{padding:0 9px}
+  .wish-target{gap:4px;font-size:13px}
+  #agent-form .wish-target :is(input,select){padding-inline:6px}
+  #agent-form .actions :is(button,a){padding-inline:9px;font-size:13px}
+}

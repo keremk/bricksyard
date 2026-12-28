@@ -1,0 +1,13 @@
+basis,catalog_size,older_sets,newer_sets,median_percent_pieces_covered,median_percent_pairs_covered,complete_inventories,median_missing_pairs
+part_color,100,549,289,13.3,9.5,0,176
+part_color,500,549,289,34.5,27.0,0,147
+part_color,1000,549,289,48.1,39.1,0,122
+part_color,2500,549,289,67.3,58.8,0,84
+part_color,5000,549,289,79.3,73.1,0,53
+part_color,18461,549,289,91.5,88.4,1,23
+part_only,100,549,289,55.7,46.6,0,104
+part_only,500,549,289,85.7,78.7,0,40
+part_only,1000,549,289,91.7,86.8,0,28
+part_only,2500,549,289,95.9,92.9,2,14
+part_only,5000,549,289,96.4,93.8,4,13
+part_only,7794,549,289,97.0,94.6,4,11

@@ -1,0 +1,27 @@
+{
+  "title":"Porto Lume",
+  "target":2500,
+  "policy":"exact",
+  "summary":"An Italian fishing village on three terraces above a sheltered harbor. A bell tower rises over the tiled roofs, steps lead down to the café and a striped lighthouse marks the landing.",
+  "width":56,
+  "depth":40,
+  "blocks":[
+    {"name":"Ligurian Sea","x":0,"z":0,"w":56,"d":40,"y":0,"h":2,"color":"#168baf"},
+    {"name":"Stone quay","x":2,"z":0,"w":52,"d":26,"y":2,"h":5,"color":"#cfbda3"},
+    {"name":"Terraced cliffs","x":0,"z":0,"w":56,"d":14,"y":2,"h":21,"color":"#998b76"},
+    {"name":"Orchard house","x":2,"z":2,"w":10,"d":10,"y":23,"h":42,"shape":"gable","color":"#de7652"},
+    {"name":"Campanile","x":13,"z":2,"w":8,"d":8,"y":23,"h":72,"shape":"gable","color":"#ffe9b7"},
+    {"name":"Lemon house","x":22,"z":1,"w":11,"d":10,"y":23,"h":51,"shape":"gable","color":"#f4b437"},
+    {"name":"Casa Azzurra","x":34,"z":3,"w":10,"d":10,"y":23,"h":40,"shape":"gable","color":"#72bac6"},
+    {"name":"Hillside villas","x":45,"z":1,"w":10,"d":10,"y":23,"h":48,"shape":"gable","color":"#e08a69"},
+    {"name":"Harbor arcade","x":10,"z":12,"w":14,"d":10,"y":7,"h":36,"shape":"gable","color":"#f4ce81"},
+    {"name":"Piazza","x":25,"z":14,"w":10,"d":8,"y":7,"h":2,"color":"#ede0c9"},
+    {"name":"Trattoria","x":35,"z":13,"w":12,"d":9,"y":7,"h":31,"shape":"gable","color":"#f3a18a"},
+    {"name":"Point lookout","x":47,"z":13,"w":9,"d":17,"y":2,"h":10,"color":"#9d9687"},
+    {"name":"Lighthouse rock","x":0,"z":14,"w":10,"d":17,"y":2,"h":11,"color":"#a09985"},
+    {"name":"Lighthouse","x":2,"z":19,"w":6,"d":6,"y":13,"h":37,"shape":"round","color":"#fdfbf4"},
+    {"name":"Timber pier","x":14,"z":26,"w":4,"d":9,"y":2,"h":4,"color":"#845037"},
+    {"name":"Sailboat","x":29,"z":31,"w":11,"d":4,"y":2,"h":5,"color":"#7f331e"},
+    {"name":"Sail","x":32,"z":32,"w":6,"d":1,"y":7,"h":17,"color":"#ffffff","shape":"gable"}
+  ]
+}

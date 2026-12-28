@@ -1,0 +1,8 @@
+target,inventories,with_print_signal,with_signal_before_figure_expansion,median_pairs_with_signal,median_pieces_with_signal
+250,266,238,221,6,7
+500,215,192,187,9,12
+1000,158,144,139,12.5,15.5
+1500,103,97,96,9,15
+2500,49,47,47,22,30
+4000,37,35,34,17,29
+6000,10,10,10,34,60

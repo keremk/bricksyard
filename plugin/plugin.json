@@ -1,0 +1,41 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bricks-yard",
+  "version": "1.0.0",
+  "description": "Turn your idea or photo into a brick set with a live 3D preview, an exact parts list and step-by-step building instructions.",
+  "author": {
+    "name": "Bricks Yard",
+    "url": "https://bricksyard.app"
+  },
+  "homepage": "https://bricksyard.app",
+  "keywords": [
+    "brick building",
+    "3D design",
+    "diorama",
+    "architecture",
+    "LEGO parts",
+    "building instructions"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Bricks Yard",
+        "developerName": "Bricks Yard",
+        "category": "Creativity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://bricksyard.app",
+        "brandColor": "#ED501B",
+        "shortDescription": "Design a brick set from an idea or a photo",
+        "longDescription": "Describe what you’d love to build. Review the 3D layout in a private preview, then watch the set take shape. Explore it, fine-tune the bricks, export the real parts list and follow interactive steps.",
+        "defaultPrompt": [
+          "Use Bricks Yard to design a 2,500-piece village on the Italian coast, with a working harbor, a bell tower and a café on the quay.",
+          "Use Bricks Yard to turn my photo into a 500-piece display with two people.",
+          "Use Bricks Yard to build a lunar observatory with a telescope and a maintenance rover in at most 1,200 pieces."
+        ]
+      }
+    }
+  }
+}

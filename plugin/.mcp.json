@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "bricks-yard": {
+      "type": "http",
+      "url": "https://bricksyard.app/mcp"
+    }
+  }
+}

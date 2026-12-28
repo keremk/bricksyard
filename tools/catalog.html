@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>Catalog studio</title>
+<script type="module">
+import { Photographer } from '/src/render/photographer.ts'
+import { Molds } from '/src/render/molds.ts'
+import { sheets,pageSize } from '/src/catalog/pictures.ts'
+window.studio=new Photographer(await new Molds().ready())
+window.pages=Math.ceil(sheets.length/pageSize)
+</script>

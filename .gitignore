@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.local/
+.DS_Store
+*.log
+__pycache__/
+
+.cloudflare/
+.wrangler/
+.deploy.vars
+.dev.vars*
+.env*
+connector/dist/
+.playwright-mcp/
+
+# Large generated guide from pnpm booklet
+output/alderwick/alderwick-guide.pdf

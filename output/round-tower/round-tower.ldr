@@ -1,0 +1,36 @@
+0 Round tower study
+0 Name: scene.ldr
+0 Author: Brickyard
+0 !LDRAW_ORG Unofficial_Model
+0 // LDraw geometry for fit review. Use the separate CSV for exact ordering.
+0 // Figure prints are simplified. Arms, legs and hands belong to supplied assemblies.
+0 // BRICKYARD records the exact element ID, position ID and component index.
+0 // Test plate
+0 !BRICKYARD 4210802 1 0
+1 72 80 -8 -80 1 0 0 0 1 0 0 0 1 41539.dat
+0 STEP
+0 // Three round layers
+0 !BRICKYARD 6451128 2 0
+1 71 80 -32 -80 -1 0 0 0 1 0 0 0 -1 2577.dat
+0 !BRICKYARD 6451128 3 0
+1 71 80 -32 -80 0 0 -1 0 1 0 1 0 0 2577.dat
+0 !BRICKYARD 6451128 4 0
+1 71 80 -32 -80 0 0 1 0 1 0 -1 0 0 2577.dat
+0 !BRICKYARD 6451128 5 0
+1 71 80 -32 -80 1 0 0 0 1 0 0 0 1 2577.dat
+0 !BRICKYARD 6451128 6 0
+1 71 80 -56 -80 -1 0 0 0 1 0 0 0 -1 2577.dat
+0 !BRICKYARD 6451128 7 0
+1 71 80 -56 -80 0 0 -1 0 1 0 1 0 0 2577.dat
+0 !BRICKYARD 6451128 8 0
+1 71 80 -56 -80 0 0 1 0 1 0 -1 0 0 2577.dat
+0 !BRICKYARD 6451128 9 0
+1 71 80 -56 -80 1 0 0 0 1 0 0 0 1 2577.dat
+0 !BRICKYARD 6451128 10 0
+1 71 80 -80 -80 -1 0 0 0 1 0 0 0 -1 2577.dat
+0 !BRICKYARD 6451128 11 0
+1 71 80 -80 -80 0 0 -1 0 1 0 1 0 0 2577.dat
+0 !BRICKYARD 6451128 12 0
+1 71 80 -80 -80 0 0 1 0 1 0 -1 0 0 2577.dat
+0 !BRICKYARD 6451128 13 0
+1 71 80 -80 -80 1 0 0 0 1 0 0 0 1 2577.dat

@@ -1,0 +1,82 @@
+import type { Project, V } from '../project/format.ts'
+
+export const fileName=/^(?:[a-z][a-z0-9-]{0,20}\/)?[a-z0-9][a-z0-9-]{0,49}\.js$/
+export const budget={files:60,each:48_000,total:300_000}
+export type Policy='about'|'exact'|'at-most'
+export interface Block {
+  name:string
+  x:number; z:number; y:number
+  w:number; d:number; h:number
+  color:string
+  shape:'box'|'round'|'gable'
+}
+export interface Layout {
+  summary:string
+  width:number
+  depth:number
+  blocks:Block[]
+}
+export interface Source { text:string; revision:number }
+export interface Report {
+  ok:boolean
+  count:number
+  positions:number
+  groups:number
+  steps:number
+  weak:number
+  cents:number
+  lots:number
+  width:number; depth:number; height:number
+  notes:string[]
+  sections:{name:string; count:number}[]
+  sectionCount?:number
+}
+export interface Head {
+  id:string
+  by?:'Claude'|'Codex'|'ChatGPT'
+  title:string
+  target:number
+  policy:Policy
+  revision:number
+  phase:'brief'|'layout'|'building'|'finished'
+  layout?:Layout
+  approved?:number
+  about:string
+  checked?:{revision:number;report:Report}
+  seeded?:boolean
+}
+export interface Design extends Head {
+  files:Record<string,Source>
+  seed?:Project
+}
+export type Ask=
+  |{kind:'look';view:'front'|'back'|'top'|'left'|'right'|'home'|'current';center?:V;offset?:V;light?:'day'|'dusk'|'studio'}
+  |{kind:'check'}
+  |{kind:'parts';start:number;limit:number}
+  |{kind:'inspect';start:number;limit:number;stage?:number;box?:number[]}
+export type Answer=
+  |{error:string}
+  |{report:Report}
+  |{picture:string;text:string}
+  |{rows:unknown[];total:number}
+export type ToApp=
+  |{type:'draft';draft:Head;names:[string,number][];files:Record<string,Source>;seed?:Project}
+  |{type:'ask';id:string;ask:Ask;revision:number}
+export type FromApp=
+  |{type:'hello';key:string;visible:boolean;have?:Record<string,number>;seeded?:boolean}
+  |{type:'seen';visible:boolean}
+  |{type:'answer';id:string;revision:number;answer:Answer}
+export const indexOf=(draft?:Design)=>Object.fromEntries(Object.entries(draft?.files??{}).map(([name,value])=>[name,value.revision]))
+export function combine(before:Design|undefined,message:Extract<ToApp,{type:'draft'}>):Design {
+  const files:Design['files']={}
+  for(const [name,revision] of message.names){
+    const value=message.files[name]??before?.files[name]
+    if(!value||value.revision!==revision||!fileName.test(name))throw Error('Missing assembly '+name+'.')
+    files[name]=value
+  }
+  return {...message.draft,files,seed:message.seed??before?.seed}
+}
+export const ordered=(draft:Design)=>Object.keys(draft.files).sort()
+export const codeOf=(draft:Design)=>Object.fromEntries(ordered(draft).map(name=>[name,draft.files[name].text]))
+export interface Order {title:string;target:number;files:Record<string,string>;seed?:Project}
+export type Outcome={model:Project}|{error:string;file?:string;line?:number}

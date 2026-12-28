@@ -1,0 +1,675 @@
+// Exercises the real remote tool protocol against the same website an owner sees.
+// Uses the previously installed Chrome browser. No coding-agent or account setup.
+// Default is fully local. --production deliberately writes a private test draft.
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+import { readFile,readdir,mkdir,writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { connect } from './design-client.mjs'
+import { parse } from '../src/project/parse.ts'
+import { item,parts } from '../src/catalog/parts.ts'
+import { report,inventory } from '../src/live/check.ts'
+import { porto } from '../src/sets/porto.ts'
+
+const production=process.argv.includes('--production'),village=process.argv.includes('--village'),mobile=process.argv.includes('--mobile')
+const site=production?'https://bricksyard.app':'http://127.0.0.1:5191'
+const endpoint=production?site+'/mcp':'http://127.0.0.1:5193/mcp'
+const output=resolve('.local',production?'live-site':'live-dev')
+const show=process.argv.includes('--shots')
+const step=s=>console.log('  ✓ '+s)
+const redact=t=>String(t).replace(/([a-z0-9-]{10,})\.[\w-]{25,}/gi,'[private]')
+const json=async path=>JSON.parse(await readFile(path,'utf8'))
+const {client,call,picture,close}=await connect(endpoint)
+let browser,page,context
+const issues=[],outside=[]
+let project,base
+const rpc=async(name,args={})=>(await call(name,{project,...args})).value
+const change=async(name,args)=>{
+  const reply=await rpc(name,args)
+  assert.ok(Number.isInteger(reply.revision),name+' must return a revision')
+  base=reply.revision
+  return reply
+}
+const expectError=async(name,args,regex)=>{
+  const reply=await call(name,{project,...args},true)
+  assert.equal(reply.error,true,'Should refuse '+name)
+  assert.match(redact(reply.value),regex)
+}
+const write=(name,text,about)=>change('write_assembly',{base,name,text,about})
+const look=async(name,options={})=>{
+  const result=await call('look',{project,...options})
+  await picture(resolve(output,name+'.jpg'),result)
+  assert.ok(result.image.data.length>1500)
+}
+const see=selector=>page.locator(selector).first().waitFor({state:'visible'})
+const click=selector=>page.locator(selector).first().click()
+const text=async selector=>(await page.locator(selector).first().innerText()).replace(/\s+/g,' ').trim()
+const ready=()=>see('#workbench[data-ready=true]')
+const screenshot=async(name,force=false)=>{
+  if(!force&&!show)return
+  await page.waitForTimeout(430)
+  await page.screenshot({path:resolve(output,name+'.png')})
+}
+async function download(trigger){
+  const next=page.waitForEvent('download')
+  await trigger()
+  const file=await next
+  assert.ok(file.suggestedFilename().endsWith('.brickyard.json'))
+  return parse(await json(await file.path()),false)
+}
+const exportSet=()=>download(async()=>{await click('#title');await click('[data-action=export]')})
+async function preview(link){
+  // Never send the owner URL to another service or print it in the console.
+  const parts=new URL(link)
+  assert.ok(parts.origin===site&&/^#draft=[\w-]+\.[0-9a-f]{48}$/.test(parts.hash))
+  await page.goto(link)
+  await see('#live-state[data-state=online]')
+}
+async function open({title,target,policy}){
+  const value=(await call('open_project',{title,target,policy})).value
+  project=value.project
+  base=0
+  assert.ok(value.link&&!value.link.includes(project))
+  await preview(value.link)
+  return value.link
+}
+async function verifyTools(){
+  const {tools}=await client.listTools()
+  const names=new Set(tools.map(t=>t.name))
+  for(const name of ['open_project','get_status','read_guide','ask_owner','search_bricks','propose_layout','start_build',
+    'write_assembly','read_assembly','check_build','look','list_parts','inspect_bricks','finish_set'])assert.ok(names.has(name),name)
+  const {resources}=await client.listResources()
+  assert.ok(resources.some(r=>r.uri==='ui://bricks-yard/card'))
+  const card=await client.readResource({uri:'ui://bricks-yard/card'})
+  assert.ok(card.contents[0].text.includes('<html'))
+  assert.match((await call('read_guide',{topic:'workflow'})).value,/approval|approve/)
+  const search=(await call('search_bricks',{query:'6451128'})).value
+  assert.equal(search.rows[0].code,'2577')
+  assert.equal(search.rows[0].color,71)
+  assert.equal(search.catalogElements,parts.size)
+  assert.equal((await call('search_bricks',{figures:true})).value.choices.length,4)
+  step('Streamable HTTP, tool discovery, owner cards, real shape and figure lookup')
+}
+
+async function smallScreens(){
+  const tap=selector=>page.locator(selector).first().tap()
+  const viewport=async(width,height)=>{
+    await page.setViewportSize({width,height})
+    await page.waitForTimeout(100)
+  }
+  await page.goto(site+'/')
+  await ready()
+  await page.evaluate(()=>document.fonts.ready)
+  for(const [w,h] of [[320,568],[360,640],[390,844],[430,932],[512,745],[600,900],[568,320],[680,620],[740,800],[768,1024],[844,390],[1024,768],[1261,720],[1440,900]]){
+    await viewport(w,h)
+    const problems=await page.evaluate(()=>{
+      const visible=['.start-top .brand','#how','#my-sets','.start-copy h1','#blank','#design','.start-copy p',
+        '.start-view','.start-bottom','.start-hint'].map(s=>[s,document.querySelector(s).getBoundingClientRect()]).filter(([,r])=>r.width)
+      const hits=[]
+      for(const [s,r] of visible){
+        if(r.left< -2||r.right>innerWidth+2||r.top< -2||r.bottom>innerHeight+2)hits.push(s+' outside')
+        for(const [other,b] of visible)
+          if(s<other&&Math.min(r.right,b.right)-Math.max(r.left,b.left)>3&&Math.min(r.bottom,b.bottom)-Math.max(r.top,b.top)>3)
+            hits.push(s+' overlaps '+other)
+      }
+      const frame=document.querySelector('#start-frame').getBoundingClientRect()
+      if(frame.width>innerWidth*.7&&frame.top<document.querySelector('#design').getBoundingClientRect().bottom+3)
+        hits.push('camera area under design button')
+      return hits
+    })
+    assert.deepEqual(problems,[],'At '+w+' by '+h+' '+problems.join(', '))
+    if(w===568||w===320)await screenshot('start-'+w)
+  }
+  step('The home page fits 14 screen sizes in portrait and landscape')
+  await viewport(390,844)
+  await screenshot('start-touch')
+  await tap('#design')
+  await tap('[data-idea="0"]')
+  assert.match(await page.inputValue('#wish'),/reference image/)
+  await tap('[data-app=claude]')
+  assert.equal(await text('#connect-app'),'Connect Claude Code')
+  assert.equal(await page.locator('[data-connect]:visible').count(),0)
+  await page.locator('#connect-app').scrollIntoViewIfNeeded()
+  assert.ok(await page.locator('#agent-form').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  await screenshot('touch-handoff')
+  for(const [w,h] of [[320,568],[390,844],[844,390]]){
+    await viewport(w,h)
+    for(const id of ['claude','chatgpt','claude-code','codex']){
+      await tap('[data-app='+id+']')
+      await tap('#connect-app')
+      assert.equal(await page.locator('[data-connect]:visible').getAttribute('data-connect'),id)
+      assert.ok(await page.locator('#agent-form').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      await tap('[data-back]')
+    }
+  }
+  await viewport(390,844)
+  await tap('button[aria-label="Close dialog"]')
+  await tap('#explore')
+  await see('#app.exploring')
+  await ready()
+  await screenshot('explore-touch')
+  await tap('[data-action=tour-next]')
+  await see('.tour-name:has-text("waterfront")')
+  await tap('[data-action=tour-prev]')
+  await tap('#modify')
+  await see('#prepare-copy')
+  await tap('button[aria-label="Close dialog"]')
+  await tap('[data-action=guide]')
+  await see('#bags img')
+  assert.equal(await page.locator('#bags .bag').count(),30)
+  await tap('#bags [data-bag]:has-text("The golden bell")')
+  await tap('#begin')
+  await see('#guide .step-part')
+  assert.match(await text('#guide'),/The golden bell/)
+  assert.match(await text('#guide .access-note'),/blocks access/)
+  await screenshot('bell-touch')
+  await tap('#bar [data-action=guide]')
+  await tap('#bar [data-action=order]')
+  await see('#batches [data-file="1"]')
+  assert.equal(await page.locator('#batches [data-file]').count(),2)
+  for(const i of [0,1]){
+    const next=page.waitForEvent('download')
+    await tap('#batches [data-file="'+i+'"]')
+    const file=await next
+    assert.deepEqual(await readFile(await file.path()),await readFile('output/porto-lume/porto-lume-pick-a-brick-'+(i+1)+'.csv'))
+  }
+  await screenshot('parts-touch')
+  step('Touch handoff, example tour, editing prompt, bell tower section and both exact part downloads')
+}
+
+// Use real anchors and new tabs, just as on Trainset. Intercept the request in
+// this isolated browser before it can reach either service. Never open a CLI.
+async function follow(link){
+  assert.equal(await link.getAttribute('target'),'_blank')
+  assert.match(await link.getAttribute('rel'),/noreferrer/)
+  const [tab]=await Promise.all([context.waitForEvent('page'),link.click()])
+  const url=new URL(tab.url())
+  assert.equal(await tab.evaluate(()=>window.opener),null)
+  await tab.close()
+  return url
+}
+async function handoff(){
+  const address='https://bricksyard.app/mcp'
+  const title=()=>text('.design-dialog ui-dialog-title')
+  const main=page.locator('#agent-form .primary:visible')
+  const open=page.locator('#agent-form [data-go]:visible')
+  const close=()=>page.locator('.design-dialog button[aria-label="Close dialog"]').click()
+  const initial='A garden café & terrace, 100% rain #1 🪴'
+  // Legacy setup recorded CLI choices, even after only copying a prompt.
+  await page.evaluate(()=>localStorage.setItem('brickyard.agent','codex'))
+  await click('#how')
+  await click('#begin-design')
+  await see('#agent-form')
+  assert.equal(await title(),'What would you like to build?')
+  await see('#wish:focus')
+  assert.deepEqual(await page.locator('#agent-form [data-app]:visible').allTextContents(),
+    ['Claude Code','ChatGPT','Claude Code CLI','Codex'])
+  assert.deepEqual(await main.allTextContents(),['Connect Claude Code'])
+  assert.equal(await page.locator('#agent-form :is(code,summary,p,ol,select,input):visible').count(),0)
+  assert.equal(await page.locator('#agent-form [data-app=claude]').getAttribute('aria-pressed'),'true')
+  await screenshot('design')
+  await click('[data-idea="1"]')
+  await page.fill('#wish',initial)
+  await click('[data-idea="0"]')
+  const draft=await page.inputValue('#wish')
+  assert.ok(draft.startsWith(initial+'\n')&&draft.includes('reference image'))
+  await click('#target-toggle')
+  await page.selectOption('#wish-rule','exact')
+  await page.fill('#wish-count','10001')
+  await main.click()
+  assert.equal(await title(),'What would you like to build?')
+  assert.equal(await page.locator('[data-step=wish] [data-go]').getAttribute('href'),null)
+  await page.fill('#wish-count','63')
+  await click('#target-done')
+  for(const [app,name] of [['chatgpt','ChatGPT'],['claude-code','Claude Code CLI'],['codex','Codex'],['claude','Claude Code']]){
+    await click('[data-app='+app+']')
+    assert.deepEqual(await main.allTextContents(),['Connect '+name])
+    assert.equal(await page.locator('[data-connect]:visible').count(),0)
+    await main.click()
+    assert.equal(await title(),'Connect '+name)
+    assert.equal(await page.locator('[data-connect]:visible').getAttribute('data-connect'),app)
+    assert.equal(await main.count(),1)
+    assert.equal(await open.textContent(),'Open in '+name)
+    const link=await open.getAttribute('href')
+    const destination=new URL(link)
+    const prompt=destination.searchParams.get('q')??destination.searchParams.get('prompt')
+    assert.ok(prompt.includes(draft.trim())&&prompt.includes('exactly 63 pieces'))
+    assert.ok(!prompt.includes('mcp add')&&!prompt.includes('localhost'))
+    const commands=await page.locator('[data-connect]:visible [data-copy]').evaluateAll(nodes=>nodes.map(b=>b.dataset.copy))
+    if(app==='claude'){
+      assert.deepEqual(commands,[])
+      assert.deepEqual(await main.allTextContents(),['Add to Claude'])
+      assert.equal(destination.origin+destination.pathname,'https://claude.ai/code/new')
+      break
+    }
+    if(app==='chatgpt'){
+      assert.equal(destination.origin,'https://chatgpt.com')
+      assert.deepEqual(commands,[address])
+      assert.equal((await follow(page.locator('[data-connect=chatgpt] a'))).pathname,'/plugins')
+    }else{
+      assert.equal(await open.getAttribute('target'),'')
+      if(app==='claude-code'){
+        assert.ok(link.startsWith('claude-cli://open?q=Use%20the%20Bricks%20Yard'))
+        assert.deepEqual(commands,['claude mcp add --transport http --scope user bricks-yard '+address])
+      }else{
+        assert.ok(link.startsWith('codex://new?prompt=Use%20the%20Bricks%20Yard'))
+        assert.deepEqual(commands,['codex mcp add bricks-yard --url '+address,address])
+      }
+    }
+    await click('[data-back]')
+    assert.equal(await page.inputValue('#wish'),draft)
+  }
+  await screenshot('design-connect')
+  const add=await follow(main)
+  assert.equal(add.origin+add.pathname,'https://claude.ai/customize/connectors')
+  assert.equal(add.searchParams.get('modal'),'add-custom-connector')
+  assert.equal(add.searchParams.get('connectorName'),'Bricks Yard')
+  assert.equal(add.searchParams.get('connectorUrl'),address)
+  assert.ok(!add.searchParams.has('q'))
+  assert.deepEqual(await main.allTextContents(),['Open in Claude Code'])
+  const cloud=await follow(main)
+  assert.equal(cloud.origin+cloud.pathname,'https://claude.ai/code/new')
+  const request=cloud.searchParams.get('q')
+  assert.ok(request.startsWith('Use the Bricks Yard connector to design this brick set: '+draft.trim()))
+  assert.match(request,/exactly 63 pieces/)
+  assert.equal(await title(),'Send it in Claude Code')
+  assert.match(await text('#next'),/No repository.*Attach your image/)
+  await screenshot('design-sent')
+  // Denied clipboard permission still leaves a usable, identical request.
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true}))
+  await click('#copy-wish')
+  await see('#prompt-text')
+  assert.equal(await page.inputValue('#prompt-text'),request)
+  await click('#connect-again')
+  assert.equal(await title(),'Connect Claude Code')
+  await click('[data-back]')
+  assert.deepEqual(await main.allTextContents(),['Open in Claude Code'])
+  assert.equal(await page.inputValue('#wish'),draft)
+  await close()
+  await click('#design')
+  assert.equal(await page.inputValue('#wish'),draft)
+  await click('[data-idea="1"]')
+  assert.match(await page.inputValue('#wish'),/^An Italian/)
+  await close()
+  await page.reload()
+  await ready()
+  await click('#design')
+  assert.deepEqual(await main.allTextContents(),['Open in Claude Code'])
+  assert.equal(await page.inputValue('#wish'),'')
+  const second=await follow(main)
+  assert.equal(second.pathname,'/code/new')
+  assert.match(second.searchParams.get('q'),/design a brick set with me/)
+  await close()
+  await click('#design')
+  await click('[data-app=chatgpt]')
+  assert.deepEqual(await main.allTextContents(),['Connect ChatGPT'])
+  await page.fill('#wish',initial)
+  await main.click()
+  const gpt=await follow(main)
+  assert.equal(gpt.origin,'https://chatgpt.com')
+  assert.ok(gpt.searchParams.get('prompt').includes(initial))
+  assert.doesNotMatch(await text('#next'),/No repository/)
+  await close()
+  await click('#design')
+  assert.deepEqual(await main.allTextContents(),['Open in ChatGPT'])
+  await click('[data-app=claude]')
+  assert.deepEqual(await main.allTextContents(),['Open in Claude Code'])
+  await page.fill('#wish','A 500-piece castle with a drawbridge')
+  const typed=new URL(await main.getAttribute('href')).searchParams.get('q')
+  assert.ok(typed.includes('500-piece')&&!typed.includes('2500'))
+  await follow(main)
+  assert.doesNotMatch(await text('#next'),/Attach your image/)
+  await close()
+  step('Trainset launcher, isolated cloud tabs, distinct CLI links, back, copy fallback and remembered apps')
+}
+
+async function landing(){
+  await page.goto(site+'/')
+  await ready()
+  await see('#start')
+  assert.equal(await text('#sample-name'),'Italian Coastal Village')
+  await screenshot('home')
+  await click('#switch-light')
+  await screenshot('dusk')
+  await click('#next-sample')
+  assert.equal(await text('#sample-name'),'Medieval Castle')
+  await click('#previous-sample')
+  await click('#switch-light')
+  await handoff()
+  await click('#explore')
+  await see('#app.exploring')
+  await ready()
+  assert.equal(await text('#name'),'Porto Lume')
+  assert.match(await text('#meter'),/2,500/)
+  assert.ok(!await page.locator('#drawer').isVisible())
+  await click('[data-action=tour-next]')
+  assert.equal(await text('.tour-name'),'The waterfront')
+  await screenshot('tour')
+  await click('[data-action=tour-prev]')
+  await click('[data-action=guide]')
+  await see('#bags img')
+  assert.match(await text('#bags'),/Porto Lume|Ligurian Sea/)
+  await screenshot('bags')
+  await click('#begin')
+  await see('#guide .step-part')
+  await screenshot('step')
+  await click('#bar [data-action=guide]')
+  await see('#modify')
+  await click('#mode')
+  await see('#drawer')
+  assert.ok(new URL(page.url()).searchParams.has('set'))
+  await click('#meter')
+  await page.fill('#set-name','My own coastline')
+  await click('#settings [type=submit]')
+  await see('#status:has-text("Saved")')
+  const edited=page.url()
+  await page.reload()
+  await ready()
+  assert.equal(await text('#name'),'My own coastline')
+  await page.goto(site+'/?sample=porto-lume')
+  await ready()
+  assert.equal(await text('#name'),'Porto Lume')
+  assert.deepEqual((await exportSet()).pieces,porto().pieces)
+  await page.goto(edited)
+  await ready()
+  assert.equal(await text('#name'),'My own coastline')
+  step('3D tour, interactive bags and steps, private edit, reload and clean sample')
+}
+const layout={width:16,depth:16,summary:'A garden pavilion with four white columns on a stone terrace.',
+  blocks:[{name:'Terrace',x:0,z:0,w:16,d:16,h:3,color:'#d7c6a9'},
+    {name:'Pavilion',x:4,z:4,w:8,d:8,y:3,h:12,color:'#fffef2'},
+    {name:'Roof',x:3,z:3,w:10,d:10,y:15,h:13,color:'#a74738',shape:'gable'}]}
+async function pavilion(){
+  const homepage=await context.newPage()
+  await homepage.goto(site+'/')
+  await homepage.waitForSelector('#start #workbench[data-ready=true]')
+  await page.bringToFront()
+  await page.goto(site+'/')
+  await ready()
+  const link=await open({title:'Garden pavilion',target:63,policy:'exact'})
+  const values=(await call('read_guide',{topic:'example'})).value
+  const [ground,roof]=values.match(/export default function\(k\)\s*\{[^}]+\}/g)
+  const q=await rpc('ask_owner',{understood:'Four white columns, a tiled roof and an open terrace.',table:{width:128,depth:128},
+    questions:[{id:'color',question:'Which color for the roof?',options:[{label:'Red'},{label:'Blue'}],suggested:['Red']}]})
+  assert.equal(q.card,'questions')
+  const args={project,answers:{number:q.number,choices:{color:['Red']},table:{width:128,depth:128}}}
+  const answers=await call('card_state',args)
+  assert.equal(answers.value.answers.choices.color[0],'Red')
+  assert.equal((await rpc('get_status')).asked.answers.choices.color[0],'Red')
+  await expectError('write_assembly',{name:'01-base.js',text:ground,about:'Too early.'},/approve/)
+  await expectError('propose_layout',{base,...layout,width:8},/exceeds/)
+  const proposed=await call('propose_layout',{project,base,...layout})
+  base=proposed.value.revision
+  await picture(resolve(output,'pavilion-plan.jpg'),proposed)
+  await see('#live-legend')
+  await screenshot('pavilion-proposal')
+  const first=base
+  await change('propose_layout',{base,...layout,summary:'Include an overhanging pitched roof.'})
+  await expectError('start_build',{revision:first},/revision/)
+  await change('start_build',{revision:base})
+  await expectError('write_assembly',{name:'01-base.js',text:'export default {',about:'Typo.'},/syntax/)
+  step('owner feedback, 3D composition, revised approval, stale-write and syntax checks')
+  await write('01-base.js',ground,'The stone terrace is ready.')
+  const r=await rpc('check_build')
+  assert.equal(r.count,4)
+  assert.equal(r.ok,false)
+  await expectError('finish_set',{revision:base,about:'Too soon.'},/check_build/)
+  await write('02-pavilion.js',roof,'The roof rests on four columns.')
+  const good=base
+  await expectError('finish_set',{revision:good,about:'Unchecked.'},/check_build/)
+  assert.ok((await rpc('check_build')).ok)
+  await look('garden',{view:'home'})
+  await write('02-pavilion.js',roof.replace('y+12','y+11'),'Review the support height.')
+  await expectError('check_build',{},/Overlaps|support/)
+  await see('#live-chapter.issue')
+  await screenshot('pavilion-correction')
+  await expectError('finish_set',{revision:base,about:'Out of order.'},/check_build/)
+  const history=await rpc('read_assembly',{name:'02-pavilion.js'})
+  assert.ok(history.earlier.includes(good))
+  assert.equal((await rpc('read_assembly',{name:'02-pavilion.js',revision:good})).text,roof)
+  await change('write_assembly',{base,name:'02-pavilion.js',restore:good,about:'The roof is supported again.'})
+  await write('shared/temp.js','export const count=1','Review the measurements.')
+  await change('write_assembly',{base,name:'shared/temp.js',remove:true,about:'The review is complete.'})
+  await preview(link)
+  await page.reload()
+  await see('#live-state[data-state=online]')
+  const checked=await rpc('check_build')
+  assert.ok(checked.ok&&checked.count===63&&checked.groups===1)
+  await look('garden-back',{view:'back',light:'dusk'})
+  const final=await change('finish_set',{revision:base,about:'A garden pavilion with four white columns.'})
+  assert.equal(final.report.count,63)
+  await see('#live-explore')
+  const model=await download(()=>click('#live-download'))
+  assert.deepEqual(report(model,'exact'),checked)
+  await screenshot('pavilion-ready')
+  await click('#live-explore')
+  await see('#modify')
+  await ready()
+  assert.equal(await text('#name'),'Garden pavilion')
+  const local=(await exportSet())
+  assert.deepEqual(local.pieces,model.pieces)
+  await homepage.bringToFront()
+  await homepage.click('#my-sets')
+  await homepage.waitForSelector('.project button:has-text("Garden pavilion")')
+  await homepage.close()
+  step('invalid placement, recovery, revision history, reconnect, visual checks and a verified 63-piece set')
+  return local
+}
+
+async function privateCopy(){
+  assert.equal(await page.locator('#agent-form [data-go]:visible').count(),0)
+  await click('#prepare-copy')
+  await see('#follow-link')
+  const link=await page.getAttribute('#follow-link','href')
+  const app=page.locator('#agent-form [data-go]:visible')
+  const cloud=await follow(app)
+  assert.equal(cloud.origin+cloud.pathname,'https://claude.ai/code/new')
+  const prompt=cloud.searchParams.get('q')
+  const code=prompt.match(/one-time project value is ([a-z0-9-]+\.once-[\w-]{32})/)?.[1]
+  assert.ok(code&&link&&!link.includes(code)&&!prompt.includes('#draft'))
+  const status=(await call('get_status',{project:code})).value
+  project=status.project
+  assert.ok(project&&project!==code&&link===status.link&&!prompt.includes(project))
+  await expectError('get_status',{project:code},/already used/)
+  await preview(link)
+  const fresh=await rpc('get_status')
+  assert.equal(fresh.draft.id,status.draft.id)
+  return {prompt,...fresh}
+}
+
+async function fork(original){
+  // Make a manual change outside the agent's requested work.
+  await click('#mode')
+  await click('#tools [data-action=paint]')
+  await click('#popup [data-action=replace-all]')
+  await see('#preview-part canvas')
+  await page.selectOption('#old-color','320')
+  await click('[data-replace="272"]')
+  await click('#repaint [type=submit]')
+  await click('#mode')
+  const modified=await exportSet(),url=page.url()
+  assert.equal(modified.id,original.id)
+  assert.ok(modified.pieces.some((p,i)=>item(p.item).color===272&&item(original.pieces[i].item).color===320))
+  await click('#modify')
+  await page.fill('#wish','Change just one white column brick to yellow. Keep my blue roof.')
+  await click('#target-toggle')
+  await page.selectOption('#wish-rule','at-most')
+  await page.fill('#wish-count','80')
+  await click('#target-done')
+  const status=await privateCopy()
+  assert.ok(status.prompt.includes('at most 80 pieces')&&status.prompt.includes('Keep my blue roof'))
+  assert.ok(status.draft.seeded)
+  assert.equal(status.draft.target,80)
+  assert.equal(status.draft.policy,'at-most')
+  const result=await rpc('inspect_bricks',{stage:1})
+  const chosen=result.rows.find(q=>q.color===15&&q.code==='3003')
+  assert.ok(chosen)
+  assert.ok(result.rows.some(q=>q.color===272))
+  await change('propose_layout',{base:status.draft.revision,...layout,target:80,policy:'at-most'})
+  await change('start_build',{revision:base})
+  await write('01-column.js','export default function(k){ k.recolor('+chosen.id+',14) }','One yellow accent on a column.')
+  const r=await rpc('check_build')
+  assert.ok(r.ok&&r.count===63&&r.groups===1)
+  await look('garden-redesigned')
+  await change('finish_set',{revision:base,about:'Finished with your blue roof and one yellow brick.'})
+  await see('#live-explore')
+  const output=await download(()=>click('#live-download'))
+  assert.ok(output.limit&&output.target===80)
+  assert.ok(output.id!==modified.id)
+  const expected=modified.pieces.map(q=>q.id===chosen.id?{...q,item:item(q.item).variants.find(v=>v.color===14).id}:q)
+  assert.deepEqual(output.pieces,expected)
+  await page.goto(url)
+  await ready()
+  assert.deepEqual((await exportSet()).pieces,modified.pieces)
+  step('Modify with AI preserved a manually recolored roof and the original project, and applied the new limit')
+}
+
+async function replay(){
+  const folder='examples/porto-lume'
+  const {title,target,policy,...layout}=await json(folder+'/layout.json')
+  await open({title,target,policy})
+  const reply=await call('propose_layout',{project,base,...layout})
+  base=reply.value.revision
+  await picture(resolve(output,'porto-proposal.jpg'),reply)
+  await change('start_build',{revision:base})
+  const names=(await readdir(folder,{recursive:true})).filter(n=>n.endsWith('.js')).sort()
+  const helpers=names.filter(name=>name.startsWith('shared/'))
+  const sections=names.filter(name=>!helpers.includes(name))
+  for(const name of [...helpers,...sections]){
+    const source=await readFile(folder+'/'+name,'utf8')
+    const section=source.match(/k\.section\(['"]([^'"]*)/)?.[1]
+    await write(name,source,section||'Preparing shared construction details.')
+    if(!helpers.includes(name)){
+      const audit=await rpc('check_build')
+      console.log('    '+name+' · '+audit.count.toLocaleString('en-US')+' pieces')
+      if(audit.notes.some(n=>!/target/.test(n)))console.log(audit.notes.slice(0,2))
+    }
+  }
+  const audit=await rpc('check_build')
+  assert.ok(audit.ok&&audit.count===target&&target===2500&&audit.groups===1&&audit.weak===0)
+  const rows=[]
+  do{
+    const reply=await rpc('list_parts',{start:rows.length,limit:100})
+    rows.push(...reply.rows)
+    if(rows.length===reply.total)break
+    assert.ok(reply.rows.length)
+  }while(rows.length<=parts.size)
+  assert.equal(rows.reduce((n,r)=>n+r.quantity,0),2500)
+  for(const view of ['home','front','back','top'])await look('porto-'+view,{view})
+  await look('porto-dusk',{view:'home',light:'dusk'})
+  await change('finish_set',{revision:base,about:'Porto Lume is ready. Explore the village or start building section by section.'})
+  await see('#live-explore')
+  const model=await download(()=>click('#live-download'))
+  assert.deepEqual(report(model,policy),audit)
+  assert.deepEqual(inventory(model),rows)
+  const sample=porto()
+  assert.deepEqual(model,{...sample,id:model.id})
+  await screenshot('porto-ready')
+  if(!production){
+    const folder='.local/porto-lume'
+    await mkdir(folder,{recursive:true})
+    for(const [name,value] of Object.entries({'mcp.json':model,'mcp-bom.json':rows,'mcp-check.json':audit}))
+      await writeFile(folder+'/'+name,JSON.stringify(value)+'\n')
+  }
+  step('The complete Italian Coastal Village built through MCP matches the shipped project and orders')
+  if(process.argv.includes('--edit-village'))await editVillage(model,layout)
+}
+
+async function editVillage(model,layout){
+  await click('#live-explore')
+  await see('#modify')
+  await click('#modify')
+  await page.fill('#wish','Change the first glazed window at the left of the foundation to dark green. Preserve every other detail.')
+  await click('#target-toggle')
+  await page.selectOption('#wish-rule','exact')
+  await click('#target-done')
+  const {draft}=await privateCopy()
+  assert.ok(draft.seeded&&draft.policy==='exact'&&draft.target===2500)
+  const {rows}=await rpc('inspect_bricks',{box:[0,3,5,1,2,6]})
+  const target=rows.find(p=>p.code==='glazed'&&p.color===70)
+  assert.ok(target)
+  await change('propose_layout',{base:draft.revision,...layout,summary:'Preserve the layout and give the left foundation window a green frame.'})
+  await change('start_build',{revision:base})
+  await write('01-window.js','export default function(k){ k.recolor('+target.id+',288) }','A dark green frame on one glazed window.')
+  const audit=await rpc('check_build')
+  assert.ok(audit.ok&&audit.count===2500)
+  await look('porto-adjustment',{center:[1,3,4],offset:[-12,3,4],light:'day'})
+  await change('finish_set',{revision:base,about:'One green window frame. Every other piece remains in place.'})
+  await see('#live-explore')
+  const edited=await download(()=>click('#live-download'))
+  const expected=model.pieces.map(p=>p.id===target.id?{...p,item:'glazed:288'}:p)
+  assert.deepEqual(edited.pieces,expected)
+  assert.deepEqual(edited.shots,model.shots)
+  assert.deepEqual(edited.stages,model.stages)
+  step('A 2,500-piece private copy accepted exactly one requested window change')
+  await click('#live-explore')
+  await see('#modify')
+  const downloading=page.waitForEvent('download')
+  await click('#title')
+  await click('[data-action=portable]')
+  const file=await downloading
+  const path=resolve(output,'private-test.html')
+  await file.saveAs(path)
+  const html=await readFile(path,'utf8')
+  assert.ok(!html.includes(project),'Private project credentials are never portable')
+  const offline=await browser.newContext({offline:true,viewport:{width:1176,height:840},acceptDownloads:true})
+  page=await offline.newPage()
+  page.on('pageerror',err=>issues.push(redact(err.message)))
+  page.on('request',req=>{if(/^https?:/.test(req.url()))outside.push('unexpected offline request')})
+  await page.goto(pathToFileURL(path).href)
+  await see('#bags img')
+  await click('#begin')
+  await see('#guide .step-part')
+  await click('#bar [data-action=guide]')
+  const portable=await exportSet()
+  assert.deepEqual(portable.pieces,expected)
+  step('The downloaded interactive guide opened offline and contained the same edited placements')
+}
+
+try{
+  await mkdir(output,{recursive:true})
+  console.log('Checking '+site)
+  await verifyTools()
+  browser=await chromium.launch({channel:process.env.CHROME_CHANNEL??'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
+  context=await browser.newContext({viewport:{width:1420,height:912},acceptDownloads:true,
+    ...(mobile?{hasTouch:true,isMobile:true,deviceScaleFactor:1.25}:{})})
+  await context.route(/^https:\/\/(claude\.ai|chatgpt\.com)\//,route=>route.fulfill({body:'ok'}))
+  // Private copies for local checks must stay on the local connector.
+  if(!production)await context.route(site+'/connect/fork?cloud',route=>route.continue({url:site+'/connect/fork'}))
+  page=await context.newPage()
+  page.setDefaultTimeout(18000)
+  page.on('pageerror',err=>issues.push(redact(err.message)))
+  page.on('console',msg=>{
+    if(msg.type()==='error'||/WebGL.*(ERROR|INVALID_|failed)/i.test(msg.text()))issues.push(redact(msg.text().slice(0,360)))
+  })
+  page.on('response',response=>{
+    if(response.status()<400)return
+    const url=new URL(response.url())
+    const route=url.pathname.startsWith('/connect/')?'/connect/…':url.pathname
+    const info=response.headers()
+    issues.push([response.status(),redact(route),info['cf-cache-status'],info['cf-ray']?.split('-').at(-1)].join(' '))
+  })
+  page.on('request',req=>{
+    const loc=new URL(req.url())
+    if(/^https?:$/.test(loc.protocol)&&loc.origin!==site)outside.push(loc.origin)
+  })
+  if(mobile)await smallScreens()
+  else if(village)await replay()
+  else{
+    await landing()
+    const model=await pavilion()
+    await fork(model)
+  }
+  assert.deepEqual(issues,[])
+  assert.deepEqual(outside,[])
+  step('No unexpected network or browser errors')
+}catch(error){
+  if(page)await screenshot('failure',true).catch(()=>{})
+  console.error(redact(error.stack??error).slice(0,1750))
+  if(issues.length)console.error(issues.slice(0,4))
+  process.exitCode=1
+}finally{
+  await browser?.close()
+  await close()
+}

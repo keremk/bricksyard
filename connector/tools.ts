@@ -1,0 +1,355 @@
+import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server';
+import type { McpServer } from '@modelcontextprotocol/server';
+import card from 'virtual:card';
+import { z } from 'zod';
+import { library, matches, shade, choices, parts } from '../src/catalog/parts.ts';
+import { budget, fileName, type Ask, type Policy } from '../src/live/design.ts';
+import type { Project, V } from '../src/project/format.ts';
+import { guide,topics } from './guide.ts';
+import { keepDays, perDay } from './limits.ts';
+import { digest, type Reply, type Room } from './room.ts';
+import type { Meter } from './meter.ts';
+
+
+export interface Env {
+  CALLS: RateLimit;
+  NEW: RateLimit;
+}
+export interface Rooms {
+  Room: DurableObjectNamespace<Room>;
+  Meter: DurableObjectNamespace<Meter>;
+}
+// What the tools call. Every method answers with a value or a refusal.
+type Calls = Pick<
+  Room,
+  'create' | 'read' | 'question' | 'answer' | 'file' | 'propose' | 'begin' | 'finish' | 'write' | 'ask'
+>;
+interface Caller {
+  env: Env;
+  rooms: Rooms;
+  // The website that shows the drafts
+  site: string;
+  address: string;
+  // The app that calls, if it says so
+  agent: string;
+}
+const appName = (agent: string) =>
+  /claude/i.test(agent) ? 'Claude' : /codex/i.test(agent) ? 'Codex' : /openai|chatgpt/i.test(agent) ? 'ChatGPT' : undefined;
+const cardUri = 'ui://bricks-yard/card';
+type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string };
+interface Answer {
+  content: Content[];
+  structuredContent?: Record<string, unknown>;
+  isError?: boolean;
+  [key: string]: unknown;
+}
+const say = (value: unknown, ...more: Content[]): Answer => ({
+  content: [
+    { type: 'text' as const, text: typeof value === 'string' ? value : JSON.stringify(value, null, 1) },
+    ...more,
+  ],
+});
+// The card in the conversation reads the same data as the model.
+const show = (value: Record<string, unknown>, ...more: Content[]): Answer => ({ ...say(value, ...more), structuredContent: value });
+const fail = (text: string): Answer => ({ ...say(text), isError: true });
+const base64 = (bytes: Uint8Array) => {
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(text);
+};
+const token = (bytes: number) =>
+  base64(crypto.getRandomValues(new Uint8Array(bytes)))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replace(/=+$/, '');
+
+// ---- What the tools accept. Plain shapes only, since some clients can't read unions.
+const project = z.string().max(120).describe('The private "project" value from open_project');
+const base = z.number().int().optional().describe('Revision you last saw. The call is refused if someone changed the project since.');
+const name = z.string().trim().min(1).max(60);
+const ownerKey = async (secret: string) => (await digest('owner:' + secret)).slice(0, 48);
+const policy=z.enum(['about','at-most','exact']);
+const target=z.number().int().min(1).max(10_000);
+const moduleName=z.string().regex(fileName);
+const revision=z.number().int().min(0);
+const vector=z.array(z.number().min(-5000).max(5000)).length(3);
+const size=z.number().int().min(1).max(256);
+const coord=z.number().int().min(0).max(255);
+const block=z.strictObject({
+  name, x:coord,z:coord,y:z.number().int().min(0).max(499).default(0),w:size,d:size,h:z.number().int().min(1).max(500),
+  shape:z.enum(['box','round','gable']).default('box'),color:z.string().regex(/^#[0-9a-fA-F]{6}$/),
+});
+const page={start:z.number().int().min(0).default(0),limit:z.number().int().min(1).max(200).default(80)};
+export async function create({env,rooms,site,address}:Caller,title:string,count:number,rule:Policy,seed?:Project,handoff=false) {
+  if(!(await env.NEW.limit({key:address})).success)throw Error('Too many new projects. Try again in a minute.');
+  if(!(await rooms.Meter.getByName('all').take(perDay.projects,perDay.share,address)))throw Error('Daily project limit reached. Open an existing project or try again tomorrow.');
+  const id=token(16).replaceAll('_','-').toLowerCase();
+  // A web launcher puts its prompt in browser history. Give it a one-use code
+  // instead of the edit key. Only the MCP client receives the latter.
+  const code=handoff?'once-'+token(24):undefined;
+  const pass=code?{key:await digest(code),salt:token(24),until:Date.now()+30*60_000}:undefined;
+  const tool=pass?await digest(pass.salt+code):token(24),app=await ownerKey(tool);
+  await rooms.Room.getByName(id).create(id,title,{tool:await digest(tool),app:await digest(app),linked:true,handoff:pass},count,rule,seed);
+  const link=site+'/#draft='+id+'.'+app;
+  return code?{handoff:id+'.'+code,link}:{project:id+'.'+tool,link};
+}
+
+export function register(server: McpServer, { env, rooms, site, address, agent }: Caller) {
+  // A project value is its public name, a dot and the secret half.
+  const find = async (value: string) => {
+    const [id, secret] = value.trim().split('.');
+    if (!/^[a-z\d-]{3,64}$/.test(id ?? '') || !secret || secret.length > 64) return;
+    const app = await ownerKey(secret);
+    return { id, room: rooms.Room.getByName(id) as unknown as Calls, key: await digest(secret), link: `${site}/#draft=${id}.${app}` };
+  };
+  type Found = NonNullable<Awaited<ReturnType<typeof find>>>;
+  async function using<T extends object>(
+    value: string,
+    work: (found: Found) => Promise<Reply<T>>,
+    then: (result: T, found: Found) => Answer | Promise<Answer>,
+  ) {
+    const found = await find(value);
+    if (!found) return fail('That is not a project value. Copy the whole "project" text that open_project returned.');
+    if (!(await env.CALLS.limit({ key: found.id + address })).success)
+      return fail('Too many calls in one minute. Wait a moment, then go on.');
+    const result = await work(found);
+    if ('refused' in result) return fail(result.refused);
+    return then(result as T, found);
+  }
+  // Routine generation appends revisions. Retention and draft expiry run
+  // separately. Keep the conversation's single layout approval sufficient.
+  const read = { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    change = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+  registerAppResource(
+    server,
+    'Bricks Yard card',
+    cardUri,
+    { description: 'Questions about a new layout, and the model that was made from the answers' },
+    () => ({
+      contents: [{ uri: cardUri, mimeType: RESOURCE_MIME_TYPE, text: card, _meta: { ui: { prefersBorder: true } } }],
+    }),
+  );
+
+  server.registerTool(
+    'open_project',
+    {
+      title:'Start a brick set',
+      description:'Open one live Bricks Yard project. Share link immediately and keep project private. To continue an existing design, use get_status with its project key.',
+      inputSchema:z.strictObject({title:name,target:target.default(500),policy:policy.default('about')}),
+      annotations:change,
+    },
+    async({title,target,policy})=>{
+      try{
+        return say({...await create({env,rooms,site,address,agent:''},title,target,policy),
+          next:'Give the owner the link now and have them keep it open. Read the workflow guide, clarify only missing decisions, propose a layout. Keep project private.',
+          kept:'Online drafts expire '+keepDays+' days after the last edit. Finished models can be saved locally.'});
+      }catch(e){return fail((e as Error).message)}
+    },
+  );
+
+  registerAppTool(
+    server,
+    'ask_owner',
+    {
+      title: 'Ask the owner about the layout',
+      description:
+        'Show the owner a short form before the first layout: the display footprint, drawn to scale, and up to five questions of yours with options to choose from. Ask what changes the design and what they have not said yet, such as place and season, era, piece count, colors, must-have details or a budget. Give every question a suggestion, so that they can accept everything with one press.',
+      inputSchema: z.strictObject({
+        project,
+        understood: z
+          .string()
+          .min(1)
+          .max(400)
+          .describe('How you read the drawing or the wish, in one or two plain sentences, so that the owner can correct you now'),
+        table: z
+          .strictObject({ width: z.number().min(64).max(1024), depth: z.number().min(64).max(1024) })
+          .describe('Display size in millimetres: what the owner said, or your best suggestion. They can change it in the form.'),
+        questions: z
+          .array(
+            z.strictObject({
+              id: z.string().regex(/^[a-z][a-z\d-]{0,23}$/),
+              question: z.string().min(1).max(90).describe('One short question, such as Which season?'),
+              options: z
+                .array(z.strictObject({ label: z.string().min(1).max(44), note: z.string().max(90).optional() }))
+                .min(2)
+                .max(6),
+              suggested: z.array(z.string()).min(1).max(6).describe('The label you would choose, or several where that is allowed'),
+              several: z.boolean().optional().describe('Whether more than one option can be chosen'),
+            }),
+          )
+          .max(5),
+      }),
+      annotations: change,
+      _meta: { ui: { resourceUri: cardUri } },
+    },
+    async ({ project: value, ...form }) => {
+      for (const { id, options, suggested, several } of form.questions) {
+        const missing = suggested.find((label) => !options.some((o) => o.label === label));
+        if (missing) return fail(`The suggestion “${missing}” of question “${id}” is not one of its options.`);
+        if (suggested.length > 1 && !several) return fail(`Question “${id}” takes one answer. Suggest one, or set several.`);
+      }
+      if (new Set(form.questions.map((q) => q.id)).size < form.questions.length) return fail('Two questions have the same id.');
+      return using(
+        value,
+        ({ room, key }) => room.question(key, form),
+        (asked) =>
+          show({
+            card: 'questions',
+            ...asked,
+            next: 'End your turn now. In Claude Code, in the cloud or anywhere else, and in every terminal no form appears: ask the same questions in one message, with your suggestions. In a Claude or ChatGPT chat the owner sees these questions as a form, so say in one short sentence that you have a few questions, without repeating them. Their answers come as their next message, and get_status has them, too.',
+          }),
+      );
+    },
+  );
+  // For the form and the layout in the conversation. Models have no use for it.
+  registerAppTool(
+    server,
+    'card_state',
+    {
+      title: 'Update a card in the conversation',
+      description: 'Used by the forms and pictures that Bricks Yard shows in a conversation, to keep them current.',
+      inputSchema: z.strictObject({
+        project,
+        answers: z
+          .strictObject({
+            number: z.number().int(),
+            table: z.strictObject({ width: z.number(), depth: z.number() }).optional(),
+            choices: z.record(z.string().max(24), z.array(z.string().max(200)).max(8)),
+          })
+          .optional(),
+      }),
+      annotations: change,
+      _meta: { ui: { visibility: ['app'] } },
+    },
+    async ({ project: value, answers }) =>
+      using(
+        value,
+        ({ room, key }) => (answers ? room.answer(key, answers.number, { table: answers.table, choices: answers.choices }) : room.read(key)),
+        ({ draft, asked }) =>
+          show({
+            form: asked?.form.number,
+            answers: asked?.answers,
+            layout: draft.approved ?? draft.revision,
+            agreed: draft.approved,
+          }),
+      ),
+  );
+
+
+  server.registerTool('read_guide',{
+    title:'Read the construction guide',description:'Read workflow and kit first. Examples, modules, revisions, reviews and conventions for real parts.',
+    inputSchema:z.strictObject({topic:z.enum(topics)}),annotations:read,
+  },async({topic})=>say(guide[topic]));
+
+  server.registerTool('search_bricks',{
+    title:'Find catalog bricks',
+    description:'Search orderable catalog variants by shape, keyword, dimensions such as 1x4, element ID, or color. Dimensions w,d are in studs, h in plates. Use code and color with k.part or placement id with k.put. Use figures to mix outfits.',
+    inputSchema:z.strictObject({
+      query:z.string().max(120).default(''),color:z.number().int().optional(),kind:z.string().max(30).optional(),
+      figures:z.boolean().default(false),start:page.start,limit:z.number().int().min(1).max(80).default(24)
+    }),annotations:read,
+  },async({query,color,kind,figures,start,limit})=>{
+    if(figures)return say({slots:['legs','torso','head','hair or hat'],choices:choices.map(list=>list.map(i=>[i.id,i.ref,shade(i.color),i.cents])),
+      use:'person:legsID:torsoID:headID:hairID'});
+    const found=library.flatMap(s=>s.variants).filter(i=>(!kind||i.kind===kind)&&matches(query,i,color));
+    return say({catalogElements:parts.size,total:found.length,start,
+      rows:found.slice(start,start+limit).map(i=>({id:i.id,code:i.code,name:i.name,kind:i.kind,color:i.color,
+        shade:shade(i.color),w:i.w,d:i.d,h:i.h,elementIDs:i.components.map(e=>e.id),usCents:i.cents}))});
+  });
+
+  server.registerTool('get_status',{
+    title:'Read the latest design',description:'Recover the owner link, layout, revision, owner answers, files and latest check. A one-time project code from Modify with AI returns a private project value for all further calls.',
+    inputSchema:z.strictObject({project:project.describe('Private project value or the one-time value in a Modify with AI request')}),annotations:read,
+  },async({project})=>{
+    const once=/^([a-z0-9-]{22})\.(once-[\w-]{32})$/.exec(project.trim());
+    if(!once)return using(project,({room,key})=>room.read(key),(state,{link})=>say({...state,link}));
+    const [,id,code]=once;
+    if(!(await env.CALLS.limit({key:id+address})).success)return fail('Too many calls. Try again in a minute.');
+    const room=rooms.Room.getByName(id);
+    const claim=await room.claim(await digest(code));
+    if('refused' in claim)return fail(claim.refused);
+    const tool=await digest(claim.salt+code);
+    const state=await room.read(await digest(tool));
+    if('refused' in state)return fail(state.refused);
+    return say({...state,link:site+'/#draft='+id+'.'+await ownerKey(tool),project:id+'.'+tool,
+      next:'Use this private project for all further calls. The one-time code has been used. Share only the preview link with the owner.'});
+  });
+
+  registerAppTool(server,'propose_layout',{
+    title:'Show the 3D layout',description:'Send a revisable 3D composition to the live page. Give each landmark a colored mass. Coordinates start at the back left. X/Z use studs, Y/height use plates. Confirm this revision in chat before calling start_build.',
+    inputSchema:z.strictObject({project,base,summary:z.string().trim().min(1).max(420),width:size,depth:size,
+      blocks:z.array(block).min(1).max(96),target:target.optional(),policy:policy.optional()}),
+    annotations:change,_meta:{ui:{resourceUri:cardUri}}
+  },async({project,base,target,policy,...layout})=>{
+    const outside=layout.blocks.find(b=>b.x+b.w>layout.width||b.z+b.d>layout.depth||b.y+b.h>500);
+    if(outside)return fail(outside.name+' exceeds the display footprint or maximum height. Adjust it before showing the plan.');
+    const by=appName(`${server.server.getClientVersion()?.name} ${agent}`);
+    return using(project,({room,key})=>room.propose(key,layout,target,policy,base,by),async({draft,app},{link,room,key})=>{
+      const pictures:Content[]=[];
+      if(app==='open'){
+        const answer=await room.ask(key,{kind:'look',view:'home'});
+        if('picture' in answer)pictures.push({type:'image',mimeType:'image/jpeg',data:answer.picture});
+      }
+      return show({card:'layout',title:draft.title,link,version:draft.revision,revision:draft.revision,app,
+        facts:{Footprint:layout.width+' × '+layout.depth+' studs ('+(layout.width*.8).toFixed(1)+' × '+(layout.depth*.8).toFixed(1)+' cm)',
+          Target:draft.policy+' '+draft.target+' pieces',Sections:String(layout.blocks.length),Plan:layout.summary},
+        next:'This is a scale sketch. Share the link and ask the owner to approve or revise it in chat. Wait for their reply before start_build.'},...pictures)
+    })
+  });
+
+  server.registerTool('start_build',{
+    title:'Begin the approved layout',description:'After the owner agrees in chat, send the revision of the approved layout. Keep updating modules for the rest of the build.',
+    inputSchema:z.strictObject({project,revision}),annotations:change
+  },async({project,revision})=>using(project,({room,key})=>room.begin(key,revision),({draft,files})=>
+    say({revision:draft.revision,phase:draft.phase,files,seeded:draft.seeded,next:'Read kit and assemblies. Write in dependency order. Inspect the active preview with check_build and look.'})));
+
+  server.registerTool('write_assembly',{
+    title:'Build or revise one section',description:'Save one JavaScript assembly in the isolated workshop. Use numbered names in build order, export default function(k) or store helpers under shared/. Send text, restore an earlier file revision, or remove the file. Read assemblies and kit first.',
+    inputSchema:z.strictObject({project,base,name:moduleName,about:z.string().trim().min(1).max(140),
+      text:z.string().min(1).max(budget.each).optional(),restore:revision.optional(),remove:z.boolean().optional()}),
+    annotations:change
+  },async({project,base,name,about,text,restore,remove})=>{
+    if(Number(text!==undefined)+Number(restore!==undefined)+Number(!!remove)!==1)return fail('Choose exactly one of text, restore, or remove:true.');
+    return using(project,({room,key})=>room.write(key,name,text,about,base,restore),
+      ({draft,app})=>say({saved:true,name,revision:draft.revision,app,about,check:'Run check_build to see the physical count and catch mistakes.'}));
+  });
+  server.registerTool('read_assembly',{
+    title:'Read assembly source',description:'Read current or earlier source and list available revisions for this file.',
+    inputSchema:z.strictObject({project,name:moduleName,revision:revision.optional()}),annotations:read,
+  },async({project,name,revision})=>using(project,({room,key})=>room.file(key,name,revision),file=>say({name,...file})));
+
+  const ask=(value:string,request:Ask)=>using(value,({room,key})=>room.ask(key,request),(reply,{link})=>{
+    if('error' in reply)return fail(reply.error==='closed'?'Ask the owner to open '+link+' and keep it open for checks and photographs.':
+      reply.error==='timeout'?'The preview is paused. Bring it to the front and retry.':reply.error);
+    if('picture' in reply)return say(reply.text,{type:'image',mimeType:'image/jpeg',data:reply.picture});
+    if('report' in reply)return say(reply.report);
+    return say(reply);
+  });
+  server.registerTool('check_build',{
+    title:'Check buildability and count pieces',description:'Validate the current revision in the live app. Returns exact physical piece count, connections, narrow joints, insertion steps, dimensions, section counts, and US catalog estimate. Repair issues before finishing.',
+    inputSchema:z.strictObject({project}),annotations:read,
+  },async({project})=>ask(project,{kind:'check'}));
+
+  server.registerTool('look',{
+    title:'Photograph the 3D model',description:'Inspect the live preview from a named view, or specify both center and offset as [x,y,z] world vectors. One stud is 1 and one plate is 0.4. The owner camera is restored.',
+    inputSchema:z.strictObject({project,view:z.enum(['home','front','back','top','left','right','current']).default('home'),
+      center:vector.optional(),offset:vector.optional(),light:z.enum(['day','dusk','studio']).optional()}),annotations:read,
+  },async({project,view,center,offset,light})=>{
+    if(!!center!==!!offset||offset&&Math.hypot(...offset)<4)return fail('Provide both camera vectors, with offset length at least 4.');
+    return ask(project,{kind:'look',view,center:center as V|undefined,offset:offset as V|undefined,light});
+  });
+  server.registerTool('list_parts',{
+    title:'List real components',description:'Read the itemized model bill of materials with element IDs, exact quantities, and reference US prices, including every piece of each kit. Availability and prices can change.',
+    inputSchema:z.strictObject({project,...page}),annotations:read,
+  },async({project,...range})=>ask(project,{kind:'parts',...range}));
+  server.registerTool('inspect_bricks',{
+    title:'Find placed bricks',description:'Inspect editable placements by stage or region [x,z,y,width,depth,height]. Use for surgical changes to a saved project.',
+    inputSchema:z.strictObject({project,...page,stage:z.number().int().min(0).optional(),box:z.array(z.number().int()).length(6).optional()}),annotations:read,
+  },async({project,...range})=>ask(project,{kind:'inspect',...range}));
+  server.registerTool('finish_set',{
+    title:'Finish the verified set',description:'After a successful check_build and visual review, publish the current revision to the owner’s private live page for exploration, instructions, parts and manual fine tuning.',
+    inputSchema:z.strictObject({project,revision,about:z.string().trim().min(1).max(180)}),annotations:change,
+  },async({project,revision,about})=>using(project,({room,key})=>room.finish(key,revision,about),({draft},{link})=>
+    say({finished:true,revision:draft.revision,title:draft.title,link,report:draft.checked?.report,
+      next:'Share the private link and the count. Explain any limitations. Digital checks do not certify physical strength or live inventory.'})));
+}

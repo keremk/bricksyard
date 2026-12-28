@@ -1,0 +1,8 @@
+set_number,official_count,rb_inventory_units,rb_variants,store_listings,available_listings,out_of_stock_listings,own_set_matched_variants,own_set_matched_units,own_set_matched_pct,own_set_matched_usd,pooled_matched_variants,pooled_matched_units,pooled_matched_pct,pooled_matched_usd,pooled_gap_units,checked_utc,source
+31202,2658,2658,30,27,26,1,25,2586,97.3,183.23,25,2586,97.3,183.23,72,2026-12-27,https://www.lego.com/en-us/pick-and-build/pick-a-brick?appearsIn=31202&perPage=100
+42215,2359,2359,241,236,193,43,193,2102,89.1,389.76,193,2102,89.1,389.76,257,2026-12-27,https://www.lego.com/en-us/pick-and-build/pick-a-brick?appearsIn=42215&perPage=100
+10360,2417,2417,535,400,385,15,385,1620,67.0,235.70,429,2104,87.1,286.26,313,2026-12-27,https://www.lego.com/en-us/pick-and-build/pick-a-brick?appearsIn=10360&perPage=100
+21344,2540,2544,548,520,478,42,471,2262,88.9,356.44,471,2262,88.9,356.44,282,2026-12-27,https://www.lego.com/en-us/pick-and-build/pick-a-brick?appearsIn=21344&perPage=100
+10270,2504,2504,562,519,499,20,486,2271,90.7,284.12,489,2294,91.6,285.88,210,2026-12-27,https://www.lego.com/en-us/pick-and-build/pick-a-brick?appearsIn=10270&perPage=100
+31168,1371,1371,355,360,340,20,339,1339,97.7,211.69,340,1340,97.7,211.78,31,2026-12-27,https://www.lego.com/en-us/pick-and-build/pick-a-brick?appearsIn=31168&perPage=100
+10332,3304,3308,731,721,690,31,685,3217,97.2,424.63,685,3217,97.2,424.63,91,2026-12-27,https://www.lego.com/en-us/pick-and-build/pick-a-brick?appearsIn=10332&perPage=100
