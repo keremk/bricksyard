@@ -101,9 +101,9 @@ function checkPackage() {
   } else {
     const html = read(assets + 'index.html');
     assert.ok(html.includes('rel="canonical" href="https://' + domain + '/"'));
-    const allowed = /^(index\.html|_headers|box\.html|mark\.svg|ldraw-credits\.txt|third-party\.txt|brickyard\.html|parts-\d+\.webp|(?:molds|inspect)\.bin|assets\/[\w.-]+\.(?:js|css|woff2|webp|jpg)|porto-lume\.jpg|\.assetsignore)$/;
+    const allowed = /^(index\.html|_headers|box\.html|theme\.js|mark\.svg|ldraw-credits\.txt|third-party\.txt|brickyard\.html|parts-\d+\.webp|(?:molds|inspect)\.bin|assets\/[\w.-]+\.(?:js|css|woff2|webp|jpg)|porto-lume\.jpg|\.assetsignore)$/;
     for (const file of files) assert.ok(allowed.test(file), 'Unexpected public file: '+file);
-    for (const file of ['_headers','box.html','molds.bin','inspect.bin','brickyard.html']) assert.ok(files.includes(file),file);
+    for (const file of ['_headers','box.html','theme.js','molds.bin','inspect.bin','brickyard.html']) assert.ok(files.includes(file),file);
     const manifest = JSON.parse(read('dist/.vite/manifest.json'));
     for (const chunk of Object.values(manifest)) assert.ok(files.includes(chunk.file),chunk.file);
   }
