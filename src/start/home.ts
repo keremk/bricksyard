@@ -2,10 +2,12 @@ import type { Stage } from '../render/stage.ts'
 import { Projects } from '../project/store.ts'
 import { exportProject,parse } from '../project/transfer.ts'
 import { blank,type Project } from '../project/format.ts'
+import { quantity } from '../project/draft.ts'
 import { alderwick } from '../sets/alderwick.ts'
 import { porto } from '../sets/porto.ts'
+import { arnavutkoy } from '../sets/arnavutkoy.ts'
 import { asset } from '../assets.ts'
-import { $,closeDialog,dialogOpen,escape,modal,openDialog } from '../interface/controls.ts'
+import { $,closeDialog,dialogOpen,escape,modal,number,openDialog } from '../interface/controls.ts'
 import { projects } from '../interface/collection.ts'
 import { settings } from '../interface/projects.ts'
 import { icon } from '../interface/icons.ts'
@@ -14,7 +16,8 @@ import './home.css'
 
 export const samples=[
   {id:'porto-lume',name:'Italian Coastal Village',label:'Porto Lume',make:porto},
-  {id:'alderwick',name:'Medieval Castle',label:'Alderwick',make:alderwick}
+  {id:'alderwick',name:'Medieval Castle',label:'Alderwick',make:alderwick},
+  {id:'arnavutkoy',name:'Istanbul Waterfront Houses',label:'Arnavutköy',make:arnavutkoy}
 ]
 export const homeShell=`<section class="start" id="start">
   <div id="stage"><canvas id="workbench" aria-label="Interactive example. Drag to orbit and scroll to zoom." tabindex="0"></canvas></div>
@@ -49,18 +52,18 @@ export const homeShell=`<section class="start" id="start">
     <button id="switch-light" title="Switch to dusk" aria-label="Switch to dusk">${icon('moon',20)}</button>
   </div>
   <div class="start-hint">${icon('orbit',19)} Drag to rotate <i></i> Scroll to zoom</div>
-  <div id="loading"><img src="${asset('mark.svg')}" alt=""><span>Preparing the village…</span></div>
+  <div id="loading"><img src="${asset('mark.svg')}" alt=""><span>Preparing the set…</span></div>
   <input type="file" id="home-file" accept="application/json,.json" hidden>
 </section>${modal}`
 
 export function home(stage:Stage,store:Projects,params:URLSearchParams){
   document.title='Bricks Yard · Design your own brick set'
   const root=$('#start')
-  let index=params.get('show')==='alderwick'?1:0,dusk=params.get('light')==='dusk'
+  let index=Math.max(0,samples.findIndex(s=>s.id===params.get('show'))),dusk=params.get('light')==='dusk'
   const show=()=>{
     const sample=samples[index],model=sample.make()
     $('#sample-name').textContent=sample.name
-    $('#sample-label').textContent=sample.label+' · 2,500 pieces'
+    $('#sample-label').textContent=sample.label+' · '+number(quantity(model))+' pieces'
     stage.show(model.pieces)
     stage.fit()
   }

@@ -287,7 +287,9 @@ export class Stage {
   }
   // Only pixels from this model's canvas can leave a live page. Draw synchronously
   // to make the view available even when animation frames in a background tab pause.
-  inspectModel(ask:Extract<Ask,{kind:'look'}>){
+  // With "part", photograph only those pieces. The owner keeps seeing the whole model.
+  inspectModel(ask:Extract<Ask,{kind:'look'}>,part?:Piece[]){
+    const whole=this.pieces
     const original=this.nav.save('Owner'),touched=this.nav.touched,distance=this.nav.homeDistance,level=this.lightLevel
     const draw=()=>{
       const dist=this.nav.controls.getDistance()
@@ -295,6 +297,7 @@ export class Stage {
       this.shoot(this.scene,dist,0,this.lightLevel,-1,true)
     }
     try{
+      if(part)this.show(part)
       if(ask.center&&ask.offset)this.nav.go({name:'Detail',center:ask.center,offset:ask.offset})
       else if(ask.view!=='current')this.fit(ask.view)
       if(ask.light&&ask.light!==level)this.lightAt(ask.light)
@@ -308,6 +311,7 @@ export class Stage {
       if(data.length>1_390_000)data=canvas.toDataURL('image/jpeg',.72)
       return data.split(',')[1]
     }finally{
+      if(part)this.show(whole)
       if(level!==this.lightLevel)this.lightAt(level)
       this.nav.go(original)
       this.nav.touched=touched

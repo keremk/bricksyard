@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "bricks-yard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Turn your idea or photo into a brick set with a live 3D preview, an exact parts list and step-by-step building instructions.",
   "author": {
     "name": "Bricks Yard",

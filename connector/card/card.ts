@@ -207,7 +207,7 @@ function questions(form: Form, before?: Answers) {
 }
 
 // ---- The layout
-const wanted = ['Footprint', 'Target', 'Sections', 'Plan'];
+const wanted = ['Footprint', 'Target', 'Details', 'Sections', 'Plan'];
 function layout({ title, version, link, facts }: Layout, picture?: string) {
   const status = make('p', { id: 'status', role: 'status' }, 'Want something different? Write it in the chat.'),
     yes = make('button', { type: 'button', className: 'main' }, 'Build the set'),

@@ -1,4 +1,4 @@
-import { combine,indexOf,type Design,type ToApp,type FromApp,type Answer,type Ask } from './design.ts'
+import { combine,errorSize,indexOf,type Design,type ToApp,type FromApp,type Answer,type Ask } from './design.ts'
 const local=()=>['localhost','127.0.0.1'].includes(location.hostname)
 export const draftLink=(hash=location.hash)=>{
   const match=/^#draft=([a-z0-9-]{3,64})\.([0-9a-f]{48})$/.exec(hash)
@@ -26,7 +26,8 @@ export function follow(link:{id:string;key:string},listener:Listener) {
       if(draft?.revision!==msg.revision)return
       let answer:Answer
       try{
-        answer=failure?{error:failure}:await listener.ask(msg.ask)
+        answer=failure?{error:msg.ask.kind==='check'?failure:
+          failure.split('\n')[0]+'\nThis revision does not build yet. check_build lists every mistake it can find.'}:await listener.ask(msg.ask)
       }catch(e){answer={error:(e as Error).message}}
       send({type:'answer',id:msg.id,revision:msg.revision,answer})
       return
@@ -40,7 +41,7 @@ export function follow(link:{id:string;key:string},listener:Listener) {
     const {signal}=controller=new AbortController()
     draft=next
     failure=''
-    busy=listener.change(next,signal).catch(e=>{if(!signal.aborted)failure=String(e.message??e).slice(0,1000)})
+    busy=listener.change(next,signal).catch(e=>{if(!signal.aborted)failure=String(e.message??e).slice(0,errorSize)})
   }
   const visible=()=>send({type:'seen',visible:!document.hidden})
   const connect=()=>{

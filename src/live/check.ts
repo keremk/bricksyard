@@ -3,7 +3,7 @@ import { review, boxOf } from '../build/board.ts'
 import { branches } from '../build/connectivity.ts'
 import { plan } from '../build/guide.ts'
 import type { Project } from '../project/format.ts'
-import type { Ask, Report, Policy } from './design.ts'
+import { alike, type Ask, type Report, type Policy } from './design.ts'
 
 export function inventory(p:Project) {
   const counts=new Map<string,{element:string;ref:string;design:number;name:string;color:string;quantity:number;unitCents:number}>()
@@ -32,6 +32,25 @@ export function inspect(p:Project,ask:Extract<Ask,{kind:'inspect'|'parts'}>){
     return q.x<b[0]+b[3]&&q.x+w>b[0]&&q.z<b[1]+b[4]&&q.z+d>b[1]&&q.y<b[2]+b[5]&&q.y+def.h>b[2]
   })
   return {rows:rows.slice(start,start+limit).map(q=>({...q,code:item(q.item).code,color:item(q.item).color})),total:rows.length}
+}
+// What one photograph shows: which camera, and which pieces when it is a cutaway
+export function framing(p:Project|undefined,ask:Extract<Ask,{kind:'look'}>){
+  const {shot,below,sections}=ask
+  let camera=ask,name:string=ask.center?'custom camera':ask.view
+  if((shot||below||sections)&&!p)throw Error('Saved views and cutaways need a model. Write an assembly first.')
+  if(shot){
+    const saved=p!.shots?.find(s=>alike(s.name,shot))
+    if(!saved)throw Error('There is no saved view "'+shot+'". '+(p!.shots?.length?
+      'Saved views are '+p!.shots.map(s=>s.name).join(', ')+'.':'Add one with k.view(name,center,offset).'))
+    camera={...ask,center:saved.center,offset:saved.offset}
+    name=saved.name
+  }
+  if(!below&&!sections)return {camera,name}
+  const missing=sections?.find(s=>!p!.stages.some(t=>alike(s,t)))
+  if(missing)throw Error('There is no section "'+missing+'". Sections are '+p!.stages.join(', ')+'.')
+  const part=p!.pieces.filter(q=>(!below||q.y<below)&&(!sections||sections.some(s=>alike(s,p!.stages[q.stage]))))
+  if(!part.length)throw Error('That cutaway leaves nothing to see.')
+  return {camera,part,name:name+' · only '+[sections?.join(', '),below&&'below plate '+below].filter(Boolean).join(', ')}
 }
 export function report(p:Project,policy:Policy):Report{
   const {groups,pieces:count,issues}=review(p)

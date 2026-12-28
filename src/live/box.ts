@@ -24,12 +24,18 @@ export async function build(draft:Design,signal?:AbortSignal,timeout=15_000){
         if(e.source===frame.contentWindow&&typeof e.data?.failed==='string')reject(Error(e.data.failed.slice(0,500)))
       }
       addEventListener('message',hear)
-      channel.port1.onmessage=e=>resolve(e.data)
+      channel.port1.onmessage=(e:MessageEvent<Outcome>)=>{
+        const out=e.data
+        if(!('error' in out)||!out.pending)return resolve(out)
+        // The first mistake is certain. Wait only briefly for a list of the others.
+        clearTimeout(timer)
+        timer=window.setTimeout(()=>resolve(out),4000)
+      }
       timer=window.setTimeout(()=>reject(Error('Assembly timed out. Check for endless loops or overly large fills.')),timeout)
       frame.onload=()=>frame.contentWindow!.postMessage({code,order},'*',[channel.port2])
       document.body.append(frame)
     })
-    if('error' in out)throw Error([out.file,out.line,out.error].filter(Boolean).join(' · ').slice(0,900))
+    if('error' in out)throw Error(([out.file,out.line,out.error].filter(Boolean).join(' · ').slice(0,900)+'\n'+(out.more??'')).trim())
     // Reject invalid output, including any unsupported, overlapping or invented part.
     const model=parse(out.model)
     model.name=draft.title

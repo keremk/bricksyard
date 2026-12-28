@@ -11,6 +11,7 @@ import type { Stage } from '../render/stage.ts'
 import type { View } from '../render/navigation.ts'
 import { alderwick } from '../sets/alderwick.ts'
 import { porto } from '../sets/porto.ts'
+import { arnavutkoy } from '../sets/arnavutkoy.ts'
 import { designWithAI } from '../start/design.ts'
 import { Library,paintOptions } from './library.ts'
 import { Builder,isTool } from './builder.ts'
@@ -495,6 +496,7 @@ export class Desk {
       });break
       case 'example':this.open(alderwick(),true);break
       case 'village':this.open(porto(),true);break
+      case 'houses':this.open(arnavutkoy(),true);break
       case 'assist':void this.propose();break
       case 'copy-set':this.open({...model,id:newId(),name:model.name.slice(0,73)+' copy',revision:0});break
       case 'sets':case 'open':projects(this.store,model,stage.molds);break

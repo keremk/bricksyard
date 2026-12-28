@@ -11,8 +11,8 @@ Open [Design with AI](https://bricksyard.app/?design) and describe the set. Sele
 ## What to expect
 
 1. **Open the private preview.** The agent shares a viewing link. Leave the tab open while it works. That browser renders the model and supplies checks and pictures.
-2. **Agree on the arrangement.** A simple 3D sketch shows the sizes, positions and colors of major volumes. Move the tower, change the target or adjust the footprint in chat. Approve the version you want. The sketch has no shopping list.
-3. **Watch the build.** The agent writes named construction sections. The preview rebuilds from catalog parts after each change. If a section breaks, the last good model stays visible and the agent gets a placement error to fix.
+2. **Agree on the arrangement.** A simple 3D sketch shows the sizes, positions and colors of major volumes. Move the tower, change the target or adjust the footprint in chat. Approve the version you want. If you attached a photo, the agent also lists the details it will match and what it will use where the catalog has no such brick. The sketch has no shopping list.
+3. **Watch the build, or leave.** Your approval is the only thing the agent waits for. Keep the preview open and the computer awake, and see [Building while you are away](#building-while-you-are-away). The agent writes named construction sections. The preview rebuilds from catalog parts after each change. If a section breaks, the last good model stays visible and the agent gets a list of the errors to fix.
 4. **Take the set home.** Explore the finished set. Choose **Instructions** to build by section, **Parts list** to check the required elements or **Edit** to adjust the actual placements. Keep a project file or an interactive HTML copy as a backup.
 5. **Come back for changes.** Choose **Modify with AI** on the latest local copy to include any manual edits. Creating a private copy sends just this model to the connector. Share the generated prompt with your own agent. The original remains in My sets.
 
@@ -29,7 +29,7 @@ The [optional plugin](../plugin/README.md) contains the guide and manifests. The
 | Brief | `open_project`, `get_status`, `ask_owner`, `read_guide` | A private project, optional owner questions, a viewing link and revision number |
 | Design | `search_bricks`, `propose_layout`, `start_build` | Catalog choices, a footprint in studs and a layout version for approval in chat |
 | Construction | `write_assembly`, `read_assembly` | Numbered modules, shared helpers, corrections and source history |
-| Review | `check_build`, `look`, `inspect_bricks`, `list_parts` | Support report, rendered views, placement details and paginated order lines |
+| Review | `check_build`, `look`, `inspect_bricks`, `list_parts` | Support and budget report, rendered views and cutaways, placement details and paginated order lines |
 | Handoff | `finish_set` | The verified revision on the owner's live page, ready for local editing and instructions |
 
 Apps that host MCP interfaces can display the [questions and layout card](../connector/card/card.ts). In other clients the conversation and the web preview cover the same decisions. The agent is responsible for waiting for approval in chat. The service requires the current proposed revision to start construction.
@@ -54,6 +54,20 @@ export default function build(k) {
 Read the `recipes` topic for terraces, stairs, circular sections, arched walks and water. A vehicle or sculpture can start directly on the table. The agent can combine individual catalog placements into new forms. Windows, people and mechanisms expand to the real component count. The kit supports up to 10,000 physical pieces and 500,000 occupied footprint cells per project.
 
 **Exactly** requires the requested number. **At most** enforces the maximum and retains a hard limit in the saved project. **About** allows a difference of 10% or three pieces, whichever is larger. The final review requires a connected assembly, a valid insertion sequence, no unsupported placements or collisions, and no flagged branch of eight or more components held by one stud. See the [limits of these checks](build-checks.md).
+
+### Matching a photo
+
+The agent sends the details that make the photo recognizable with the layout. They stay with the project, so a long conversation can't lose them. `look` photographs the model from the camera that matches the photo. `finish_set` refuses to finish until the agent has looked at the whole final model and given each detail a verdict: matched, substituted or missing. The service never receives the photo, so it can require and record the comparison but can't judge it.
+
+### Building while you are away
+
+Your AI app decides when to ask before it uses a connector. The connector can't switch that off.
+
+- **Claude connectors:** open the connector's settings and choose **Always allow** for its tools, or choose it the first time Claude asks. See [Claude's connector guide](https://claude.com/docs/connectors/).
+- **Claude Code:** [auto mode](https://code.claude.com/docs/en/permission-modes) uses connector tools without asking, unless your organization requires it.
+- **ChatGPT and Codex:** if they ask, choose the option that allows the tool for the rest of the work, where they offer one.
+
+For contributors: approvals can be remembered by tool name, so a new or renamed tool can ask again in the middle of a build. Add optional fields to the existing tools instead. Keep the names and safety annotations as they are, and each input schema under 5,000 bytes, which is where Codex starts to shorten them. `pnpm check:live` verifies all of this.
 
 ### Privacy and storage
 

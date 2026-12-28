@@ -76,9 +76,16 @@ async function open({title,target,policy}){
 }
 async function verifyTools(){
   const {tools}=await client.listTools()
-  const names=new Set(tools.map(t=>t.name))
-  for(const name of ['open_project','get_status','read_guide','ask_owner','search_bricks','propose_layout','start_build',
-    'write_assembly','read_assembly','check_build','look','list_parts','inspect_bricks','finish_set'])assert.ok(names.has(name),name)
+  // Apps can remember an approval by tool name. A new name, a renamed tool or a stricter
+  // annotation could stop an unattended build, so changing this list is a deliberate act.
+  const reads=['read_guide','search_bricks','get_status','read_assembly','check_build','look','list_parts','inspect_bricks']
+  const writes=['open_project','ask_owner','card_state','propose_layout','start_build','write_assembly','finish_set']
+  assert.deepEqual(tools.map(t=>t.name).sort(),[...reads,...writes].sort())
+  for(const t of tools){
+    assert.deepEqual(t.annotations,{readOnlyHint:reads.includes(t.name),destructiveHint:false,openWorldHint:false},t.name)
+    assert.ok(!t._meta?.['anthropic/requiresUserInteraction'],t.name)
+    assert.ok(Buffer.byteLength(JSON.stringify(t.inputSchema))<5000,t.name+' has a long schema')
+  }
   const {resources}=await client.listResources()
   assert.ok(resources.some(r=>r.uri==='ui://bricks-yard/card'))
   const card=await client.readResource({uri:'ui://bricks-yard/card'})
@@ -89,7 +96,10 @@ async function verifyTools(){
   assert.equal(search.rows[0].color,71)
   assert.equal(search.catalogElements,parts.size)
   assert.equal((await call('search_bricks',{figures:true})).value.choices.length,4)
-  step('Streamable HTTP, tool discovery, owner cards, real shape and figure lookup')
+  assert.match((await call('read_guide',{topic:'catalog'})).value,/^3005 \| Brick 1 × 1 \| 1×1×3 \|.* 29 /m)
+  const railing=(await call('search_bricks',{query:'railing'})).value
+  assert.ok(railing.total&&/ailings/.test(railing.hint))
+  step('Streamable HTTP, unchanged tool names and safety hints, tool discovery, owner cards, real shape and figure lookup')
 }
 
 async function smallScreens(){
@@ -399,7 +409,10 @@ async function pavilion(){
   assert.equal((await rpc('get_status')).asked.answers.choices.color[0],'Red')
   await expectError('write_assembly',{name:'01-base.js',text:ground,about:'Too early.'},/approve/)
   await expectError('propose_layout',{base,...layout,width:8},/exceeds/)
-  const proposed=await call('propose_layout',{project,base,...layout})
+  const features=[{name:'White columns',look:'Four square white columns.',build:'2 × 2 white bricks, 3003 in 15.'},
+    {name:'Tiled roof',look:'Terracotta tiles.',build:'Dark red slopes, since there is no terracotta.'}]
+  const proposed=await call('propose_layout',{project,base,...layout,features,
+    sections:[{name:'Stone terrace',pieces:10},{name:'Garden pavilion',pieces:50}]})
   base=proposed.value.revision
   await picture(resolve(output,'pavilion-plan.jpg'),proposed)
   await see('#live-legend')
@@ -415,6 +428,7 @@ async function pavilion(){
   assert.equal(r.count,4)
   assert.equal(r.ok,false)
   await expectError('finish_set',{revision:base,about:'Too soon.'},/check_build/)
+  assert.deepEqual(r.budget,{sections:[{name:'Stone terrace',planned:10,used:4},{name:'Garden pavilion',planned:50,used:0}],unplanned:0,onCourseFor:60})
   await write('02-pavilion.js',roof,'The roof rests on four columns.')
   const good=base
   await expectError('finish_set',{revision:good,about:'Unchecked.'},/check_build/)
@@ -429,6 +443,16 @@ async function pavilion(){
   assert.ok(history.earlier.includes(good))
   assert.equal((await rpc('read_assembly',{name:'02-pavilion.js',revision:good})).text,roof)
   await change('write_assembly',{base,name:'02-pavilion.js',restore:good,about:'The roof is supported again.'})
+  // One report names every color that isn't stocked, and a small edit repairs them.
+  const wrong=roof.replace('k.brick(15,','k.brick(9999,').replace('k.roof(320,','k.roof(9998,')
+  await write('02-pavilion.js',wrong,'Two colors that do not exist.')
+  const several=await call('check_build',{project},true)
+  assert.ok(several.error&&/9999/.test(several.value)&&/9998/.test(several.value),several.value)
+  await expectError('look',{},/check_build/)
+  await expectError('write_assembly',{name:'02-pavilion.js',edits:[{find:'k.',replace:'q.'}],about:'Ambiguous.'},/places/)
+  await expectError('write_assembly',{name:'02-pavilion.js',edits:[{find:'9999',replace:'15'},{find:'nowhere',replace:''}],about:'Half right.'},/nothing/)
+  await change('write_assembly',{base,name:'02-pavilion.js',edits:[{find:'9999',replace:'15'},{find:'9998',replace:'320'}],about:'Both colors are in stock.'})
+  assert.equal((await rpc('read_assembly',{name:'02-pavilion.js'})).text,roof)
   await write('shared/temp.js','export const count=1','Review the measurements.')
   await change('write_assembly',{base,name:'shared/temp.js',remove:true,about:'The review is complete.'})
   await preview(link)
@@ -436,12 +460,26 @@ async function pavilion(){
   await see('#live-state[data-state=online]')
   const checked=await rpc('check_build')
   assert.ok(checked.ok&&checked.count===63&&checked.groups===1)
+  const cutaway=await call('look',{project,below:12,sections:['Garden pavilion']})
+  assert.match(cutaway.value,/only Garden pavilion, below plate 12/)
+  await picture(resolve(output,'garden-cutaway.jpg'),cutaway)
+  assert.match(await text('#live-count'),/63/)
+  await expectError('look',{shot:'Nowhere'},/Pavilion/)
+  const match=[{feature:'White columns',result:'matched'},{feature:'tiled roof',result:'substituted',note:'Dark red instead of terracotta.'}]
+  // A cutaway doesn't count as seeing the whole model.
+  await expectError('finish_set',{revision:base,about:'Not compared.',match},/Photograph the whole/)
+  assert.match((await call('look',{project,shot:'pavilion'})).value,/ Pavilion$/)
+  await expectError('finish_set',{revision:base,about:'No verdict.',match:match.slice(0,1)},/Tiled roof/)
+  await expectError('finish_set',{revision:base,about:'No reason.',match:[match[0],{...match[1],note:undefined}]},/note/)
   await look('garden-back',{view:'back',light:'dusk'})
-  const final=await change('finish_set',{revision:base,about:'A garden pavilion with four white columns.'})
+  const final=await change('finish_set',{revision:base,about:'A garden pavilion with four white columns.',match})
+  assert.deepEqual(final.match,match)
   assert.equal(final.report.count,63)
   await see('#live-explore')
   const model=await download(()=>click('#live-download'))
-  assert.deepEqual(report(model,'exact'),checked)
+  const {budget:shares,...audited}=checked
+  assert.equal(shares.onCourseFor,63)
+  assert.deepEqual(report(model,'exact'),audited)
   await screenshot('pavilion-ready')
   await click('#live-explore')
   await see('#modify')

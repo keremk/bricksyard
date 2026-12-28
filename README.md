@@ -2,7 +2,7 @@
 
 Describe your idea in Claude Code, ChatGPT or Codex. Attach a photo or sketch in the conversation, set a target and review a rough 3D layout. Once you approve it, your agent builds the model from catalog parts. Watch in the browser, make a final adjustment if you like, and follow the instructions in real bricks.
 
-[Open Bricks Yard](https://bricksyard.app/) · [Design with AI](https://bricksyard.app/?design) · [Italian Coastal Village](https://bricksyard.app/?sample=porto-lume) · [Village at dusk](https://bricksyard.app/?sample=porto-lume&light=dusk) · [Alderwick Castle](https://bricksyard.app/?sample=alderwick)
+[Open Bricks Yard](https://bricksyard.app/) · [Design with AI](https://bricksyard.app/?design) · [Italian Coastal Village](https://bricksyard.app/?sample=porto-lume) · [Village at dusk](https://bricksyard.app/?sample=porto-lume&light=dusk) · [Alderwick Castle](https://bricksyard.app/?sample=alderwick) · [Istanbul Waterfront Houses](https://bricksyard.app/?sample=arnavutkoy)
 
 ![Bricks Yard with the live Porto Lume model and the Design with AI button](docs/images/porto-home.png)
 
@@ -87,6 +87,21 @@ Try [the 13-piece round tower study](output/round-tower/README.md) on one plate 
 [Offline instructions](output/alderwick/alderwick-interactive.html) · [All sample files](output/alderwick/README.md) · [Editable project](output/alderwick/alderwick.brickyard.json) · [LDraw geometry](output/alderwick/alderwick.ldr) · [Pick a Brick CSV](output/alderwick/alderwick-pick-a-brick.csv) · [BrickLink XML](output/alderwick/alderwick-bricklink.xml) · [Checklist](output/alderwick/alderwick-checklist.csv)
 
 ![The village square with the dusk lighting preset](docs/images/village-dusk.png)
+
+## Arnavutköy, Istanbul Waterfront Houses
+
+Two timber houses on the Bosphorus, designed in a conversation from photos of the real street. The floors lift off to show a kitchen, a bay window salon, a music room and a painter's attic. A coast road, a quay, a fishing boat and five people complete the scene.
+
+| What the checks counted | Result |
+| --- | --- |
+| Real components, including all kits | 4,321 |
+| Editable placements | 4,209 |
+| Distinct LEGO element numbers | 214 |
+| Footprint | 56 × 48 studs, approximately 44.8 × 38.4 cm |
+| Interactive instructions | 16 named sections, 368 steps |
+| US parts estimate on December 27, 2026 | $863.37 before tax, shipping and fees |
+
+It is one connected assembly with a valid insertion order and has not been built in real bricks. Run `node tools/pack-set.mjs <project.brickyard.json> arnavutkoy` to repack it from a downloaded project.
 
 ## Prepare an order
 

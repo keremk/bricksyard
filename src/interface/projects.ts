@@ -14,7 +14,7 @@ export function projectMenu(copy=false) {
     (copy?row('paste','Paste selection','add','<kbd>⌘ V</kbd>'):'')+'<hr>'+
     row('export','Download project','export')+row('import','Open project file','upload')+row('portable','Save interactive guide','book')+row('ldraw','Export LDraw model','cube')+
     row('booklet','Printable guide','book')+row('plan','Build plan CSV','list')+row('photo','Save image','photo')+
-    '<hr>'+row('village','Italian Coastal Village','addScenery')+row('example','Medieval Castle','castle')+
+    '<hr>'+row('village','Italian Coastal Village','addScenery')+row('example','Medieval Castle','castle')+row('houses','Istanbul Waterfront Houses','home')+
     row('assist','Import a design file','upload')+row('help','Help & shortcuts','help','<kbd>?</kbd>')
 }
 export function settings(p:Project|undefined,save:(name:string,target:number,limit:boolean,pieces:Piece[])=>string,group=false,molds?:Molds) {

@@ -1,18 +1,21 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile,readdir } from 'node:fs/promises'
-import { workshop,identify } from '../src/build/kit.ts'
-import { item,parts } from '../src/catalog/parts.ts'
+import { workshop,identify,Unavailable } from '../src/build/kit.ts'
+import { item,parts,library } from '../src/catalog/parts.ts'
 import { parse } from '../src/project/parse.ts'
 import { review,Board } from '../src/build/board.ts'
 import { plan } from '../src/build/guide.ts'
 import { shopping,pickFiles } from '../src/build/shopping.ts'
-import { report,inventory,inspect } from '../src/live/check.ts'
-import { indexOf,combine,fileName,codeOf,budget } from '../src/live/design.ts'
+import { report,inventory,inspect,framing } from '../src/live/check.ts'
+import { indexOf,combine,fileName,codeOf,budget,spending } from '../src/live/design.ts'
 import { resolve } from '../src/box/modules.ts'
 import { guide } from '../connector/guide.ts'
+import { catalog,nearby } from '../connector/catalog.ts'
+import { Survey } from '../src/box/survey.ts'
 import { checkSyntax } from '../connector/syntax.ts'
 import { porto } from '../src/sets/porto.ts'
+import { arnavutkoy } from '../src/sets/arnavutkoy.ts'
 
 test('the 2,500-piece village is the output of ordinary workshop modules, with no preview-only geometry',async()=>{
   const path=new URL('../examples/porto-lume/',import.meta.url)
@@ -43,6 +46,19 @@ test('the 2,500-piece village is the output of ordinary workshop modules, with n
   assert.equal(api.count(),2500)
   assert.equal(api.remaining(),0)
   assert.ok(model.shots.length>2)
+})
+
+test('the Istanbul houses ship as one sound, buildable set',()=>{
+  const p=arnavutkoy(),model=parse(p)
+  assert.deepEqual(model.pieces,p.pieces)
+  assert.notEqual(p.id,arnavutkoy().id)
+  const audit=report(model,'about')
+  assert.deepEqual(audit.notes,[])
+  assert.deepEqual([audit.width,audit.depth,audit.height],[56,48,129])
+  assert.deepEqual([audit.count,audit.positions,audit.groups,audit.weak,audit.steps],[4321,4209,1,0,368])
+  assert.equal(audit.sections.length,16)
+  assert.equal(shopping(model).count,4321)
+  assert.deepEqual(model.shots.map(s=>s.name),['Like the photo','Waterfront','Pink house','White house','Garden side','Fishing boat'])
 })
 
 test('the village inventory, order files, component searches and step-by-step insertion order agree',()=>{
@@ -274,4 +290,81 @@ test('the construction report stays small when a set has a large number of chapt
   assert.equal(r.sections.length,160)
   assert.equal(r.count,300)
   assert.ok(JSON.stringify(r).length<80000)
+})
+
+test('the facade recipes in the guide make one connected, buildable front',async()=>{
+  const code=guide.facades.slice(guide.facades.indexOf('// One bay'))
+  const {bay,arched,gable}=await import('data:text/javascript,'+encodeURIComponent(code))
+  const {api:k,finish}=workshop('Facade',127)
+  const y=k.base(24,16,71)
+  let top=0
+  for(const x of [3,9,15])top=bay(k,{x,z:8,y,rail:x===9?19121:15332})
+  for(const x of [3,7,13,17])arched(k,{x,z:8,y:top})
+  for(let i=0;i<3;i++)k.brick(29,11,8,top+3*i,2,1)
+  gable(k,{x:3,z:8,y:top+9,width:18})
+  assert.deepEqual(report(parse(finish()),'about').notes,[])
+})
+
+test('one trial run finds every missing color and misplaced brick, and never becomes a model',()=>{
+  const build=k=>{
+    k.section('Walls')
+    k.brick(9999,0,0,0,4,2)
+    k.part(3001,9998,0,4,0)
+    k.part(3001,15,20,20,30)
+    k.part(3003,15,20,20,33)
+    k.roof(9997,0,0,3,4,4)
+  }
+  assert.throws(()=>build(workshop('Strict',50).api),/9999/)
+  const found=[]
+  build(workshop('Trial',50,undefined,e=>found.push(e)).api)
+  const colors=found.filter(e=>e instanceof Unavailable).map(e=>e.message).join('\n')
+  for(const color of [9999,9998,9997])assert.match(colors,new RegExp(color))
+  assert.match(colors,/Stocked colors are/)
+  // The brick above a misplaced one stands on it, so it is not reported as well.
+  assert.equal(found.filter(e=>/20,20,3/.test(e.message)).length,1)
+  // Mistakes in how the kit is called still stop the file.
+  assert.throws(()=>workshop('Trial',50,undefined,()=>{}).api.brick(15,0,0,0,0,2),/Length/)
+  const survey=new Survey({message:'Error: first',file:'01-a.js',line:3})
+  survey.add({message:'Error: first',file:'01-a.js',line:3},true)
+  assert.equal(String(survey),'')
+  survey.add({message:'Error: no pink',file:'01-a.js',line:4},true)
+  survey.add({message:'Error: no pink',file:'02-b.js',line:9},true)
+  for(let i=0;i<5;i++)survey.add({message:'Error: floating '+i,file:'02-b.js',line:i+1},false)
+  assert.match(String(survey),/01-a\.js:4, 02-b\.js:9 · no pink/)
+  assert.match(String(survey),/and 2 more/)
+})
+
+test('cutaways, saved views and section budgets describe the model without changing it',()=>{
+  const p=porto(),before=structuredClone(p)
+  const {part,name}=framing(p,{kind:'look',view:'home',below:20,sections:[p.stages[0].toUpperCase()]})
+  assert.ok(part.length&&part.every(q=>q.stage===0&&q.y<20))
+  assert.match(name,/below plate 20/)
+  assert.deepEqual(framing(p,{kind:'look',view:'back'}).part,undefined)
+  assert.deepEqual(framing(p,{kind:'look',view:'home',shot:p.shots[0].name}).camera.center,p.shots[0].center)
+  assert.throws(()=>framing(p,{kind:'look',view:'home',shot:'Nope'}),/Saved views are/)
+  assert.throws(()=>framing(p,{kind:'look',view:'home',sections:['Nope']}),/Sections are/)
+  assert.throws(()=>framing(undefined,{kind:'look',view:'home',below:3}),/need a model/)
+  assert.deepEqual(p,before)
+  const used={count:130,sections:[{name:'Base',count:100},{name:'Extra',count:30}]}
+  assert.deepEqual(spending(used,[{name:'base',pieces:80},{name:'Roof',pieces:50}]),
+    {sections:[{name:'base',planned:80,used:100},{name:'Roof',planned:50,used:0}],unplanned:30,onCourseFor:180})
+  // The finished base saved 20 pieces. They stay saved.
+  assert.equal(spending({count:70,sections:[{name:'Base',count:60},{name:'Roof',count:10}]},[{name:'Base',pieces:80},{name:'Roof',pieces:50}]).onCourseFor,110)
+})
+
+test('the catalog fits in one read and searches lead to parts that exist',()=>{
+  const text=catalog()
+  assert.ok(text.length<12_000)
+  for(const s of library)if(s.kind!=='figure')assert.ok(text.includes('\n'+s.code+' | '),s.code)
+  assert.equal(nearby('6451128').hint,undefined)
+  for(const q of ['railing','french door','balcony','shutter','coral'])assert.ok(nearby(q).found.length&&nearby(q).hint,q)
+  for(const q of ['bracket','jumper','bicycle'])assert.ok(!nearby(q).found.length&&nearby(q).hint,q)
+  assert.match(nearby('3005',undefined,2).hint,/stocked colors/)
+})
+
+test('the guide keeps the owner free after one approval',()=>{
+  assert.match(guide.workflow,/do not end your turn before finish_set/)
+  assert.ok(Object.values(guide).every(text=>text.length>100))
+  const after=guide.workflow.slice(guide.workflow.indexOf('AFTER THEIR YES'))
+  assert.match(after,/Ask nothing/)
 })

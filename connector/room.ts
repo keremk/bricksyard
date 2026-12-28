@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { fileName, budget, type Head, type Layout, type Policy, type Ask, type Answer, type FromApp, type ToApp } from '../src/live/design.ts';
+import { fileName, budget, alike, errorSize, spending, type Verdict, type Head, type Layout, type Policy, type Ask, type Answer, type FromApp, type ToApp } from '../src/live/design.ts';
 import type { Project } from '../src/project/format.ts';
 import { checkSyntax } from './syntax.ts';
 import type { Answers, Form } from './card/form.ts';
@@ -63,7 +63,7 @@ const same = (a: string, b: string) => {
 // Bound all feedback from the owner's renderer and keep it tied to one request.
 function reply(ask: Ask, value: unknown): Answer {
   if (value && typeof value === 'object') {
-    if ('error' in value && typeof value.error === 'string') return {error:value.error.slice(0,1200)};
+    if ('error' in value && typeof value.error === 'string') return {error:value.error.slice(0,errorSize)};
     if (ask.kind === 'look' && 'picture' in value && typeof value.picture === 'string' &&
         value.picture.startsWith('/9j/') && value.picture.length<=pictureSize && 'text' in value && typeof value.text==='string')
       return { picture:value.picture,text:value.text.slice(0,300) };
@@ -78,6 +78,19 @@ function reply(ask: Ask, value: unknown): Answer {
       return {rows:value.rows,total:value.total};
   }
   return {error:'The preview returned incomplete feedback. Reload it and try again.'};
+}
+
+export interface Edit { find:string; replace:string }
+// Every edit must point at one place, or a small change could land in the wrong wall.
+export function change(text:string,edits:Edit[]) {
+  edits.forEach(({find,replace},i)=>{
+    const [before,...rest]=text.split(find);
+    if(rest.length!==1)
+      refuse('Edit '+(i+1)+(rest.length?' matches '+rest.length+' places. Include more of the surrounding code.':
+        ' matches nothing. Copy the text exactly from read_assembly, including spaces.')+' No edit was saved.');
+    text=before+replace+rest[0];
+  });
+  return text;
 }
 
 // One draft: its data, the app pages that show it, and the questions waiting for them.
@@ -268,7 +281,8 @@ export class Room extends DurableObject {
     return attempt(()=>{
       const head=this.enter(key);
       this.base(head,base);
-      head.layout=layout;
+      // A moved tower doesn't change the reference. Keep both lists until new ones arrive.
+      head.layout={...layout,features:layout.features??head.layout?.features,sections:layout.sections??head.layout?.sections};
       if(by)head.by=by;
       head.target=target??head.target;
       head.policy=policy??head.policy;
@@ -291,7 +305,7 @@ export class Room extends DurableObject {
       return this.state(this.save(head));
     });
   }
-  finish(key:string,base:number,about:string) {
+  finish(key:string,base:number,about:string,match:Verdict[]=[]) {
     return attempt(()=>{
       const head=this.enter(key);
       this.base(head,base);
@@ -299,16 +313,27 @@ export class Room extends DurableObject {
       if(head.phase!=='building'||head.checked?.revision!==base||!r?.ok||!r.count||r.groups!==1||r.weak!==0||!r.steps||
         (head.policy==='exact'&&r.count!==head.target)||(head.policy==='at-most'&&r.count>head.target))
         return refuse('Call check_build on this revision and resolve its findings before finishing.');
+      // The server can't see the reference. It can make sure that somebody compared.
+      const features=head.layout?.features??[];
+      if(features.length){
+        if(head.looked!==base)
+          return refuse('Photograph the whole finished model once with look, from the reference camera if you saved one. Compare it with the reference, correct what you can, then finish.');
+        const open=features.filter(f=>!match.some(m=>alike(m.feature,f.name))).map(f=>f.name);
+        if(open.length)return refuse('Compare the model with the reference yourself and add a verdict to match for: '+open.join(', ')+'.');
+        const silent=match.filter(m=>m.result!=='matched'&&!m.note).map(m=>m.feature);
+        if(silent.length)return refuse('Add a short note on what differs and why for: '+silent.join(', ')+'.');
+        head.match=match;
+      }
       head.phase='finished';
       head.about=about;
       head.checked.revision++;
       return this.state(this.save(head));
     });
   }
-  write(key:string,name:string,text:string|undefined,about:string,base?:number,restore?:number) {
-    return attempt(()=>this.put(key,name,text,about,base,restore));
+  write(key:string,name:string,text:string|undefined,about:string,base?:number,restore?:number,edits?:Edit[]) {
+    return attempt(()=>this.put(key,name,text,about,base,restore,edits));
   }
-  private async put(key:string,name:string,text:string|undefined,about:string,base?:number,restore?:number) {
+  private async put(key:string,name:string,text:string|undefined,about:string,base?:number,restore?:number,edits?:Edit[]) {
     const head=this.enter(key);
     this.base(head,base);
     if(!head.approved||!['building','finished'].includes(head.phase))
@@ -320,6 +345,11 @@ export class Room extends DurableObject {
       if(!row?.text)return refuse('That version of this assembly is unavailable. Use read_assembly to see earlier revisions.');
       text=row.text;
     }
+    if(edits){
+      const now=this.files([name])[name];
+      if(!now)return refuse('There is no assembly named '+name+' to edit. Send its text.');
+      text=change(now.text,edits);
+    }
     if(text!==undefined){
       this.checkSize(name,text);
       const error=checkSyntax(text);
@@ -330,6 +360,7 @@ export class Room extends DurableObject {
     head.phase='building';
     head.about=about;
     delete head.checked;
+    delete head.match;
     const state = this.state(this.save(head, text === undefined ? [] : [name]));
     // Retention runs independently of the tool call. One alarm covers a day of edits.
     if (!kv.get('cleanup')) {
@@ -409,6 +440,13 @@ export class Room extends DurableObject {
       return retry
         ? this.request(ask, head.revision, false)
         : { error: 'The model is still changing. Try again after the last edit.' };
+    // A cutaway shows only a part, so it can't stand for a look at the whole.
+    if (ask.kind==='look' && 'picture' in answer && !ask.below && !ask.sections && head.looked!==revision){
+      head.looked=revision;
+      this.ctx.storage.kv.put('head', head);
+    }
+    if (ask.kind==='check' && 'report' in answer && head.layout?.sections?.length)
+      answer.budget=spending(answer.report,head.layout.sections);
     if (ask.kind==='check' && head.phase==='building'){
       if('report' in answer)head.checked={revision,report:answer.report};
       else delete head.checked;

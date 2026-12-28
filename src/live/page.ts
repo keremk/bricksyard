@@ -8,7 +8,7 @@ import { icon } from '../interface/icons.ts'
 import { asset } from '../assets.ts'
 import { follow } from './connection.ts'
 import { build } from './box.ts'
-import { report,inspect } from './check.ts'
+import { report,inspect,framing } from './check.ts'
 import type { Design,Report } from './design.ts'
 import './page.css'
 
@@ -90,7 +90,8 @@ export function livePage(link:{id:string;key:string},stage:Stage,store:Projects)
       hasScene=true
       note.textContent=phase==='layout'?'This is a scale sketch. Approve it or describe changes in chat.':'Your agent will add the first pieces here.'
       legend.innerHTML=`<h3>${layout.width} × ${layout.depth} studs</h3><span>${(layout.width*.8).toFixed(1)} × ${(layout.depth*.8).toFixed(1)} cm</span>`+
-        layout.blocks.map(b=>`<p><i style="background:${b.color}"></i>${escape(b.name)}</p>`).join('')
+        layout.blocks.map(b=>`<p><i style="background:${b.color}"></i>${escape(b.name)}</p>`).join('')+
+        (layout.features?.length?'<h3>Details to match</h3>'+layout.features.map(f=>`<p class="detail"><b>${escape(f.name)}</b>${escape(f.build)}</p>`).join(''):'')
       legend.hidden=false
       return
     }
@@ -140,7 +141,7 @@ export function livePage(link:{id:string;key:string},stage:Stage,store:Projects)
       chapter.textContent='Needs a correction · Revision '+draft.revision
       chapter.classList.add('issue')
       message.textContent='Your agent can repair this section.'
-      note.textContent=(error as Error).message
+      note.textContent=(error as Error).message.split('\n')[0]
       if(!hasScene)waiting('The first section needs a fix','Continue in chat. Your agent can request the construction report.')
       throw error
     }
@@ -160,7 +161,8 @@ export function livePage(link:{id:string;key:string},stage:Stage,store:Projects)
       if(!current)return {error:'Waiting for the first layout.'}
       if(request.kind==='look'){
         if(!hasScene)return {error:'There is no model yet. Propose a layout or write the foundation.'}
-        return {picture:stage.inspectModel(request),text:current.title+' · '+current.phase+' · revision '+current.revision+' · '+request.view}
+        const {camera,part,name}=framing(model,request)
+        return {picture:stage.inspectModel(camera,part),text:[current.title,current.phase,'revision '+current.revision,name].join(' · ')}
       }
       if(!model||!finding)return {error:'Composition only. Start the build and write an assembly first.'}
       if(request.kind==='check')return {report:finding}

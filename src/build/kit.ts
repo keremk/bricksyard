@@ -33,10 +33,13 @@ for(const s of library){
 // Find a low part-count tiling of a rectangle. Break ties on catalog cost. Splits are
 // mirrored on alternating courses so odd pieces do not form a vertical seam.
 const memo=new Map<string,Cut|null>()
+// The shape exists, but not in this color.
+export class Unavailable extends Error {}
 function cut(kind:Fill,color:number,width:number,depth:number):Cut {
   const key=kind+'/'+color
   const options=stock.get(key)
-  if(!options)throw Error('No rectangular '+kind+'s in color '+color+'. Use search_bricks to choose a stocked color.')
+  if(!options)throw new Unavailable('No rectangular '+kind+'s in color '+color+'. Stocked colors are '+
+    [...stock.keys()].filter(k=>k.startsWith(kind+'/')).map(k=>k.split('/')[1]).join(', ')+'.')
   function solve(w:number,d:number):Cut|undefined {
     const dims=w+'x'+d,id=key+'/'+dims
     const exact=options!.get(dims)
@@ -54,18 +57,20 @@ function cut(kind:Fill,color:number,width:number,depth:number):Cut {
     return best
   }
   const plan=solve(length(width),length(depth))
-  if(!plan)throw Error('Cannot cover '+width+'×'+depth+' with '+kind+'s in color '+color+'. Try changing the color or span.')
+  if(!plan)throw new Unavailable('Cannot cover '+width+'×'+depth+' with '+kind+'s in color '+color+'. Try changing the color or span.')
   return plan
 }
 export function identify(code:string|number,color:number) {
   const s=shapes.get(String(code))
   if(!s)throw Error('Unknown shape '+code+'. Call search_bricks for a shape code or use put with a placement ID.')
   const found=s.variants.find(i=>i.color===color)
-  if(!found)throw Error(s.name+' ('+code+') is unavailable in '+color+'. Stocked colors are '+s.variants.map(i=>i.color).join(', ')+'.')
+  if(!found)throw new Unavailable(s.name+' ('+code+') is unavailable in '+color+'. Stocked colors are '+s.variants.map(i=>i.color).join(', ')+'.')
   return found
 }
 
-export function workshop(title:string,target:number,seed?:Project) {
+// Building stops at the first mistake. With "note" it reports each mistake and carries on
+// as if the brick had fitted, to find the others. That result is never a model to keep.
+export function workshop(title:string,target:number,seed?:Project,note?:(problem:Error)=>void) {
   const model=seed?structuredClone(seed):blank(title,target)
   model.name=title
   model.target=target
@@ -78,6 +83,14 @@ export function workshop(title:string,target:number,seed?:Project) {
     area+=def.w*def.d
     serial=Math.max(serial,p.id)
   }
+  function instead<T>(find:()=>T,other:()=>T):T {
+    try{return find()}catch(e){
+      if(!note||!(e instanceof Unavailable))throw e
+      note(e)
+      return other()
+    }
+  }
+  const pick=(code:string|number,color:number)=>instead(()=>identify(code,color),()=>shapes.get(String(code))!.variants[0])
   function section(name:string) {
     if(stage>=0&&model.stages[stage]===name)return
     if(model.stages.length>=maximum)throw Error('Too many sections.')
@@ -105,8 +118,10 @@ export function workshop(title:string,target:number,seed?:Project) {
     const {error}=board.inspect(p)
     if(error){
       const other=error.includes('Overlap')?clash(p):''
-      throw Error(def.name+' ('+id+') at [x,z,y] ['+[p.x,p.z,p.y]+'] r='+p.r+'. '+error+
+      const problem=Error(def.name+' ('+id+') at [x,z,y] ['+[p.x,p.z,p.y]+'] r='+p.r+'. '+error+
         (other?' with '+other:'')+'. Top under its sockets is '+board.floor(def,p.r,x,z)+' plates.')
+      if(!note)throw problem
+      note(problem)
     }
     if(total+def.components.length>maximum||area+def.w*def.d>maximumArea)throw Error('The model exceeds the workspace limit.')
     // In a revision a wall may be replaced under an already-built roof.
@@ -122,10 +137,10 @@ export function workshop(title:string,target:number,seed?:Project) {
     return {...p}
   }
   function part(code:string|number,color:number,x:number,z:number,y?:number,r=0,lit?:boolean){
-    return put(identify(code,color).id,x,z,y,r,lit)
+    return put(pick(code,color).id,x,z,y,r,lit)
   }
   function fill(kind:Fill,color:number,x:number,z:number,y:number,w:number,d:number,reverse=false){
-    const plan=cut(kind,color,w,d)
+    const plan=instead(()=>cut(kind,color,w,d),()=>cut(kind,71,w,d))
     function add(p:Cut,dx:number,dz:number,flipX:boolean,flipZ:boolean,commit=false):boolean {
       if(p.part){
         const {w:pw,d:pd}=size(p.part,p.r!)
@@ -170,14 +185,18 @@ export function workshop(title:string,target:number,seed?:Project) {
   }
   // Opposed sloping eaves. Each higher slope overlaps the rear stud of the previous row.
   function roof(color:number,x:number,z:number,y:number,w:number,d:number){
-    const strips=library.filter(s=>s.kind==='slope'&&s.d===2&&s.h===3)
+    const strips=(color:number)=>library.filter(s=>s.kind==='slope'&&s.d===2&&s.h===3)
       .flatMap(s=>s.variants.filter(i=>i.color===color)).sort((a,b)=>b.w-a.w)
+    const strip=(color:number,span:number)=>{
+      const p=strips(color).find(s=>s.w<=span)
+      if(!p)throw new Unavailable('No slope in color '+color+' to span '+span+' studs.')
+      return p
+    }
     length(w);integer(d,'Roof depth',4,64)
     if(d%2)throw Error('Use an even roof depth.')
     for(let i=0;i<d/2-1;i++){
       for(let j=0;j<w;){
-        const p=strips.find(s=>s.w<=w-j)
-        if(!p)throw Error('No slope in color '+color+' to span '+(w-j)+' studs.')
+        const p=instead(()=>strip(color,w-j),()=>strip(320,w-j))
         put(p.id,x+j,z+i,y,2)
         put(p.id,x+j,z+d-2-i,y,0)
         j+=p.w
@@ -261,7 +280,7 @@ export function workshop(title:string,target:number,seed?:Project) {
   }
   const api={
     put,part,fill,wall,shell,section,roof,tree,base:deck,terrace,stairs,arcade,round,
-    id:(code:string|number,color:number)=>identify(code,color).id,
+    id:(code:string|number,color:number)=>pick(code,color).id,
     count:()=>total,remaining:()=>target-total,
     plate:(color:number,x:number,z:number,y:number,w:number,d:number)=>fill('plate',color,x,z,y,w,d),
     tile:(color:number,x:number,z:number,y:number,w:number,d:number)=>fill('tile',color,x,z,y,w,d),
@@ -294,7 +313,7 @@ export function workshop(title:string,target:number,seed?:Project) {
     recolor(id:number,color:number) {
       const p=model.pieces.find(p=>p.id===id)
       if(!p)throw Error('No placement #'+id)
-      const def=item(p.item),next=identify(def.code,color)
+      const def=item(p.item),next=pick(def.code,color)
       p.item=next.id
       total+=next.components.length-def.components.length
     },
