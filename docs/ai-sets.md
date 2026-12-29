@@ -53,6 +53,10 @@ export default function build(k) {
 
 Read the `recipes` topic for terraces, stairs, circular sections, arched walks and water. A vehicle or sculpture can start directly on the table. The agent can combine individual catalog placements into new forms. Windows, people and mechanisms expand to the real component count. The kit supports up to 10,000 physical pieces and 500,000 occupied footprint cells per project.
 
+For uninterrupted walls, call `k.wall` once for all rows, or use `k.shell` to alternate the corners of a building. For manual placements, cross the joints below, span both sides of openings, and tie thick walls across their depth. Leave narrow posts intact when they have no neighboring joint to cross.
+
+Check `advisoryCount` and `advisories` in `check_build` even when `ok` is true. The report gives up to 12 suggestions per page and up to eight placement IDs per suggestion. Pass `advisoryStart` of 12, 24 and so on for additional pages. The optional `base` and `cap` fields identify the parts that span the joint. Use `inspect_bricks` near the reported coordinates and `look` below the roof to inspect it. After a repair, check the count and review the appearance again. [Structural advisories](build-checks.md#structural-advisories) do not block completion.
+
 **Exactly** requires the requested number. **At most** enforces the maximum and retains a hard limit in the saved project. **About** allows a difference of 10% or three pieces, whichever is larger. The final review requires a connected assembly, a valid insertion sequence, no unsupported placements or collisions, and no flagged branch of eight or more components held by one stud. See the [limits of these checks](build-checks.md).
 
 ### Matching a photo

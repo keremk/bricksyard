@@ -14,7 +14,7 @@ Keep the comparison out of the building canvas. Leave seller selection, payments
 
 ## Example from Alderwick Castle
 
-These are US observations from 28 December 2026 for the [original parts list](../../output/alderwick/alderwick-pick-a-brick.csv). They give us a test case for the design. Prices and stock can change.
+These are US observations from 28 December 2026 for the original castle before the wall and floor revisions. The [current parts list](../../output/alderwick/alderwick-pick-a-brick.csv) has different quantities. They give us a test case for the design. Prices and stock can change.
 
 | Option | Pieces | Estimated total |
 | --- | ---: | ---: |

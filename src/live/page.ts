@@ -126,6 +126,7 @@ export function livePage(link:{id:string;key:string},stage:Stage,store:Projects)
         }
         if(signal.aborted)return
         note.textContent=store.canSave?'Saved in My sets. Open the set to edit it or start building.':'Browser storage is unavailable. Save a project file to keep this set.'
+        if(result.advisoryCount&&store.canSave)note.textContent+=' See Build checks for structural suggestions.'
         actions.hidden=false
         $('#live-open').hidden=!store.canSave
       }else{
@@ -162,7 +163,7 @@ export function livePage(link:{id:string;key:string},stage:Stage,store:Projects)
         return {picture:stage.inspectModel(camera,part),text:[current.title,current.phase,'revision '+current.revision,name].join(' · ')}
       }
       if(!model||!finding)return {error:'Composition only. Start the build and write an assembly first.'}
-      if(request.kind==='check')return {report:finding}
+      if(request.kind==='check')return {report:request.advisoryStart?report(model,current.policy,request.advisoryStart):finding}
       return inspect(model,request)
     }
   })

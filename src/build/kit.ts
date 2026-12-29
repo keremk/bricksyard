@@ -4,6 +4,7 @@ import { item, library, shapes, size, type Item } from '../catalog/parts.ts'
 import { blank, maximum, maximumArea, turn, type Piece, type Project, type V } from '../project/format.ts'
 import { Board, cells } from './board.ts'
 import { base } from './base.ts'
+import { courses } from './bond.ts'
 
 function integer(n:number, what:string,min=-256,max=500) {
   if(!Number.isSafeInteger(n)||n<min||n>max)throw Error(what+' must be a whole number from '+min+' to '+max+'.')
@@ -30,12 +31,11 @@ for(const s of library){
     stock.set(key,list)
   }
 }
-// Find a low part-count tiling of a rectangle. Break ties on catalog cost. Splits are
-// mirrored on alternating courses so odd pieces do not form a vertical seam.
+// Cache the economical cuts only. Support and seam choices depend on the board.
 const memo=new Map<string,Cut|null>()
 // The shape exists, but not in this color.
 export class Unavailable extends Error {}
-function cut(kind:Fill,color:number,width:number,depth:number):Cut {
+function cut(kind:Fill,color:number,width:number,depth:number,alternatives?:Cut[]):Cut {
   const key=kind+'/'+color
   const options=stock.get(key)
   if(!options)throw new Unavailable('No rectangular '+kind+'s in color '+color+'. Stocked colors are '+
@@ -44,12 +44,18 @@ function cut(kind:Fill,color:number,width:number,depth:number):Cut {
     const dims=w+'x'+d,id=key+'/'+dims
     const exact=options!.get(dims)
     if(exact)return exact
-    if(memo.has(id))return memo.get(id)??undefined
+    // At the outer cut only, consider other ways to divide the rectangle.
+    // Each half still uses its cached minimum-count tiling.
+    const collect=alternatives&&w===width&&d===depth
+    if(!collect&&memo.has(id))return memo.get(id)??undefined
     let best:Cut|undefined
     const join=(a:Cut|undefined,b:Cut|undefined,x:number,z:number)=>{
       if(!a||!b)return
       const n=a.n+b.n,cost=a.cost+b.cost
-      if(!best||n<best.n||n===best.n&&cost<best.cost)best={n,cost,split:[a,b,x,z]}
+      if(best&&n>best.n)return
+      const option:Cut={n,cost,split:[a,b,x,z]}
+      if(collect)alternatives.push(option)
+      if(!best||n<best.n||cost<best.cost)best=option
     }
     for(let i=1;i<=Math.min(16,w/2);i++)join(solve(i,d),solve(w-i,d),i,0)
     for(let j=1;j<=Math.min(16,d/2);j++)join(solve(w,j),solve(w,d-j),0,j)
@@ -139,46 +145,108 @@ export function workshop(title:string,target:number,seed?:Project,note?:(problem
   function part(code:string|number,color:number,x:number,z:number,y?:number,r=0,lit?:boolean){
     return put(pick(code,color).id,x,z,y,r,lit)
   }
+  function run(color:number,x:number,z:number,y:number,span:number,rows:number,alongX:boolean,
+    inset?:0|1,budget=target-total){
+    const below=y===0?[]:Array.from({length:span},(_,i)=>board.studOwner(x+(alongX?i:0),z+(alongX?0:i),y))
+    return courses(color,span,rows,inset,below,budget)
+  }
+  function lay(parts:Item[],x:number,z:number,y:number,alongX:boolean){
+    for(const part of parts){
+      put(part.id,x,z,y,alongX?0:1)
+      if(alongX)x+=part.w
+      else z+=part.w
+    }
+  }
   function fill(kind:Fill,color:number,x:number,z:number,y:number,w:number,d:number,reverse=false){
-    const plan=instead(()=>cut(kind,color,w,d),()=>cut(kind,71,w,d))
-    function add(p:Cut,dx:number,dz:number,flipX:boolean,flipZ:boolean,commit=false):boolean {
+    const options:Cut[]=[]
+    const structural=y>0&&!reverse&&kind!=='tile'
+    const plan=instead(()=>cut(kind,color,w,d,structural?options:undefined),()=>cut(kind,71,w,d))
+    // Mirroring a symmetric strip cannot move its joints. Allow a single
+    // extra brick to bridge them when the budget has room.
+    if(kind==='brick'&&!plan.part&&y>0&&!reverse&&(w===1||d===1)){
+      const pair=run(color,x,z,y,Math.max(w,d),1,d===1,undefined,Math.min(plan.n+1,target-total))
+      if(pair){
+        lay(pair[0],x,z,y,d===1)
+        return y+3
+      }
+    }
+    function add(p:Cut,dx:number,dz:number,flipX:boolean,flipZ:boolean,commit=false):number {
       if(p.part){
         const {w:pw,d:pd}=size(p.part,p.r!)
         const px=x+(flipX?w-pw-dx:dx),pz=z+(flipZ?d-pd-dz:dz)
         if(commit)put(p.part.id,px,pz,y,p.r)
-        else if(board.inspect(place(p.part.id,px,pz,y,p.r)).error)return false
-        return true
+        else{
+          const check=board.inspect(place(p.part.id,px,pz,y,p.r))
+          if(check.error)return -Infinity
+          return check.links.size
+        }
+        return 0
       }else{
         const [a,b,u,v]=p.split!
-        return add(a,dx,dz,flipX,flipZ,commit)&&add(b,dx+u,dz+v,flipX,flipZ,commit)
+        return add(a,dx,dz,flipX,flipZ,commit)+add(b,dx+u,dz+v,flipX,flipZ,commit)
       }
     }
-    // At an overhanging edge, put short pieces on the supported side. Try both
-    // axes independently before giving up and explaining the precise conflict.
+    // Compare equal-count cuts on the actual stud grid. A second split
+    // direction can tie parallel rows even when every reflection is alike.
     const orientations=[[reverse,reverse],[!reverse,reverse],[reverse,!reverse],[!reverse,!reverse]]
-    const [fx,fz]=plan.part?orientations[0]:orientations.find(([a,b])=>add(plan,0,0,a,b))??orientations[0]
-    add(plan,0,0,fx,fz,true)
+    let best=-Infinity,fx=reverse,fz=reverse,chosen=plan
+    if(!plan.part&&y>0){
+      for(const option of options.length?options:[plan]){
+        if(option.n!==plan.n)continue
+        for(const [a,b] of orientations){
+          const score=add(option,0,0,a,b)
+          if(score>best||score===best&&option.cost<chosen.cost){
+            best=score;fx=a;fz=b;chosen=option
+            if(!structural)break
+          }
+        }
+      }
+    }
+    add(chosen,0,0,fx,fz,true)
     return y+(kind==='brick'?3:1)
   }
   function wall(color:number,x:number,z:number,y:number,span:number,rows:number,axis:'x'|'z'='x'){
     length(span); length(rows)
     if(axis!=='x'&&axis!=='z')throw Error('Use axis "x" or "z".')
+    const pair=run(color,x,z,y,span,rows,axis==='x')
     for(let i=0;i<rows;i++){
-      const run=(offset:number,n:number)=>fill('brick',color,x+(axis==='x'?offset:0),z+(axis==='z'?offset:0),y,
-        axis==='x'?n:1,axis==='z'?n:1,!!(i%2))
-      if(i%2&&span>=5&&(!((span-2)%2)||stock.get('brick/'+color)?.has('1x1'))&&stock.get('brick/'+color)?.has('2x1')){
-        run(0,2);run(2,span-2)
-      }else run(0,span)
+      if(pair)lay(pair[i%2],x,z,y,axis==='x')
+      else fill('brick',color,x,z,y,axis==='x'?span:1,axis==='z'?span:1)
       y+=3
     }
     return y
   }
   function shell(color:number,x:number,z:number,y:number,w:number,d:number,rows:number){
     integer(w,'Shell width',3,128);integer(d,'Shell depth',3,128);length(rows)
+    const edges=[0,d-1].map(j=>({x,z:z+j,alongX:true,span:w}))
+    for(const j of [0,w-1])edges.push({x:x+j,z,alongX:false,span:d})
+    function perimeter(startAlongX:boolean,budget:number){
+      let count=0
+      const sides=edges.map(e=>{
+        const inset=e.alongX===startAlongX?1:0
+        const pair=run(color,e.x,e.z,y,e.span,rows,e.alongX,inset,budget)
+        if(pair)count+=pair[0].length*Math.ceil(rows/2)+pair[1].length*Math.floor(rows/2)
+        else count=Infinity
+        return {...e,inset,pair}
+      })
+      return {sides,count}
+    }
+    // On a partial deck the only supporting studs for a side may be at
+    // its corners. Try the other direction before resorting to single rows.
+    const budget=target-total
+    let layout=perimeter(true,budget)
+    if(layout.count>budget){
+      for(const other of [perimeter(false,budget),perimeter(true,0),perimeter(false,0)]){
+        if(other.count<layout.count)layout=other
+        if(layout.count<=budget)break
+      }
+    }
     for(let i=0;i<rows;i++){
-      const a=i%2,b=1-a
-      for(const j of [0,d-1])wall(color,x+a,z+j,y,w-a*2,1)
-      for(const j of [0,w-1])wall(color,x+j,z+b,y,d-b*2,1,'z')
+      for(const e of layout.sides){
+        const offset=Number(i%2===e.inset),px=e.x+(e.alongX?offset:0),pz=e.z+(e.alongX?0:offset)
+        if(e.pair)lay(e.pair[i%2],px,pz,y,e.alongX)
+        else wall(color,px,pz,y,e.span-2*offset,1,e.alongX?'x':'z')
+      }
       y+=3
     }
     return y

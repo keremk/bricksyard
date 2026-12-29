@@ -55,7 +55,11 @@ export function pattern(b:Builder){
       stagger.disabled=!on
       if(!on)stagger.checked=false
       const end=item(cap.id)
-      $('#stagger-info').textContent=on?`End bricks use ${end.name.toLowerCase()} in ${shade(end.color).toLowerCase()} · #${cap.id}`:
+      const parallel=(cap.along==='x'?deep:across)>1
+      $('#stagger-info').textContent=on?
+        (stagger.checked?'':'Stagger to tie neighboring stacks together. ')+
+        (parallel?'Span parallel rows with crosswise bricks or plates. ':'')+
+        `End bricks use ${end.name.toLowerCase()} in ${shade(end.color).toLowerCase()} · #${cap.id}`:
         `Use two layers and two bricks ${cap.along==='x'?'across':'deep'} with no gap.`
     }
     const left=$<UiSelectElement>('#horizontal').value==='left'

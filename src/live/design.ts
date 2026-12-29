@@ -1,4 +1,5 @@
 import type { Project, V } from '../project/format.ts'
+import type { Advisory } from '../build/structure.ts'
 
 export const fileName=/^(?:[a-z][a-z0-9-]{0,20}\/)?[a-z0-9][a-z0-9-]{0,49}\.js$/
 export const budget={files:60,each:48_000,total:300_000}
@@ -36,6 +37,8 @@ export interface Report {
   groups:number
   steps:number
   weak:number
+  advisoryCount:number
+  advisories:Advisory[]
   cents:number
   lots:number
   width:number; depth:number; height:number
@@ -66,7 +69,7 @@ export interface Design extends Head {
 }
 export type Ask=
   |{kind:'look';view:'front'|'back'|'top'|'left'|'right'|'home'|'current';center?:V;offset?:V;light?:'day'|'dusk'|'studio';shot?:string;below?:number;sections?:string[]}
-  |{kind:'check'}
+  |{kind:'check';advisoryStart?:number}
   |{kind:'parts';start:number;limit:number}
   |{kind:'inspect';start:number;limit:number;stage?:number;box?:number[]}
 export type Answer=

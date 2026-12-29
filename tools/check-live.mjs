@@ -599,6 +599,12 @@ async function replay(){
   }
   const audit=await rpc('check_build')
   assert.ok(audit.ok&&audit.count===target&&target===2500&&audit.groups===1&&audit.weak===0)
+  if(!production){
+    assert.ok(audit.advisoryCount>12)
+    const page=await rpc('check_build',{advisoryStart:12})
+    assert.deepEqual(page,report(porto(),policy,12))
+    assert.notDeepEqual(page.advisories,audit.advisories)
+  }
   const rows=[]
   do{
     const reply=await rpc('list_parts',{start:rows.length,limit:100})

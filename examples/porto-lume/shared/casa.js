@@ -4,6 +4,7 @@ export function casa(k,opts) {
   const {name,x,z,y,w=10,color,casing=288,shutter=70,roof=320,levels=2,wall=19,balcony=1,
     door=0,blossom=4,chimney=true,side='both',offset=0}=opts
   const p=k.part,front=z+7
+  const turnCorner=i=>i===2&&side==='both'
   k.section(name)
   function course(c,start,row,h,n){k.brick(c,start,row,h,n,1)}
   function rear(f,h,high){
@@ -12,7 +13,8 @@ export function casa(k,opts) {
     for(let i=0;i<high/3;i++){
       const hh=h+i*3
       if(i===1||i===2){
-        for(const a of [x,cx+2])course(wall,a,z,hh,w/2-1)
+        const inset=Number(turnCorner(i))
+        for(const a of [x+inset,cx+2])course(wall,a,z,hh,w/2-1-inset)
         if(i===1)k.window(cx,z,hh,casing,2,f%2===1)
       }else course(i===high/3-1?15:wall,x,z,hh,w)
     }
@@ -22,7 +24,10 @@ export function casa(k,opts) {
     for(let i=0;i<high/3;i++){
       const v=h+i*3
       if((i===1||i===2)&&show){
-        for(const j of [1,5])p(3004,wall,X,z+j,v,1)
+        // The middle course wraps around the rear window on both sides.
+        if(turnCorner(i))p(3622,wall,X,z,v,1)
+        else p(3004,wall,X,z+1,v,1)
+        p(3004,wall,X,z+5,v,1)
         if(i===1)k.window(X,z+3,v,casing,r,true)
       }else k.brick(i===high/3-1?15:wall,X,z+1,v,1,6)
     }
@@ -31,8 +36,11 @@ export function casa(k,opts) {
     const sill=h+3
     const flower=f%2?blossom:15
     const pane=f%2===0&&offset?'tall':'glazed'
+    // Tie the two bays together on upper stories and under balconies.
+    const shared=w===10&&(f>0||f===balcony)
+    if(shared)p(3034,15,x+1,front,sill)
     for(const a of [x+1,x+w-5]){
-      p(3020,15,a,front,sill)
+      if(!shared)p(3020,15,a,front,sill)
       if(pane==='glazed'){
         k.window(a+1,front,sill+1,casing,0,true)
         p(3004,color,a+1,front,sill+7)

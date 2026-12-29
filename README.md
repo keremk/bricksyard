@@ -25,10 +25,10 @@ Explore the harbor, café, terraced houses, bell tower, lighthouse and lemon gro
 | --- | --- |
 | Real components, including all kits | 2,500 |
 | Editable placements | 2,380 |
-| Distinct LEGO element numbers | 231 |
+| Distinct LEGO element numbers | 230 |
 | Footprint | 56 × 40 studs, approximately 44.8 × 32 cm |
 | Interactive instructions | 30 named sections, 223 steps |
-| US parts estimate on December 27, 2026 | $469.84 before tax, shipping and fees |
+| US parts estimate on December 27, 2026 | $470.29 before tax, shipping and fees |
 
 The [source modules](examples/porto-lume) ran through the same MCP server and isolated browser workshop available to creators. A replay checks every placement and inventory line against the downloadable set. It forms one connected assembly with a valid insertion order. No branch of eight or more components was found hanging from a single stud. Physical stability, access and seller stock still need verification.
 
@@ -52,6 +52,8 @@ The [local site](http://127.0.0.1:5191/) uses port 5191. Its local MCP endpoint 
 3. **Work at the scale of a scene.** Shift-click to select more parts. **U** adds pieces that would lose their support if the selection moved. **Repeat selection** makes rows, floors and stacks. Straight brick walls can use staggered joints when matching half-length ends exist in that color. The paint menu can change one color across the set. Preview the changes, cost and any unavailable shapes before applying.
 4. **Reuse your work.** Select an assembly and choose **Save as set**. In [My sets](http://127.0.0.1:5191/?sets), choose **Insert** to place an editable copy beside another build. You can also copy and paste across open sets in the same tab. **X** hides upper layers while you work inside. Hidden pieces still count and block overlaps.
 5. **Keep a copy.** Bricks Yard saves projects in this browser. Download the project as `.brickyard.json` for backup or to move to a different browser. Opening a downloaded file creates an independent copy. Use **Save interactive guide** to give someone a self-contained HTML file with the model, editor, parts and instructions. Your other projects and owned quantities stay behind.
+
+Open **Build checks → Structural advisories** in the project menu to highlight long seams, corners, thin walls and overhangs. Each suggestion includes a location, a repair and, when available, the instruction step to inspect. A single post can use identical bricks throughout. For a wall, try to span the joints between neighboring stacks. See [the checks and the three revised sets](docs/build-checks.md#structural-advisories).
 
 [Try a small harbor beacon](https://bricksyard.app/?assist) or use [the older, file-based design exchange](docs/ai-designs.md) to bring a proposal into the editor.
 
@@ -78,7 +80,7 @@ A 56 × 56 stud display model with a tiled moat, a hand-lifted drawbridge, gateh
 | 2,341 | Editable placements |
 | 184 | Distinct LEGO element numbers |
 | 17 | Named bags in the illustrated guide |
-| $538.54 | Estimated US parts total on 27 December 2026, before tax, delivery and fees |
+| $538.88 | Estimated US parts total on 27 December 2026, before tax, delivery and fees |
 
 In the [tower step](http://127.0.0.1:5191/?sample=alderwick&bag=6&step=1), four standard quarter-circle bricks make an eight-stud circle. Build three layers with twelve bricks. The full model uses 136 of [element 6451128](https://www.lego.com/en-us/pick-and-build/pick-a-brick?query=6451128), design 2577. At the observed US price of $0.61 each, that line contributes $82.96. Verify the quantity the store will accept.
 
@@ -98,10 +100,10 @@ Two timber houses on the Bosphorus, designed in a conversation from photos of th
 | --- | --- |
 | Real components, including all kits | 4,321 |
 | Editable placements | 4,209 |
-| Distinct LEGO element numbers | 214 |
+| Distinct LEGO element numbers | 216 |
 | Footprint | 56 × 48 studs, approximately 44.8 × 38.4 cm |
 | Interactive instructions | 16 named sections, 368 steps |
-| US parts estimate on December 27, 2026 | $863.37 before tax, shipping and fees |
+| US parts estimate on December 27, 2026 | $861.64 before tax, shipping and fees |
 
 It is one connected assembly with a valid insertion order and has not been built in real bricks. Run `node tools/pack-set.mjs <project.brickyard.json> arnavutkoy` to repack it from a downloaded project.
 

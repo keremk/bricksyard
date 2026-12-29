@@ -6,7 +6,7 @@ import { Board,review,boxOf } from './board.ts'
 import { plan } from './guide.ts'
 import { copiesOf,initialPattern } from './repeat.ts'
 import { shopping } from './shopping.ts'
-import { branches } from './connectivity.ts'
+import { structure,advisorySummary } from './structure.ts'
 
 const label=z.string().trim().min(1).max(80)
 const coordinate=z.int().min(-workspace).max(workspace-1)
@@ -101,9 +101,11 @@ export function design(input:unknown):Project{
 export function facts(p:Project){
   const bill=shopping(p)
   const {w,d,h}=boxOf(p.pieces)
+  const {steps}=plan(p)
+  const {weak,warnings}=structure(p.pieces,steps)
   return {name:p.name,pieces:bill.count,placements:p.pieces.length,elementIds:bill.rows.length,
     target:p.target,overTarget:Math.max(0,bill.count-p.target),widthStuds:w,depthStuds:d,heightPlates:h,
-    groups:review(p).groups,singleStudBranches:branches(p.pieces).length,steps:plan(p).steps.length,
+    groups:review(p).groups,singleStudBranches:weak.length,steps:steps.length,...advisorySummary(warnings),
     checked,estimatedUSCents:bill.total}
 }
 export function searchParts(query=''){
@@ -122,6 +124,7 @@ export const directions=[
   'Leave parts inside -256 through 255 in x and z, below 500 plates. Every raised part needs a stud connection. Tiles have smooth tops. Slope studs are at the back. Do not intersect other pieces. Avoid unsupported weight.',
   'Optional repeat contains total counts across (+x), deep (+z) and high (+y), including the original. Default 1 on each axis. gap is extra horizontal spacing in studs. Set left or back to true to reverse a horizontal axis.',
   'Use stagger:true inside repeat only for a rectangular brick wall with at least two adjacent bricks along the long axis, more than one layer, zero gap and a matching half-length brick. This adds half-length end bricks on alternate layers.',
+  'Interlock walls by spanning the joints below. Alternate which wall covers each corner. Tie parallel strips across their thickness, span openings with lintels and brace tall walls with floors. Support projections close to their ends. Check each stage before adding the roof. Review structural advisories even if the whole set is connected.',
   'Optional lit is a boolean, only for items with glow. The standard figures, doors, windows and drawbridge are complete units counted by their component IDs. To customize a figure, join person, legs ID, torso ID, head ID and headwear ID with colons. Use one ID from each figure slot, in order.',
   'Stay within the target when limit is true. Count each supplied component once. The digital checks do not certify physical strength, exact tolerances or current stock.',
 ]

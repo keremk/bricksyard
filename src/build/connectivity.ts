@@ -68,13 +68,13 @@ function connections(pieces:Piece[]) {
       if(lo.hi===hi.lo&&lo.stud&&hi.socket)link(lo.owner,hi.owner,hi.x+.5,hi.z+.5)
     }
   }
-  return nodes
+  return {board,nodes}
 }
 // Compute the bridges of the undirected stud graph, using an explicit stack
 // so even a long chain of alternating plates is safe. Count physical pieces,
 // including kit contents, behind each cut. This is a topology check only.
-export function joints(pieces:Piece[]) {
-  const nodes=connections(pieces)
+export function studGraph(pieces:Piece[]) {
+  const {board,nodes}=connections(pieces)
   let clock=0
   const result:Joint[]=[]
   const stack:{current:Node;children:MapIterator<number>}[]=[]
@@ -107,12 +107,24 @@ export function joints(pieces:Piece[]) {
     base.x+=n.x
     base.z+=n.z
   }
-  return result.sort((a,b)=>b.count-a.count||b.overhang-a.overhang||a.above-b.above)
+  const cuts=result.sort((a,b)=>b.count-a.count||b.overhang-a.overhang||a.above-b.above)
+  // Keep the table out of paths between bricks. The same sorted columns
+  // and contacts are also used when inspecting individual wall seams.
+  function* neighbors(id:number){
+    for(const next of nodes.get(id)!.joined.keys())if(next!==0)yield next
+  }
+  return {board,cuts,neighbors}
+}
+export function joints(pieces:Piece[]) {
+  return studGraph(pieces).cuts
 }
 // Show the base of each narrow chain once. A tall trunk of six round bricks
 // is one useful thing to inspect, even though it has six such joints.
 export function branches(pieces:Piece[],minimum=8) {
-  const narrow=joints(pieces).filter(q=>q.studs===1&&q.count>=minimum)
+  return narrowBranches(joints(pieces),minimum)
+}
+export function narrowBranches(all:Joint[],minimum=8) {
+  const narrow=all.filter(q=>q.studs===1&&q.count>=minimum)
   let end=0
   const result:Joint[]=[]
   for(const node of narrow.sort((a,b)=>a.first-b.first)){

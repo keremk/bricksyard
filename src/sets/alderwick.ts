@@ -271,10 +271,12 @@ export function alderwick(){
   }
 
   step('The great hall')
-  function floor10(x:number,z:number,y:number,c=slate){
-    for(let i=0;i<10;i+=2)b('3832',c,x+i,z,y,1)
+  function hallFloor(y:number){
+    // The central five plates bridge the adjoining rooms at every story.
+    for(const x of [6,8,20,22,24])b('3832',slate,x,6,y,1)
+    for(let z=6;z<16;z+=2)b('3832',slate,10,z,y)
   }
-  function keepRing(x:number,z:number,y:number,corner:boolean,weathered=false){
+  function keepRing(x:number,z:number,y:number,corner:boolean,weathered=false,shared=false){
     for(const j of [0,9]){
       const x0=x+Number(corner),z0=z+Number(!corner)
       const width=corner?8:10,depth=corner?10:8
@@ -286,7 +288,10 @@ export function alderwick(){
         run(depth-4,stone,x+j,z0+4,y,1)
       }else{
         run(width,stone,x0,z+j,y)
-        run(depth,stone,x+j,z0,y,1)
+        if(j===9&&shared){
+          // Bond the two leaves of the partition with two 2 × 4 bricks.
+          for(const offset of [0,4])b('3001',stone,x+j,z0+offset,y,1)
+        }else run(depth,stone,x+j,z0,y,1)
       }
     }
   }
@@ -298,23 +303,29 @@ export function alderwick(){
       for(const j of [3,5]) kit('lattice',c,x+offset,z+j,y,1)
     }
   }
-  for(const x of [6,16]){
-    for(let k=0;k<6;k++){
-      const y=2+k*3
-      if(x===6)keepRing(x,6,y,!!(k%2),k%3===0)
-      else{
-        run(10,stone,x,6,y)
-        for(const a of [0,9])run(8,stone,x+a,7,y,1)
-        for(const a of [0,7])run(3,stone,x+a,15,y)
-      }
+  for(let k=0;k<6;k++){
+    const y=2+k*3,shared=k===2||k===4
+    keepRing(6,6,y,!!(k%2),k%3===0,shared)
+    if(k%2){
+      // Take both sides through the corners, keeping the doorway clear.
+      run(8,stone,17,6,y)
+      for(const x of [16,25])run(10,stone,x,6,y,1)
+      for(const x of [17,23])run(2,stone,x,15,y)
+    }else{
+      run(10,stone,16,6,y)
+      if(!shared)run(8,stone,16,7,y,1)
+      run(8,stone,25,7,y,1)
+      for(const x of [16,23])run(3,stone,x,15,y)
     }
-    if(x===16)kit('door',wood,19,15,2)
-    floor10(x,6,20)
+  }
+  kit('door',wood,19,15,2)
+  hallFloor(20)
+  for(const x of [6,16]){
     keepRing(x,6,21,true,true)
     windows(x,6,24,wood)
     keepRing(x,6,30,false,true)
-    floor10(x,6,33)
   }
+  hallFloor(33)
   // Gate pillars, lamps, a stepped entry and prominent balcony.
   for(const x of [8,14,16,24]){
     for(const y of [2,5,8,11,14,17])b('3003',y===2||y===17?slate:stone,x,16,y)
@@ -343,8 +354,8 @@ export function alderwick(){
     }
     windows(x,6,40,0)
     keepRing(x,6,46,true,true)
-    floor10(x,6,49)
   }
+  hallFloor(49)
   step('The royal spire')
   // High round turret and a lower battlement roof. The contrasting heights
   // keep sight lines open from the gate to the back of the courtyard.
@@ -387,7 +398,12 @@ export function alderwick(){
       put('lattice:70',x,3,8,1)
       for(const y of [14,17])add('3009',y===17?wood:plaster,x,1,y,1)
     }
-    for(const x of [1,5])for(let n=0;n<6;n++)add('3010',n===0?stone:n===5?wood:plaster,x,0,2+n*3)
+    // Keep the rear plaster between the timber posts bonded across its center.
+    for(let n=0;n<6;n++){
+      const color=n===0?stone:n===5?wood:plaster,left=n%2?4:6
+      add(lines[left],color,1,0,2+n*3)
+      add(lines[8-left],color,1+left,0,2+n*3)
+    }
     for(const x of [1,7]){
       for(const y of [2,5])add(y===2?'98283':'3004',y===2?slate:plaster,x,7,y)
       put('lattice:70',x,7,8)

@@ -12,7 +12,7 @@ export interface Cell {
   // Thin leaf tips sit above the plate but can weave through other leaves.
   rim?:boolean
 }
-interface Surface extends Cell { owner:number; layer:number }
+export interface Surface extends Cell { owner:number; layer:number }
 export interface Check {
   error:string
   links:Set<number>
@@ -145,6 +145,12 @@ export class Board {
   }
   covered(x:number,z:number,y:number) {
     return (this.columns.get(xy(x,z))??[]).some(s=>s.lo===y&&s.socket)
+  }
+  studOwner(x:number,z:number,y:number) {
+    return this.columns.get(xy(x,z))?.find(s=>s.hi===y&&s.stud)?.owner
+  }
+  column(x:number,z:number){
+    return this.columns.get(xy(x,z))
   }
   // Return only sockets that will actually engage a stud. On the table
   // the same centres locate the footprint for the first layer.

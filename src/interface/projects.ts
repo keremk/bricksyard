@@ -76,6 +76,7 @@ export function help(){
     <p>Choose <strong>Miniature focus</strong> in the camera menu to soften the foreground and background. Double-click a subject to center it. Instructions stay sharp.</p>
     <p>On touchscreens, drag to orbit and use two fingers to pan or zoom. Tap a placed piece for its controls.</p>
     <h3>Plan the build</h3>
+    <p>Open <strong>Build checks</strong> in the project menu. Under <strong>Structural advisories</strong>, select a row to highlight the affected pieces. Check whether each wall holds together before you add the roof. Cross long seams with a brick or plate and alternate which wall reaches each corner.</p>
     <p>Choose <strong>Build stages</strong> in the project menu to name each section of your instructions. Add a stage before you start the next section, or select bricks and move them into a stage. Keep supporting parts in the same or an earlier stage.</p>
     <p>Open <strong>Instructions</strong> and choose a numbered bag or tap a brick on the model. Tap the bag icon to gather the pieces. The guide places covered parts before a roof or overhang. Earlier layers appear pale.</p>
     <p><strong>Play step</strong> shows each part landing on its studs. Turn on <strong>One at a time</strong> for an exact row, column and height. <strong>View part</strong> shows the shape, ID and cost for this step, bag and set. Open the assembly guide for a window, figure or hinge.</p>

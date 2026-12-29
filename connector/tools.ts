@@ -347,9 +347,9 @@ export function register(server: McpServer, { env, rooms, site, address, agent }
     return rows(reply);
   });
   server.registerTool('check_build',{
-    title:'Check buildability and count pieces',description:'Validate the current revision in the live app. Returns exact physical piece count, connections, narrow joints, insertion steps, dimensions, section counts against their budget, and US catalog estimate. When the build fails, lists every missing color and the misplaced bricks in each file.',
-    inputSchema:z.strictObject({project}),annotations:read,
-  },async({project})=>ask(project,{kind:'check'}));
+    title:'Check buildability and count pieces',description:'Validate the current revision in the live app. Returns exact physical piece count, connections, narrow joints, structural advisories with locations, insertion steps, dimensions, section counts against their budget, and US catalog estimate. When the build fails, lists every missing color and the misplaced bricks in each file.',
+    inputSchema:z.strictObject({project,advisoryStart:z.number().int().min(0).optional().describe('Zero-based offset for the 12 structural advisories returned per page')}),annotations:read,
+  },async({project,advisoryStart})=>ask(project,{kind:'check',advisoryStart}));
 
   server.registerTool('look',{
     title:'Photograph the 3D model',description:'Inspect the live preview from a named view, or specify both center and offset as [x,y,z] world vectors. One stud is 1 and one plate is 0.4. shot uses a view saved with k.view. below and sections photograph a cutaway, without changing the model or what the owner sees.',

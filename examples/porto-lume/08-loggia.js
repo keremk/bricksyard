@@ -49,7 +49,8 @@ export default function loggia(k) {
   for(let i=0;i<5;i++){
     const y=25+3*i
     for(const x of [11,22])b(3010,25,x,15,y,1)
-    for(const x of [11,17])b(3009,84,x,14,y)
+    if(i%2)for(const x of [11,15,19])b(3010,84,x,14,y)
+    else for(const x of [11,17])b(3009,84,x,14,y)
     if(i===0){
       for(const x of [11,15,19])b(3010,25,x,19,y)
     }
@@ -59,9 +60,9 @@ export default function loggia(k) {
     b('tall',70,x+1,19,28,0,true)
   }
   for(const x of [11,15,19])b(3010,25,x,19,37)
-  for(const x of [10,17]){
-    k.plate(19,x,14,40,7,6)
-  }
+  // The plate starting at 16 spans both halves of the rear wall.
+  for(const x of [10,16,20])b(3032,19,x,14,40,1)
+  b(3795,19,14,14,40,1)
   for(const x of [11,22])b(3004,25,x,16,41,1)
   const ridge=k.roof(320,10,14,41,14,6)
   for(const x of [10,14,18])b(87079,70,x,16,ridge)

@@ -19,7 +19,7 @@ test('castle is an editable, connected 2500-piece model',()=>{
   assert.equal(model.target,2500)
   assert.equal(model.limit,false)
   assert.equal(order.count,2500)
-  assert.equal(order.total,53854)
+  assert.equal(order.total,53888)
   assert.equal(order.rows.length,184)
   assert.equal(model.pieces.filter(p=>item(p.item).kind==='figure').length,10)
   assert.equal(model.pieces.filter(p=>p.item==='drawbridge').length,1)

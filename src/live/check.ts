@@ -1,7 +1,7 @@
 import { item,shade,size } from '../catalog/parts.ts'
 import { review, boxOf } from '../build/board.ts'
-import { branches } from '../build/connectivity.ts'
-import { plan } from '../build/guide.ts'
+import { structure,advisorySummary } from '../build/structure.ts'
+import { plan,type Step } from '../build/guide.ts'
 import type { Project } from '../project/format.ts'
 import { alike, type Ask, type Report, type Policy } from './design.ts'
 
@@ -52,19 +52,20 @@ export function framing(p:Project|undefined,ask:Extract<Ask,{kind:'look'}>){
   if(!part.length)throw Error('That cutaway leaves nothing to see.')
   return {camera,part,name:name+' · only '+[sections?.join(', '),below&&'below plate '+below].filter(Boolean).join(', ')}
 }
-export function report(p:Project,policy:Policy):Report{
+export function report(p:Project,policy:Policy,advisoryStart=0):Report{
   const {groups,pieces:count,issues}=review(p)
   const {w:width,d:depth,h:height}=boxOf(p.pieces)
   const notes=issues.slice(0,8).map(i=>'#'+i.id+' '+i.message+'.')
-  const weak=branches(p.pieces)
+  let order:Step[]=[],orderError=''
+  try{order=plan(p).steps}catch(e){orderError=(e as Error).message}
+  const {weak,warnings}=structure(p.pieces,order)
   if(!count)notes.push('Place the first assembly.')
   if(groups>1)notes.push(groups+' disconnected groups. Join them with spanning plates or beams.')
   for(const j of weak.slice(0,6)){
     const q=p.pieces.find(v=>v.id===j.above)!
     notes.push(j.count+' pieces held on a single stud at '+[q.x,q.z,q.y]+' (#'+j.above+'). Add another support.')
   }
-  let steps=0
-  try{steps=plan(p).steps.length}catch(e){notes.push((e as Error).message)}
+  if(orderError)notes.push(orderError)
   if(policy==='exact'&&count!==p.target)notes.push('Exact target '+p.target+'. '+(count>p.target?'Remove ':'Add ')+Math.abs(count-p.target)+' physical pieces.')
   if(policy==='at-most'&&count>p.target)notes.push('Over the maximum by '+(count-p.target)+' pieces.')
   if(policy==='about'&&Math.abs(count-p.target)>Math.max(3,Math.floor(p.target*.1)))notes.push('Stay within 10% of the requested '+p.target+' pieces or agree on a new target.')
@@ -77,6 +78,6 @@ export function report(p:Project,policy:Policy):Report{
   }
   // Keep the summary small even if every brick is given its own section.
   const chapters=sections.length>160?{sectionCount:sections.length,sections:sections.slice(0,160)}:{sections}
-  return {ok:!notes.length,count,positions:p.pieces.length,groups,steps,weak:weak.length,cents,lots:inventory(p).length,
-    width,depth,height,notes,...chapters}
+  return {ok:!notes.length,count,positions:p.pieces.length,groups,steps:order.length,weak:weak.length,cents,lots:inventory(p).length,
+    width,depth,height,notes,...advisorySummary(warnings,advisoryStart),...chapters}
 }

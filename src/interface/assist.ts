@@ -37,6 +37,7 @@ export async function assist(options:Proposal) {
     const warnings=[
       info.groups>1?number(info.groups)+' separate groups.':'',
       info.singleStudBranches?number(info.singleStudBranches)+(info.singleStudBranches===1?' section rests':' sections rest')+' on a single stud.':'',
+      info.advisoryCount?number(info.advisoryCount)+' structural '+(info.advisoryCount===1?'advisory':'advisories')+'. Open Build checks to inspect.':'',
       info.overTarget?number(info.overTarget)+' pieces above target.':''
     ].filter(Boolean)
     const n=info.elementIds

@@ -2,11 +2,43 @@
 
 In [Porto Lume](https://bricksyard.app/?sample=porto-lume) or [Alderwick](https://bricksyard.app/?sample=alderwick), choose **Build checks** from the project menu. Select a row to inspect a group on the workbench. The same checks work on new designs.
 
+## Structural advisories
+
+Open **Build checks → Structural advisories** and select a row to highlight its parts. The first two coordinates are x and z in studs, followed by height in plates. The step is the first instruction step with all the highlighted parts in place. If a later plate will tie the stacks together, the message also identifies that step.
+
+[The structural check](../src/build/structure.ts) applies to hand placements, repeated selections, imported projects and AI builds. Its suggestions leave the placement rules and the existing single-stud check unchanged. The thresholds are review prompts. They cannot establish grip, balance or safe loads.
+
+| What gets flagged | What to inspect |
+| --- | --- |
+| A joint that continues through at least nine plates of height with three or more wall pieces on each side | Cross the joint with a brick on the next row. At a corner, alternate which wall reaches the end. A nearby stud connection through the backing wall can already tie the two sides together. |
+| A seam held by a shared base or cap | Check the exposed stacks before fitting the cap. A three-row seam with a tie at both ends is omitted when both ties are in place by the same step. Keep deliberate modular joins accessible. |
+| A one-stud-thick panel at least 12 studs long for six consecutive rows | Tie a rib or return wall into the panel, or break the height with a floor. A stack touching the side has no horizontal stud connection. |
+| A section with its estimated center at least three studs from a joint of one or two studs | Support the projecting end. The estimate weights placements by component count and uses their footprint centers. Real parts have different masses. |
+| A rectangular brick, plate or tile whose center extends at least three studs beyond its lower contacts on either axis | Check support during placement, even if a later brick holds the part down. A suggested edge is a location to investigate. Verify clearance there. |
+
+The [wall planner](../src/build/bond.ts) compares where successive rows end and which studs support the first row. For example, two white rows of 2 + 8 studs leave a joint after stud 2. Using 8 + 2 on the second row ties both stacks together with the same four pieces. For a hollow shell, the perpendicular walls supply the ends of alternate rows. The [workshop](../src/build/kit.ts) also compares rectangular cuts against the actual supports, so a square panel can cross the strips below.
+
+The [regression tests](../tests/structure.test.mjs) cover four-row walls in 27 colors, 5 to 32 studs long, on both axes. Of 677 buildable color and width combinations, 574 admit two rows without a shared internal seam. All 574 connect without a foundation, up from 436 in the original generator. Limited stock, incomplete support and tight piece budgets can still leave repeated joints. All 900 white four-row perimeters from 3 × 3 through 32 × 32 studs connect without a base or roof.
+
+### Changes to the bundled sets
+
+The counts below compare the same advisory rules on both versions. Each model retains its original occupied cells, colors, lights, stud and socket positions, molded details, stage names, camera views, physical piece count and number of instruction steps. Individual brick boundaries and order quantities change. These comparisons measure connections digitally. A lower warning count is not a strength rating.
+
+| Set | Pieces | Structural advisories before → after | What changed |
+| --- | ---: | ---: | --- |
+| Porto Lume | 2,500 | 54 → 39 | The coral apartment's rear wall now holds together without its ceiling. Rear corners wrap around windows. Longer window sills and ceiling plates offset the added wall bricks. |
+| Alderwick | 2,500 | 85 → 75 | The two ground-floor rooms of the great hall now form one 60-brick assembly without the doors, base or ceiling, previously six separate groups. The floors span the rooms. Three cottage walls have staggered joints. |
+| Arnavutköy | 4,321 | 85 → 68 | Four stacks form two bonded pink attic piers. Stair treads and dormer corners interlock. Six long floor plates previously rested on a single stud each. The 50 plates on the three revised floor areas each engage at least two studs. White bay-window spans now use 6 + 4 studs in place of 8 + 2. |
+
+The castle still has 17 single-stud groups identified separately below. The waterfront houses retain 42 projection advisories, including plates across the open rooms. Check these sections during assembly. A physical trial is especially useful before moving a removable floor.
+
+The sampled LDraw check on Arnavutköy used 0.5-unit spacing and examined 4,351 meshes and 6,012 nearby pairs. The 23 nominal contacts in figure assemblies and at figure feet were unchanged from the original build.
+
 ## Porto Lume
 
-The [source assemblies](../examples/porto-lume) produce 2,380 catalog placements with 2,500 physical components. The same 231 distinct element IDs appear in the MCP inventory and shopping files. Replaying all 223 steps on an empty grid confirms that each part can be inserted in that order. The model has one connected assembly. The narrow-joint check flagged no branch of eight or more components held by one stud.
+The [source assemblies](../examples/porto-lume) produce 2,380 catalog placements with 2,500 physical components. The same 230 distinct element IDs appear in the MCP inventory and shopping files. Replaying all 223 steps on an empty grid confirms that each part can be inserted in that order. The model has one connected assembly. The narrow-joint check flagged no branch of eight or more components held by one stud.
 
-An independent geometry pass used the [LDraw export](../output/porto-lume/porto-lume.ldr) at a sampling interval of 0.25 LDraw units. It examined 2,560 meshes, 3,668 nearby pairs and 97,556,907 samples. It skipped 58 samples on open or inconsistent surfaces. The 133 nominal intersections were inside window or figure assemblies or at the foot-to-stud connections of minifigures. No additional interference appeared in the sampled geometry. The authoring checks and this separate sampled mesh pass have different scopes. Newly generated sets receive the grid and connection checks automatically.
+An independent geometry pass used the [LDraw export](../output/porto-lume/porto-lume.ldr) at a sampling interval of 0.25 LDraw units. It examined 2,560 meshes, 3,724 nearby pairs and 97,556,907 samples. It skipped 58 samples on open or inconsistent surfaces. The 133 nominal intersections were inside window or figure assemblies or at the foot-to-stud connections of minifigures. No additional interference appeared in the sampled geometry. The authoring checks and this separate sampled mesh pass have different scopes. Newly generated sets receive the grid and connection checks automatically.
 
 For a physical trial, start with a section of the elevated terrace, the roof and the bell tower. Check overhangs, roof support, finger access between neighboring buildings, and the grip of the sail, lantern and trees. Neither balance nor the force needed to connect and separate parts has been measured. The display has no motors or electronics. The agent preview and editor simulate the lighting.
 
@@ -55,7 +87,7 @@ A piece can touch the table or connect to a stud below. Smooth tiles cannot supp
 
 The [LDraw export](../output/alderwick/alderwick.ldr) describes the model in nominal library geometry. Each order component has a `0 !BRICKYARD` record. A purchased torso includes its arms and hands. Purchased legs include several meshes too. The file therefore has **2,560 displayed meshes** and **2,500 order records**. Use the CSV for shopping. Torso and head artwork in the browser is illustrative.
 
-The optional [solid sampling tool](../tools/check-fit.mjs) casts vertical rays through the independent LDraw meshes. With a spacing of 0.5 LDraw units, it examined 3,562 neighboring pairs in the castle. One of 30,090,673 bounding-box samples had an inconsistent surface and was skipped. It reported 190 nominal intersections.
+The optional [solid sampling tool](../tools/check-fit.mjs) casts vertical rays through the independent LDraw meshes. With a spacing of 0.5 LDraw units, it examined 3,621 neighboring pairs in the castle. One of 30,090,673 bounding-box samples had an inconsistent surface and was skipped. It reported 190 nominal intersections.
 
 - 144 occurred at stud interfaces with the quarter-circle brick. All 6,052 sampled contacts under those bricks fall inside the supporting studs’ nominal six-unit radius and four-unit height.
 - 20 occurred where the ten figures’ feet grip studs.
