@@ -1,12 +1,16 @@
-import { parts,shade,colorNames } from '../catalog/parts.ts'
-import { markets,shopping,pickABrick,checklist,brickOwl,pickFiles,priceDate, type Line } from '../build/shopping.ts'
+import { legoSearch } from '../build/lego-check.ts'
+import { item,parts,shade,colorNames } from '../catalog/parts.ts'
+import { markets,shopping,checklist,priceDate, type Line } from '../build/shopping.ts'
 import { inventoryLimit,matchInventory,readInventory,type Quantities } from '../build/inventory.ts'
-import { brickLink,brickLinkUpload,brickLinkPage,brickLinkHelp,wanted } from '../build/wanted.ts'
+import { brickLink } from '../build/wanted.ts'
 import { pref } from '../project/store.ts'
 import type { Project } from '../project/format.ts'
 import { download,filename } from '../project/transfer.ts'
-import { $,check,closeDialog,escape,money,number,openDialog,picker,search,picture,type UiCheckboxElement,type UiSelectElement } from './controls.ts'
+import { $,check,closeDialog,escape,money,number,openDialog,picker,search,picture,pieceQuantity,type UiCheckboxElement,type UiSelectElement } from './controls.ts'
 import { icon } from './icons.ts'
+import type { ModelActions } from './resolution.ts'
+import type { Review } from './inspect-parts.ts'
+import { buying } from './buying.ts'
 import { uses } from './uses.ts'
 
 const key=(p:Project)=>'owned.'+p.id
@@ -19,7 +23,7 @@ function load(p:Project){
   return res
 }
 export function net(p:Project){return shopping(p,load(p))}
-export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,initial=''){
+export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,actions:ModelActions,initial='',startBuying=false,review?:Review){
   let owned=load(p)
   let current=shopping(p,owned)
   let market=pref.get('country')??'en-us'
@@ -33,7 +37,9 @@ export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,init
       sort==='cost'?a.need*a.part.cents-b.need*b.part.cents:a[sort]-b[sort]
     return (desc?-delta:delta)||a.part.id.localeCompare(b.part.id)
   }
-  openDialog('Parts list',`<div class="summary"></div>
+  openDialog('Parts list',`<div id="shopping" hidden></div>
+    <div id="inventory">
+    <div class="summary"></div>
     <div class="order-main">
       <div class="order-table">
         <div class="table-tools">${search('find-part','Search name, color or ID')}
@@ -44,30 +50,23 @@ export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,init
       <aside class="buy">
         <div id="incoming" aria-live="polite" hidden></div>
         <div id="purchase">
-        <h3>Order your bricks</h3>
-        <p>Enter what you own. Shopping files include only the rest.</p>
+        <div id="shop-ready"></div>
+        <button id="buy-parts" type="button" class="primary">${icon('bag',17)} Buy bricks ${icon('right',15)}</button>
+        <h3>Already have some?</h3>
+        <p>Enter quantities under <b>Owned</b> or import a list. We’ll leave those pieces out of your shopping files.</p>
         <input type="file" id="collection-file" accept=".csv,text/csv" hidden>
         <button id="collection" type="button" class="action outline">${icon('upload',15)} Import owned CSV</button>
         <div id="adjustment" aria-live="polite"></div>
-        <label class="field">Supplier${picker('supplier','Supplier',[['lego','LEGO Pick a Brick'],['bricklink','BrickLink'],['owl','Brick Owl']])}</label>
-        <label id="market-field" class="field">Store region${picker('market','Store region',markets,market)}</label>
-        <label id="condition-field" class="field" hidden>Condition${picker('condition','Condition',[['new','New only'],['either','New or used']])}</label>
-        <div id="batches"></div>
-        <a class="action outline" id="source" target="_blank" rel="noopener"></a>
-        <div id="order-note"></div>
         <button id="checklist" type="button" class="text-btn">${icon('export',15)} Full checklist CSV</button>
         <p class="footnote">LEGO US estimates from ${priceDate}. Check accepted quantities, prices, fees and shipping at the store. Regional availability varies.</p>
         </div>
       </aside>
-    </div>`,'order')
+    </div></div>`,'order')
   const rows=$('#rows')
   const missing=$<UiCheckboxElement>('#needed')
   const term=$<HTMLInputElement>('#find-part')
   let expanded=current.rows.some(l=>l.part.id===initial)?initial:''
   if(expanded)term.value='#'+expanded
-  const supplier=$<UiSelectElement>('#supplier')
-  const condition=$<UiSelectElement>('#condition')
-  const source=$<HTMLAnchorElement>('#source')
   const sorting=columns.map(c=>$<HTMLButtonElement>('[data-orderby='+c+']'))
   function sortLabels(){
     for(const [n,button] of sorting.entries()){
@@ -86,70 +85,59 @@ export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,init
     rows.scrollTop=0
   }
   sortLabels()
-  let variants=false
-  const wantedList=()=>wanted(current,condition.value==='new'?'new':'either')
-  function handoff(){
-    const bl=supplier.value==='bricklink',owl=supplier.value==='owl'
-    $('#market-field').hidden=owl||bl
-    $('#condition-field').hidden=!bl
-    source.href=bl?brickLinkUpload:owl?brickOwl:pickABrick(market)
-    source.innerHTML=(bl?'Open Wanted List':owl?'Compare at Brick Owl':market?'Open Pick a Brick':'Choose LEGO region')+' '+icon('open',15)
-    const box=$('#batches'),hint=$('#order-note')
-    if(!current.needed){
-      box.innerHTML='<strong>Nothing left to buy</strong>'
-      hint.replaceChildren()
-      source.hidden=true
-      return
-    }
-    source.hidden=false
-    if(bl){
-      const {review}=wantedList()
-      box.innerHTML=`<button type="button" class="primary" data-wanted="copy">${icon('copy',16)} Copy XML</button>
-        <button type="button" class="text-btn" data-wanted="save">${icon('export',16)} Download XML</button>`
-      hint.innerHTML=`<p>Paste into <a target="_blank" rel="noopener" href="${brickLinkHelp}">Upload BrickLink XML format</a>. Review the item matches before adding.</p>
-        ${review.length?`<button type="button" id="variants" aria-pressed="${variants}">${variants?'Show all parts':`Check ${review.length} ${review.length===1?'variant':'variants'}`} ${icon('right',13)}</button><p class="variant-note">These marketplace codes can cover several versions.</p>`:''}`
-      if(review.length)$('#variants').onclick=()=>{
-        variants=!variants
-        term.value=''
-        handoff()
-        draw()
-        if(variants)rows.scrollIntoView({block:'nearest'})
-      }
-    }else{
-      const n=pickFiles(current).length
-      box.innerHTML=Array.from({length:n},(_,idx)=>
-        `<button type="button" class="primary" data-file="${idx}">${icon('export',16)} Download CSV${n>1?` ${idx+1} of ${n}`:''}</button>`).join('')
-      hint.innerHTML=`<p>${owl?'Upload the CSV to compare new parts across Brick Owl stores.':'Use Upload list at Pick a Brick. Review the quantities it accepts.'}
-        ${n>1?'Check each batch separately. The seller may limit quantities or require separate orders.':''}</p>`
-    }
+  const list=$('#inventory'),shop=$('#shopping'),buy=$('#buy-parts')
+  const fixed=new Set<string>()
+  for(const piece of p.pieces){
+    const def=item(piece.item)
+    if(def.kind!=='figure'&&def.components.length>1)for(const component of def.components)fixed.add(component.id)
   }
+  const display=buying(shop,code,market,value=>{
+    market=value
+    pref.set('country',value)
+  },()=>{
+    shop.hidden=true
+    list.hidden=false
+    $('ui-dialog-title').textContent='Parts list'
+    draw()
+    term.focus()
+  },p.id,{...actions,fixed})
+  function showShopping(){
+    list.hidden=true
+    shop.hidden=false
+    display(current,review)
+    review=undefined
+    shop.querySelector<HTMLElement>('.edit-parts')?.focus({preventScroll:true})
+  }
+  buy.onclick=showShopping
   const inventory=()=>{
     $('.summary').innerHTML=`<span><b>${number(current.count)}</b> pieces</span><span><b>${current.rows.length}</b> unique elements</span>
-      <span><b>${number(current.needed)}</b> needed</span><span><b>${money(current.balance)}</b> est. USD</span>`
-    if(!current.rows.some(l=>l.need&&brickLink(l.part).check))variants=false
-    handoff()
+      <span><b>${number(current.needed)}</b> needed</span><span><b>${money(current.balance)}</b> est. US parts</span>`
+    $('#shop-ready').innerHTML=current.needed?
+      `<h3>${number(current.needed)} ${current.needed===1?'piece':'pieces'} to buy</h3><p>Choose a store and check your parts.</p>`:
+      '<h3>Nothing left to buy</h3>'
+    buy.hidden=!current.needed
   }
   function line(l:Line) {
     const {part:a}=l
     const label=a.name+' · '+shade(a.color)
     const image=picture(a.id)
-    const bl=supplier.value==='bricklink'?brickLink(a):undefined
-    const name=bl?bl.name:colorNames(a.color)
+    const link=legoSearch(market,[a.id])
+    const name=colorNames(a.color)
     return `<div class="line" data-eid="${a.id}">
       <div class="identity">
         <button class="find-piece" aria-label="Find ${escape(label)} in the set" title="Find in model" data-locate="${l.owner}">${image}</button>
         <div><strong>${escape(a.name)}</strong><small title="${escape(name)}">${escape(name)}</small>
-          <a target="_blank" rel="noopener" href="${bl?brickLinkPage(a):pickABrick(market,a.id)}">#${a.id}${bl?' · BL '+bl.code+' / '+bl.color:''} ${icon('open',11)}</a></div>
+          ${link?`<a target="_blank" rel="noopener noreferrer" href="${link}">#${a.id} ${icon('open',11)}</a>`:'#'+a.id}</div>
       </div><button type="button" class="used" data-allocation="${a.id}" aria-expanded="${expanded===a.id}"
         aria-label="Find ${l.count} uses of ${a.id} in instructions" title="Split by bag and find in instructions">${l.count}</button>
-      <input type="number" min="0" max="${l.count}" step="1" value="${l.owned}" data-owned="${a.id}" aria-label="Owned ${a.id}">
+      ${pieceQuantity('owned',a.id,'Owned '+a.id,l.count,l.owned)}
       <span class="need">${l.need}</span><b>${money(l.need*a.cents)}</b></div>
       ${expanded===a.id?uses(p,a.id):''}`
   }
   function draw(){
     const normalize=(s:string)=>s.toLowerCase().replaceAll('grey','gray')
     const s=normalize(term.value.trim()).replace(/^#/,'').replace(/\s*x\s*(?=\d)/g,' × ')
-    rows.innerHTML=current.rows.filter(({part:a,need})=>(!missing.checked||need>0)&&(!variants||need&&brickLink(a).check)&&
+    rows.innerHTML=current.rows.filter(({part:a,need})=>(!missing.checked||need>0)&&
       normalize(a.name+' '+a.id+' '+a.design+' '+colorNames(a.color)+' '+brickLink(a).code).includes(s)
     ).sort(compare).map(line).join('')||'<div class="empty">No matching parts</div>'
   }
@@ -238,7 +226,7 @@ export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,init
   rows.onchange=e=>{
     const field=e.target as HTMLInputElement
     if(field.dataset.owned)field.value=String(owned[field.dataset.owned]??0)
-    if(missing.checked||supplier.value==='bricklink'||!['count','name'].includes(sort))draw()
+    if(missing.checked||!['count','name'].includes(sort))draw()
   }
   rows.onclick=e=>{
     const btn=(e.target as Element).closest<HTMLElement>('[data-allocation]')
@@ -256,45 +244,10 @@ export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,init
     const target=(e.target as Element).closest<HTMLElement>('[data-locate]')
     if(target){closeDialog();locate(Number(target.dataset.locate))}
   }
-  $('#batches').onclick=async e=>{
-    const method=(e.target as Element).closest<HTMLElement>('[data-wanted]')?.dataset.wanted
-    if(method){
-      const {xml}=wantedList()
-      const save=()=>download(xml,code+'-bricklink.xml','application/xml')
-      if(method==='save')save()
-      else{
-        const button=$('[data-wanted=copy]')
-        try{
-          await navigator.clipboard.writeText(xml)
-          button.innerHTML=icon('done',16)+' Copied'
-        }catch{
-          save()
-          button.textContent='XML downloaded'
-        }
-      }
-      return
-    }
-    const button=(e.target as Element).closest<HTMLElement>('[data-file]')
-    if(!button)return
-    const idx=Number(button.dataset.file),files=pickFiles(current)
-    download(files[idx],code+'-pick-a-brick'+(files.length>1?'-'+(idx+1):'')+'.csv','text/csv')
-  }
-  const region=$<UiSelectElement>('#market')
-  region.onchange=()=>{
-    market=String(region.value)
-    pref.set('country',market)
-    handoff()
-    draw()
-  }
-  supplier.onchange=()=>{
-    variants=false
-    handoff()
-    draw()
-  }
-  condition.onchange=handoff
   $('#checklist').onclick=()=>download(checklist(current),code+'-checklist.csv','text/csv')
   term.oninput=draw
   missing.onchange=draw
   inventory()
-  draw()
+  if(startBuying)showShopping()
+  else draw()
 }

@@ -9,6 +9,8 @@ export const views={
   home:[32,30], build:[24,62], top:[0,89.999], front:[0,9], right:[90,11], left:[-90,11], back:[180,11],
 } as const
 export type View=keyof typeof views
+type Angle=View|'current'|[number,number]
+type Volume={x:number;z:number;y:number;w:number;d:number;h:number}
 const rad=Math.PI/180
 export class Navigation {
   camera=new T.PerspectiveCamera(26,1,.1,2200)
@@ -58,8 +60,23 @@ export class Navigation {
     this.controls.mouseButtons.LEFT=on?T.MOUSE.PAN:T.MOUSE.ROTATE
     this.controls.touches.ONE=on?T.TOUCH.PAN:T.TOUCH.ROTATE
   }
-  fit(pieces:Piece[],view:View|'current'='home',close=false,volumes?:{x:number;z:number;y:number;w:number;d:number;h:number}[]){
-    const [az,elev]=view==='current'?[this.controls.getAzimuthalAngle()/rad,90-this.controls.getPolarAngle()/rad]:views[view]
+  fit(pieces:Piece[],view:Angle='home',close=false,volumes?:Volume[]){
+    const {target,eye,distance,frame,width,height}=this.frame(pieces,view,close,volumes)
+    if(frame&&width&&height){
+      this.camera.setViewOffset(width,height,(width-frame.width)/2-frame.x,(height-frame.height)/2-frame.y,width,height)
+    }else if(this.camera.view?.enabled)this.camera.clearViewOffset()
+    this.controls.target.copy(target)
+    this.camera.position.copy(eye)
+    this.framed=true
+    if(!close)this.homeDistance=distance
+    this.touched=close||view!=='home'
+    this.controls.update()
+    this.framed=false
+    this.onChange()
+  }
+  // Score candidate views without moving the orbit controls or redrawing the desk.
+  frame(pieces:Piece[],view:Angle,close:boolean,volumes?:Volume[]){
+    const [az,elev]=Array.isArray(view)?view:view==='current'?[this.controls.getAzimuthalAngle()/rad,90-this.controls.getPolarAngle()/rad]:views[view]
     const b=boxOf(pieces)
     const bottom=pieces.length?pieces.reduce((lo,p)=>Math.min(lo,p.y),Infinity):0
     const target=new T.Vector3(b.x,(bottom+b.h)*pitch*.5,b.z)
@@ -86,9 +103,6 @@ export class Navigation {
     // The full-size camera still draws the same table and shadows behind the
     // start page. Aim the composition at the free area beside or below the copy.
     const frame=this.showcase?.getBoundingClientRect()
-    if(frame&&width&&height){
-      camera.setViewOffset(width,height,(width-frame.width)/2-frame.x,(height-frame.height)/2-frame.y,width,height)
-    }else if(camera.view?.enabled)camera.clearViewOffset()
     const vertical=frame?Math.max(.15,frame.height/height):clamp(1-158/Math.max(1,height),.54,.816)
     const ky=Math.tan(camera.fov*rad/2)*(close?.62:vertical)
     const kx=Math.tan(camera.fov*rad/2)*camera.aspect*(frame?Math.max(.15,frame.width/width):close?.66:.88)
@@ -107,14 +121,7 @@ export class Navigation {
       dx+=(r+l)*.43
       dy+=(t+bt)*.43
     }
-    const c=this.controls
-    c.target.copy(target).addScaledVector(right,dx).addScaledVector(up,dy)
-    camera.position.copy(c.target).addScaledVector(dir,distance)
-    this.framed=true
-    if(!close)this.homeDistance=distance
-    this.touched=close||view!=='home'
-    c.update()
-    this.framed=false
-    this.onChange()
+    target.addScaledVector(right,dx).addScaledVector(up,dy)
+    return {target,eye:target.clone().addScaledVector(dir,distance),distance,frame,width,height}
   }
 }

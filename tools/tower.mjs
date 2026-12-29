@@ -55,6 +55,8 @@ export async function tower(sample){
 
 Open [the two-step 3D guide](round-tower-interactive.html) in a browser with WebGL 2. First place the plate. In the second bag, choose **Play step** to watch the 12 curved bricks form a tower. This file works offline.
 
+Choose **Buy bricks** in the guide to look up exact LEGO element IDs, download the Pick a Brick CSV or preview a change on the model. Check quantities and stock on LEGO.com. The online editor also checks regional LEGO listings, including the remaining IDs after a Brick Service quote. Checkout simulation creates no order.
+
 [Preview the study in Brickyard](${link}) on the computer running the local app. Choose **Open as new set** or **Insert**. You can also use **Open project file** with [the editable model](round-tower.brickyard.json).
 
 This reproduces the first three layers of **Lookout & bell tower**, the arrangement on page 56 of the earlier guide. The only change is the support underneath them. A single plate replaces the large castle foundation. The 12 quarters are already counted in the full castle list.

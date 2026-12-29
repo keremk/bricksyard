@@ -184,12 +184,13 @@ async function smallScreens(){
   assert.match(await text('#guide .access-note'),/blocks access/)
   await screenshot('bell-touch')
   await tap('#bar [data-action=guide]')
-  await tap('#bar [data-action=order]')
-  await see('#batches [data-file="1"]')
-  assert.equal(await page.locator('#batches [data-file]').count(),2)
+  await tap('#bar [data-action=buy]')
+  await tap('[data-option=lego]')
+  await see('#order-steps [data-file="1"]')
+  assert.equal(await page.locator('#order-steps [data-file]').count(),2)
   for(const i of [0,1]){
     const next=page.waitForEvent('download')
-    await tap('#batches [data-file="'+i+'"]')
+    await tap('#order-steps [data-file="'+i+'"]')
     const file=await next
     assert.deepEqual(await readFile(await file.path()),await readFile('output/porto-lume/porto-lume-pick-a-brick-'+(i+1)+'.csv'))
   }
@@ -691,6 +692,11 @@ try{
   context=await browser.newContext({viewport:{width:1420,height:912},acceptDownloads:true,
     ...(mobile?{hasTouch:true,isMobile:true,deviceScaleFactor:1.25}:{})})
   await context.route(/^https:\/\/(claude\.ai|chatgpt\.com)\//,route=>route.fulfill({body:'ok'}))
+  // A mobile export check never needs to contact the storefront.
+  await context.route('**/connect/lego-listings',route=>{
+    const {market,ids}=route.request().postDataJSON()
+    return route.fulfill({json:{market,listings:ids.map(id=>({id,status:'available'})),checked:Date.now()}})
+  })
   // Private copies for local checks must stay on the local connector.
   if(!production)await context.route(site+'/connect/fork?cloud',route=>route.continue({url:site+'/connect/fork'}))
   page=await context.newPage()
@@ -708,6 +714,7 @@ try{
   })
   page.on('request',req=>{
     const loc=new URL(req.url())
+    if(loc.pathname==='/connect/lego-listings'&&loc.origin===new URL(endpoint).origin)return
     if(/^https?:$/.test(loc.protocol)&&loc.origin!==site)outside.push(loc.origin)
   })
   if(mobile)await smallScreens()

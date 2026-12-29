@@ -6,7 +6,7 @@ export type Quantities=Record<string,number>
 // A saved checklist can contain quoted names with commas or line breaks.
 // Split only outside quotes. Do not recover from malformed lines by silently
 // carrying a quantity over to the next element number.
-function* rows(text:string) {
+export function* rows(text:string) {
   const header=text.split(/[\r\n]/,1)[0]
   const delimiter=header.includes('\t')?'\t':header.includes(';')?';':','
   let fields:string[]=[],value='',inQuote=false,closed=false
@@ -41,6 +41,7 @@ export function readInventory(input:string):Quantities{
   if(input.length>inventoryLimit)throw Error('Use a CSV smaller than 5 MB.')
   const list=rows(input.trimStart())
   const header=list.next().value?.map(s=>s.toLowerCase().replace(/[\s_-]/g,''))??[]
+  if(header.some(k=>k.includes('error')))throw Error('Use Buy bricks → LEGO Pick a Brick to import issues. An error report cannot be used as owned inventory.')
   const code=header.indexOf('elementid')
   const qty=header.includes('owned')?'owned':'quantity'
   const column=header.indexOf(qty)

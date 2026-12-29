@@ -13,6 +13,7 @@ import type { Meter } from './meter.ts';
 
 
 export interface Env {
+  BRICK_CHECKOUT?: string;
   CALLS: RateLimit;
   NEW: RateLimit;
 }

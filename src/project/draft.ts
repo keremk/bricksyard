@@ -1,7 +1,7 @@
 import { Board,cells,review } from '../build/board.ts'
 import { replaceColor,type Replacement } from '../build/palette.ts'
 import type { StageOrder } from '../build/stages.ts'
-import { item, size, type Item } from '../catalog/parts.ts'
+import { item, size, choices, canLight, type Item } from '../catalog/parts.ts'
 import { maximum, maximumArea, turn, type Piece, type Project,type Shot } from './format.ts'
 
 // Projects and history are immutable snapshots. A move shares all the other
@@ -126,6 +126,56 @@ export class Draft {
     if(next.code!==prev.code&&!(prev.kind==='figure'&&next.kind==='figure'))
       return 'Choose a color available for this shape'
     return this.replace({...p,item:id})
+  }
+  // Replacement applies to every occurrence or none. Never dismantle a
+  // window, bridge or other fixed assembly to swap a loose component.
+  previewElement(from:string,to:string){
+    const changed=new Set<number>()
+    const copies=this.model.pieces.map(p=>{
+      const src=item(p.item)
+      const slot=src.components.findIndex(c=>c.id===from)
+      if(slot<0)return p
+      const next=src.kind==='figure'&&choices[slot]?.some(c=>c.id===to)?
+        item('person:'+src.components.map(c=>c.id===from?to:c.id).join(':')):
+        src.components.length===1?src.variants.find(v=>v.components.length===1&&v.components[0].id===to):undefined
+      if(!next)return
+      const piece={...p,item:next.id}
+      if(!canLight(next))delete piece.lit
+      changed.add(p.id)
+      return piece
+    })
+    if(from===to||!changed.size||copies.some(p=>!p))return 'This part belongs to a fixed assembly or has no compatible replacement.'
+    return {pieces:copies as Piece[],changed}
+  }
+  replaceElement(from:string,to:string){
+    const preview=this.previewElement(from,to)
+    if(typeof preview==='string')return preview
+    return this.validate(preview.pieces,preview.changed)
+  }
+  // Removal is a real, undoable build edit. Never delete a parent assembly
+  // implicitly or edit an arbitrary subset of indistinguishable occurrences.
+  removal(id:string){
+    const model=this.model
+    const hits=model.pieces.filter(p=>item(p.item).components.some(c=>c.id===id))
+    if(!hits.length)return
+    const defs=hits.map(p=>item(p.item))
+    const headwear=defs.every(d=>d.kind==='figure'&&d.components[3]?.id===id)
+    const figures=!headwear&&defs.every(d=>d.kind==='figure')
+    if(!headwear&&!figures&&defs.some(d=>d.components.length!==1))return
+    const count=hits.length
+    const pieces=headwear?count:quantity({pieces:hits})
+    const label=figures?'Remove '+count+(count===1?' figure':' figures'):
+      headwear?'Remove headwear':count===1?'Remove piece':'Remove all '+count
+    const detail=figures?'This removes the entire '+(count===1?'figure':'group of '+count+' figures')+' ('+pieces+' pieces).':
+      headwear?'Remove headwear from '+count+(count===1?' figure':' figures')+' and keep the rest of each figure.':
+      'Remove '+(count===1?'this piece':'all '+count+' uses of this piece')+' from the build.'
+    return {label,detail,apply:()=>{
+      if(this.model!==model)return 'The build changed. Reopen Buy bricks.'
+      if(!headwear)return this.group(hits,'remove')
+      const changed=new Set(hits.map(p=>p.id))
+      return this.validate(model.pieces.map(p=>changed.has(p.id)?
+        {...p,item:'person:'+item(p.item).components.slice(0,3).map(c=>c.id).join(':')}:p),changed)
+    }}
   }
   repaint(choice:Replacement){
     const {changed,pieces}=replaceColor(this.model.pieces,choice)

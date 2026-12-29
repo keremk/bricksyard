@@ -166,7 +166,7 @@ for (const color of [4,1,14]) variant(flag,'flag:'+color,color,[
   element('3062b',72),element('30374',0),element('4495b',color),element('85861',297)
 ])
 
-// A catalog figure's four components are one editable placement, charged as supplied.
+// Headwear is optional. Legs, torso and head form one editable placement.
 export const figureSlots=['Legs','Torso','Head','Headwear'] as const
 const figureOptions = [
   (p:Element)=>p.ref.startsWith('970c'), (p:Element)=>p.ref.startsWith('973c'),
@@ -180,7 +180,7 @@ function person(id:string,name:string,components:Element[],listed=true) {
 }
 function customFigure(id:string) {
   const ids=id.split(':').slice(1)
-  if(ids.length!==4 || !ids.every((key,i)=>choices[i].some(option=>option.id===key))) throw Error('Invalid character')
+  if((ids.length!==4&&ids.length!==3)||!ids.every((key,i)=>choices[i].some(option=>option.id===key))) throw Error('Invalid character')
   return person(id,'Custom figure',ids.map(partById),false)
 }
 for (const [code,name,legs,torso,head,hair] of [

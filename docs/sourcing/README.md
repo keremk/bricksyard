@@ -2,7 +2,7 @@
 
 **Sourcing and buildability report · 27 December 2026 · US first, international by destination**
 
-> **Implementation update.** This report records the original supplier study. [Brickyard](../../README.md) now includes the editable 2,500-piece sample, an [element catalog](catalog.csv), [Alderwick order files](../../output/alderwick/README.md) and [digital fit checks](../build-checks.md). The earlier courtyard proposal below is a design brief. The parts list in the app follows the completed model.
+> **Implementation update.** This report records the original supplier study. [Buy bricks](../../README.md#prepare-an-order) now offers Brick Service quotes and LEGO Pick a Brick lookups. The [current checks](../plans/parts-price-comparison.md) explain what each store can verify. The [sample files](../../output/alderwick/README.md) and [digital fit checks](../build-checks.md) follow the completed castle.
 
 A builder should be able to start with an empty table, import a model or remix a scene. When they change a wall, a face or a wheel, they should be able to see what will fit, how many pieces it takes, what they already own and what it will cost to finish. Those are the product requirements that matter for sourcing.
 

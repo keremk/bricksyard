@@ -2,7 +2,7 @@ import type { Board } from '../build/board.ts'
 import type { Piece } from '../project/format.ts'
 import type { Stage } from '../render/stage.ts'
 import { landing } from '../render/landing.ts'
-import { $,dialogOpen } from './controls.ts'
+import { $,dialogOpen,pager } from './controls.ts'
 import { icon } from './icons.ts'
 
 // The guide owns playback. A jump, an edit, or closing instructions cancels it
@@ -93,9 +93,7 @@ export function playback(stage:Stage,board:Board,pieces:Piece[],selection:number
     last=-1
     pos=0
     host.innerHTML=`<button type="button" class="icon" id="play-toggle"></button>
-      <button type="button" class="icon" id="prior-part" aria-label="Previous placement">${icon('left',16)}</button>
-      <span id="placement-number"></span>
-      <button type="button" class="icon" id="after-part" aria-label="Next placement">${icon('right',16)}</button>
+      ${pager('placement','prior-part','placement-number','after-part')}
       <div class="rule"></div><button type="button" class="icon muted" id="stop-step" aria-label="Show completed step">${icon('close',17)}</button>`
     $('#play-toggle').onclick=()=>active?pause():start()
     $('#prior-part').onclick=()=>jump(-1)

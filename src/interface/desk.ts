@@ -24,15 +24,16 @@ import { checks } from './checks.ts'
 import { examine } from './examine.ts'
 import { icon } from './icons.ts'
 import { cube } from './cube.ts'
-import { $,closeDialog,dialogOpen,divider,escape,keyboardTaken,money,movesSlider,number,openDialog,row,tips,type UiCheckboxElement,type UiMenuElement,type UiPopoverElement,type UiSelectElement } from './controls.ts'
+import { $,closeDialog,dialogOpen,reopenDialog,divider,escape,keyboardTaken,money,movesSlider,number,openDialog,row,tips,type UiCheckboxElement,type UiMenuElement,type UiPopoverElement,type UiSelectElement } from './controls.ts'
 import { help,projectMenu,settings } from './projects.ts'
 import { projects } from './collection.ts'
 import { net,orders } from './order.ts'
+import { inspectParts,type Review } from './inspect-parts.ts'
 import { themes } from './theme.ts'
 
 const compact=matchMedia('(max-width: 760px)')
 // Addresses that ask for something once. A reload opens the set as it is.
-const once=['light','new','sets','view','instructions','bag','step','parts','part','place','assist','edit','editor']
+const once=['light','new','sets','view','instructions','bag','step','buy','parts','part','place','assist','edit','editor']
 export class Desk {
   private stage:Stage
   private store:Projects
@@ -49,6 +50,7 @@ export class Desk {
   private toastTimer=0
   private bridge=false
   private focusMode=false
+  private inspection?:ReturnType<typeof inspectParts>
   private savingPhoto=false
   private savingGuide=false
   private prevOpen=true
@@ -129,7 +131,8 @@ export class Desk {
       const bag=Number(params.get('bag')),local=Number(params.get('step'))
       if(Number.isInteger(bag)&&bag>0)this.guide?.openBag(bag-1,Number.isInteger(local)?local-1:0)
       else if(Number.isInteger(step)&&step>0)this.guide?.show(step-1)
-    }else if(params.has('parts'))orders(this.draft.model,()=>this.details(),id=>this.locate(id),params.get('parts')!)
+    }else if(params.has('buy'))this.shopping('',true)
+    else if(params.has('parts'))this.shopping(params.get('parts')!)
     else if(params.has('place')){
       const id=params.get('place')!
       try{
@@ -163,6 +166,7 @@ export class Desk {
   }
   private find(id:string){return sampleOf(id)?.make()??this.store.find(id)}
   private open(p:Project) {
+    this.inspection?.close(false)
     if(dialogOpen())closeDialog()
     if(this.guide)this.instructions()
     this.stage.resetBridge()
@@ -226,7 +230,8 @@ export class Desk {
     $('#meter').dataset.tip=`Target ${target} pieces · Set details`
     $<HTMLButtonElement>('[data-action=undo]').disabled=!this.draft.undoable
     $<HTMLButtonElement>('[data-action=redo]').disabled=!this.draft.redoable
-    $<HTMLButtonElement>('.guide-button').disabled=$<HTMLButtonElement>('.order-button').disabled=!order.count
+    for(const button of document.querySelectorAll<HTMLButtonElement>('#bar :is(.guide-button,.order-button,.buy-button)'))
+      button.disabled=!order.count
     this.bridge=model.pieces.some(p=>item(p.item).kind==='bridge')
     this.updateBridge()
   }
@@ -279,7 +284,7 @@ export class Desk {
     const bookmarks=shots.map(({name},n)=>row('shot-'+n,name,'photo')).join('')
     return row('home','Home view','home','<kbd>F</kbd>')+row('top','Top view','grid','<kbd>T</kbd>')+
       row('fit','Fit to view','overview')+(bookmarks?divider+bookmarks:'')+
-      (this.guide?'':divider+row('save-view','Save current view','add')+(bookmarks?row('views-manage','Edit views','edit'):'')+
+      (this.guide||this.inspection?'':divider+row('save-view','Save current view','add')+(bookmarks?row('views-manage','Edit views','edit'):'')+
       divider+row('miniature','Miniature focus','target',this.stage.miniature?icon('done',16):''))
   }
   private paintOptions(){
@@ -329,6 +334,74 @@ export class Desk {
       })
     }
     form()
+  }
+  private shopping(initial='',buy=false,review?:Review){
+    let model=this.draft.model
+    orders(model,()=>this.details(),id=>this.locate(id),{
+      removal:id=>{
+        const change=this.draft.removal(id)
+        if(!change)return
+        return {...change,apply:(review:Review)=>{
+          if(model!==this.draft.model)return 'The set changed. Reopen Buy bricks.'
+          if(this.guide)this.instructions()
+          this.layers.close()
+          this.editor.choose()
+          const error=change.apply()
+          if(!error)this.shopping('',true,review)
+          return error
+        }}
+      },
+      highlight:request=>{
+        const shop=$('#shopping')
+        const top=shop.scrollTop
+        closeDialog()
+        if(this.guide)this.instructions()
+        this.layers.close()
+        this.editor.choose()
+        this.editor.disabled=true
+        $('#app').classList.add('inspecting')
+        const selection=this.stage.inspectUses(model.pieces)
+        const stale='The set changed. Reopen Buy bricks to update your list.'
+        this.inspection=inspectParts(request,{
+          show:selection.show,
+          cancel:selection.cancel,
+          preview:(from,to)=>{
+            if(this.draft.model!==model)return stale
+            if(from===to){selection.preview();return}
+            const candidate=this.draft.previewElement(from,to)
+            if(typeof candidate==='string')return candidate
+            selection.preview(candidate.pieces)
+            return net({...model,pieces:candidate.pieces}).rows.find(row=>row.part.id===to)
+          },
+          apply:(from,to)=>{
+            if(this.draft.model!==model)return stale
+            const error=this.draft.replaceElement(from,to)
+            if(error)return error
+            model=this.draft.model
+            selection.applied(model.pieces,to)
+            return net(model)
+          },
+          close:(resume,id,edited)=>{
+            this.inspection=undefined
+            $('#app').classList.remove('inspecting')
+            this.editor.disabled=false
+            selection.close()
+            if(!resume||!shop.isConnected)return
+            if(edited||this.draft.model!==model){
+              this.shopping('',true,edited)
+              return
+            }
+            reopenDialog()
+            const button=request.returnTo(id)
+            requestAnimationFrame(()=>{
+              if(!button.isConnected||!dialogOpen())return
+              shop.scrollTop=top
+              if(!shop.querySelector('input:focus,textarea:focus'))button.focus({preventScroll:true})
+            })
+          }
+        })
+      }
+    },initial,buy,review)
   }
   private locate(id:number){
     const piece=this.draft.find(id)
@@ -417,7 +490,7 @@ export class Desk {
       case 'guide':this.instructions();break
       case 'prev':this.guide?.advance(-1);break
       case 'next':this.guide?.advance(1);break
-      case 'order':orders(model,()=>this.details(),id=>this.locate(id));break
+      case 'order':case 'buy':this.shopping('',key==='buy');break
       case 'start':case 'new':settings(undefined,(name,target,limit,pieces)=>{
         if(!name)return 'Give this set a name'
         if(limit&&pieces.length>target)return 'This base needs '+pieces.length+' plates. Raise the target or reduce the base.'
@@ -564,6 +637,7 @@ export class Desk {
       const el=e.target as HTMLElement
       if(e.defaultPrevented||dialogOpen()||keyboardTaken(e))return
       if(e.key==='Escape'){
+        if(this.inspection){e.preventDefault();this.inspection.escape();return}
         if(this.focusMode)this.full()
         else if(this.guide?.demonstrating)this.guide.stopPlayback()
         else if(this.guide&&!this.guide.browsing)this.guide.overview()
@@ -598,6 +672,17 @@ export class Desk {
         else if(key==='v'&&b.clipboard)command='paste'
         else if(key==='a')command='all'
         else return
+      }
+      if(this.inspection){
+        if(ctrl||e.altKey)return
+        if(key==='arrowleft'||key==='arrowright'){
+          e.preventDefault()
+          this.inspection.step(key==='arrowleft'?-1:1)
+        }else if(['home','top','in','out'].includes(command)){
+          e.preventDefault()
+          this.action(command,el)
+        }
+        return
       }
       if(this.guide){
         if(key==='arrowleft')command='prev'

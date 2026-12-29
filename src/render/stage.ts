@@ -11,6 +11,7 @@ import type { Molds } from './molds.ts'
 import { windows } from './windows.ts'
 import { workSurface } from './table.ts'
 import { location } from './assembly.ts'
+import { frameSelection,outlines } from './selection.ts'
 import type { Ask, Layout } from '../live/design.ts'
 import { massing } from './massing.ts'
 
@@ -52,6 +53,8 @@ export class Stage {
   private lightLevel:LightLevel='day'
   private guide=false
   private frame=0
+  private selectedElement?:string
+  private repeatedFrames?:T.LineSegments
   private delay=0
   private settling=0
   private invalidate=true
@@ -111,6 +114,62 @@ export class Stage {
   focus(p:Piece) {
     this.nav.fit([p],'current',true)
   }
+  // Keep the original camera for the whole session, even after many part changes.
+  inspectUses(pieces:Piece[]){
+    const previous=this.nav.save('Before sourcing')
+    const {homeDistance,touched}=this.nav
+    this.resize()
+    let hidden=new Set<number>()
+    let element=''
+    let ids=new Set<number>()
+    const display=(parts:Piece[])=>this.show(hidden.size?parts.filter(p=>!hidden.has(p.id)):parts)
+    const reset=()=>{
+      this.select(0)
+      if(this.pieces!==pieces)this.show(pieces)
+      hidden.clear()
+    }
+    return {
+      show:(id:string)=>{
+        reset()
+        element=id
+        const hits=pieces.filter(p=>item(p.item).components.some(c=>c.id===element))
+        ids=new Set(hits.map(p=>p.id))
+        const boxes=this.select(ids,element)
+        hidden=frameSelection(this.nav,pieces,hits,boxes)
+        if(hidden.size){
+          // A fully enclosed component needs a temporary cutaway. As with
+          // layers, the draft and inventory still contain every placement.
+          display(pieces)
+        }
+        return !!hidden.size
+      },
+      // The original and all alternatives use the same camera and cutaway.
+      // Remove the selection tint so the actual plastic and prints are visible.
+      preview:(candidate=pieces)=>{
+        this.select(0)
+        if(candidate!==this.pieces||hidden.size)display(candidate)
+      },
+      cancel:()=>{
+        if(this.pieces!==pieces)display(pieces)
+        this.select(ids,element)
+      },
+      applied:(next:Piece[],id:string)=>{
+        pieces=next
+        element=id
+        ids=new Set(next.filter(p=>item(p.item).components.some(c=>c.id===id)).map(p=>p.id))
+        // The normal draft change listener already rendered the saved set.
+        // Only a cutaway needs to hide the intervening pieces again.
+        if(hidden.size||this.pieces!==pieces)display(pieces)
+      },
+      close:()=>{
+        reset()
+        this.resize()
+        this.nav.homeDistance=homeDistance
+        this.nav.go(previous)
+        this.nav.touched=touched
+      }
+    }
+  }
   grid(n:number){this.table.grid(n);this.request()}
   lightAt(level:LightLevel){
     this.lightLevel=level
@@ -154,7 +213,7 @@ export class Stage {
     const center=new T.Vector3(box.x,box.h*pitch*.5,box.z)
     this.light.frame(center,Math.hypot(box.w,box.h*pitch,box.d)*.58)
     this.table.stamp(pieces,box.x,box.z)
-    this.select(this.guide?0:this.selected)
+    this.select(this.guide?0:this.selected,this.guide?undefined:this.selectedElement)
     this.request()
   }
   private bridgePose(angle:number) {
@@ -165,7 +224,7 @@ export class Stage {
     if(!joints.length)return
     this.movable=makeBatch(this.molds,joints,angle)
     this.scene.add(this.movable.group)
-    for(const id of this.selected)this.movable.tint(id,focusColor,.39)
+    for(const id of this.selected)this.movable.tint(id,focusColor,.39,this.selectedElement)
     this.renderer.shadowMap.needsUpdate=true
   }
   toggleBridge() {
@@ -191,9 +250,9 @@ export class Stage {
     cancelAnimationFrame(this.animation)
     this.angle=0;this.raised=false
   }
-  private tint(id:number,color?:T.Color,strength?:number){
-    this.solid?.tint(id,color,strength)
-    this.movable?.tint(id,color,strength)
+  private tint(id:number,color?:T.Color,strength?:number,element?:string){
+    this.solid?.tint(id,color,strength,element)
+    this.movable?.tint(id,color,strength,element)
   }
   instructionPose(id:number,dy:number|null){
     if(!this.guide)return
@@ -201,7 +260,11 @@ export class Stage {
     this.movable?.height(id,dy)
     this.renderer.shadowMap.needsUpdate=true
   }
-  select(ids:number|ReadonlySet<number>){
+  select(ids:number|ReadonlySet<number>,element?:string){
+    this.selectedElement=element
+    this.repeatedFrames?.removeFromParent()
+    this.repeatedFrames?.geometry.dispose()
+    this.repeatedFrames=undefined
     for(const id of this.selected)this.tint(id)
     const active:Piece[]=[]
     for(const id of typeof ids==='number'?[ids]:ids){
@@ -209,16 +272,29 @@ export class Stage {
       if(p)active.push(p)
     }
     this.selected=new Set(active.map(p=>p.id))
-    this.ghostBox.visible=!!active.length
-    if(active.length){
+    const boxes:T.Box3[]=[]
+    if(element){
+      for(const p of active){
+        const batch=item(p.item).kind==='bridge'?this.movable:this.solid
+        if(batch)boxes.push(...batch.componentBoxes(p.id,element))
+      }
+      for(const box of boxes)box.expandByScalar(.04)
+      if(boxes.length===1)this.ghostBox.box.copy(boxes[0])
+      else if(boxes.length){
+        this.repeatedFrames=outlines(this.ghostBox,boxes)
+        this.scene.add(this.repeatedFrames)
+      }
+    }else if(active.length){
       const {x,z,w,d,h}=boxOf(active)
       const y=active.reduce((lo,p)=>Math.min(lo,p.y),Infinity)
       const bb=this.ghostBox.box
       bb.min.set(x-w/2-.04,y*pitch-.04,z-d/2-.04)
       bb.max.set(x+w/2+.04,h*pitch+.17,z+d/2+.04)
-      if(!this.guide)for(const id of this.selected)this.tint(id,focusColor,.39)
     }
+    this.ghostBox.visible=element?boxes.length===1:!!active.length
+    if(!this.guide)for(const id of this.selected)this.tint(id,focusColor,.39,element)
     this.request()
+    return boxes
   }
   hover(id:number){
     if(id===this.hovered)return

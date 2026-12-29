@@ -11,7 +11,7 @@ Describe your idea in Claude Code, ChatGPT or Codex. Attach a photo or sketch in
 1. Choose **Design with AI** and describe the set. Tap the piece count to choose **About**, **Exactly** or **At most**.
 2. Choose an app. **Claude Code** opens in the cloud. The first time, choose **Connect Claude Code**, then **Add to Claude**. Choose **Add** in Claude and return to **Open in Claude Code**. Pick **No repository**, attach any reference images and send the request. You can also choose **ChatGPT**, **Claude Code CLI** or **Codex**.
 3. Keep the private preview open. Refine the layout in chat. After approval, the agent writes construction sections, checks connections, inspects views, corrects errors and finishes the model.
-4. Choose **Open set** when it is finished. **Modify with AI** is the quickest way to change it and works on a private copy, including your manual changes. You can also edit any brick yourself. **Instructions** and **Parts list** come from the same model.
+4. Choose **Open set** when it is finished. **Modify with AI** is the quickest way to change it and works on a private copy, including your manual changes. You can also edit any brick yourself. Use **Buy bricks** to get shopping lists for the finished model. **Instructions** and **Parts list** follow the same edits.
 
 Ready-made sets open the same way. Your first change to one saves a copy in **My sets**, so the original stays as it is and later releases never touch your work.
 
@@ -43,7 +43,7 @@ pnpm dev
 pnpm dev:connector
 ```
 
-The [local site](http://127.0.0.1:5191/) uses port 5191. Its local MCP endpoint is `http://127.0.0.1:5193/mcp`. Refresh to pick up source edits. Run `pnpm build` to prepare the static website, [standalone editor](dist/brickyard.html) and interactive guides. Browser-only editing, instructions and order files work offline.
+The [local site](http://127.0.0.1:5191/) uses port 5191. Its local MCP endpoint is `http://127.0.0.1:5193/mcp`. Refresh to pick up source edits. Run `pnpm build` to prepare the static website, [standalone editor](dist/brickyard.html) and interactive guides. Browser-only editing, instructions and order files work offline. The quote button needs the online editor and the connector. Release both together for live pricing.
 
 ## Fine-tune a set by hand
 
@@ -109,17 +109,20 @@ It is one connected assembly with a valid insertion order and has not been built
 
 ## Prepare an order
 
-Click any quantity under **Used** to split a purchase line into bags. Choose a bag to jump to the first step that uses that element. For example, [split the 136 tower bricks](http://127.0.0.1:5191/?sample=alderwick&parts=6451128) into 120 for the lookout and 16 for the royal spire. [See the breakdown](docs/images/where-used.png).
+1. Choose **Buy bricks**, select a store and set **Ship to**. The app remembers your preference. It subtracts any quantities you entered in **Parts list**.
+   Choose [**Compare prices**](docs/images/price-compare-spain.png) in the online editor for LEGO only, LEGO first, Brick Service first and Best price. Select a row to see its charges, missing pieces and exact lists. **Best price** favors covering the most pieces and compares delivered costs for the same quantities. It requires known delivery rates and a common currency. Choose **Refresh prices** for fresh checks.
+2. With **Brick Service**, choose **Check price** in the online editor. The app sends eligible part numbers, colors, quantities and the country through its own connector. Open **Outside quote** to see what the price leaves out and why. Printed parts and uncertain variants are excluded up front.
+3. The online editor automatically checks [regional prices](docs/images/price-helmet.png) and listings for the remaining element IDs at **LEGO Pick a Brick**. Choose LEGO first to check the whole request. Click an [out-of-stock warning](docs/images/lego-spain-sold-out.png) to jump to those pieces. The smaller CSV requests only IDs listed as available without reported problems. The full file includes everything in the current request. Upload just one version and check the quantities on LEGO.com.
+4. Choose **Show in model** to highlight every use. The arrows move through the current list. **Try replacement** previews a compatible catalog element. Compare it with **Original** before applying it to every use. Confirm removal only after checking what else it affects. Edits are undoable and require a new price check.
+5. The **Checkout preview** shows the exact quantities in the Brick Service quote and what remains outside it. Simulation creates no order. Check prices, prints, quantities and shipping with the store before paying.
 
-Open **Parts list**. Select **Estimate** to sort by what each line costs. Enter quantities you own or import a CSV with `elementId` and `quantity` columns. The **Owned** column of a downloaded checklist also works. Review matches, excess quantities and unknown numbers before applying. The order files include only the balance. Owned quantities are specific to the current project in this browser.
+[Open locally](http://127.0.0.1:5191/?sample=alderwick&buy) · [Brick Service](docs/images/buy-quote.png) · [LEGO](docs/images/buy-lego.png) · [Model preview](docs/images/buy-replace-dark.png) · [Checkout](docs/images/buy-checkout.png) · [Verification and limitations](docs/plans/parts-price-comparison.md)
 
-| Where | Use |
-| --- | --- |
-| [LEGO Pick a Brick](https://www.lego.com/en-us/pick-and-build/pick-a-brick) | Select your store region, download the CSV and use the store’s list upload. Check missing lines, accepted quantities, fees and delivery. |
-| [BrickLink](https://www.bricklink.com/v2/wanted/upload.page) | Choose new or either condition and copy the Wanted List XML into the XML upload tab. Review flagged print and mold variants. |
-| [Brick Owl](https://www.brickowl.com/pick_a_brick) | Use the same element CSV to compare sellers. Review each store’s dispatch country, minimum and shipping. |
+**Saved quotes** reopen for the same project, country and quantities. Up to six recent quotes stay in the browser. After 15 minutes you can still inspect the breakdown for up to 24 hours from the check. Refresh to see a current price. Failed checks preserve the previous quote. Offline guides support LEGO lookups and files.
 
-The editor offers 884 preset shape and color choices across 150 shapes and assemblies, plus customizable people. The [source table](docs/sourcing/catalog.csv) contains 921 US listings, including individual components and alternative parts. Prices are a dated US snapshot. Regional links help you check local listings. The app does not fetch live quantities, reserve parts or place orders. The six flagged BrickLink lines for this sample need a variant check. Use the exact LEGO IDs in the checklist for printed parts.
+**Parts list** accepts a CSV with `elementId` and `quantity` columns, or a checklist with **Owned** filled in. Review matches, excess quantities and unknown numbers before applying. Owned quantities stay with this project in this browser. Select **Estimate** to sort by cost, or click a quantity under **Used** to see how many pieces go in each bag. For example, [split the 136 tower bricks](http://127.0.0.1:5191/?sample=alderwick&parts=6451128) into 120 for the lookout and 16 for the royal spire. [See the breakdown](docs/images/where-used.png).
+
+The editor offers 884 preset shape and color choices across 150 shapes and assemblies, plus customizable people. The [source table](docs/sourcing/catalog.csv) contains 921 US listings, including individual components and alternative parts. The library uses a dated US snapshot. **Compare prices** uses regional LEGO listings and the Brick Service quote. Neither store check reserves stock or confirms warehouse counts. The six flagged BrickLink lines for Alderwick need a variant check. Use the exact LEGO IDs in the checklist for printed parts.
 
 **Physical limits.** The editor checks a stud grid, collision masks, support and connections. It supports upright parts, quarter turns, and a small set of explicit assemblies. The drawbridge moves by hand. The glow in the dark theme is a visual effect. Figure artwork is illustrative. Review [the physical checks and limitations](docs/build-checks.md) before buying. The digital castle is connected and has 17 groups to inspect for single-stud support. It has not been built in real bricks.
 

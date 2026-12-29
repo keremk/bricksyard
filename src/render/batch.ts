@@ -37,6 +37,8 @@ export function darken(dusk:boolean){
 }
 interface Entry {
   owner:number
+  component:number
+  element:string
   matrix:T.Matrix4
   color:T.Color
 }
@@ -65,7 +67,7 @@ export function makeBatch(molds:Molds,pieces:Piece[],lift=0,override?:T.Material
       pnt.set(x,0,z).applyMatrix4(base)
       return board.covered(Math.floor(pnt.x),Math.floor(pnt.z),p.y+h)
     }:undefined
-    assemble(molds,def,(g,c,t,mat)=>{
+    assemble(molds,def,(g,c,t,mat,component=0)=>{
       const m=override??mat??(def.kind==='quarter'?course:def.kind==='glass'&&c===47?pane:material(c,lit))
       const key=g.id+'/'+m.uuid
       let batch=batches.get(key)
@@ -74,7 +76,7 @@ export function makeBatch(molds:Molds,pieces:Piece[],lift=0,override?:T.Material
       const color=plastic(override?15:c)
       const variation=!override&&(c===71||c===72)&&!mat
       const light=variation?color.clone().multiplyScalar(1+Math.sin(p.id*4.538)*.057):color
-      batch.entries.push({owner:p.id,matrix,color:light})
+      batch.entries.push({owner:p.id,component,element:def.components[component].id,matrix,color:light})
     },lift,hidden,filter)
   }
   const group=new T.Group()
@@ -94,12 +96,28 @@ export function makeBatch(molds:Molds,pieces:Piece[],lift=0,override?:T.Material
     meshes.push(mesh)
     group.add(mesh)
   }
-  function tint(id:number,color?:T.Color,strength=.5) {
+  function tint(id:number,color?:T.Color,strength=.5,element?:string) {
     for(const inst of lookup.get(id)??[]){
+      if(element&&inst.element!==element)continue
       const c=color?inst.color.clone().lerp(color,strength):inst.color
       inst.mesh.setColorAt(inst.index,c)
       inst.mesh.instanceColor!.needsUpdate=true
     }
+  }
+  // Use the very same instances as picking and tinting. A torso has several
+  // meshes, whereas two identical plates in a drawbridge are separate uses.
+  function componentBoxes(id:number,element:string){
+    const boxes=new Map<number,T.Box3>()
+    const transformed=new T.Box3()
+    for(const inst of lookup.get(id)??[]){
+      if(inst.element!==element)continue
+      const geometry=inst.mesh.geometry
+      if(!geometry.boundingBox)geometry.computeBoundingBox()
+      let box=boxes.get(inst.component)
+      if(!box)boxes.set(inst.component,box=new T.Box3())
+      box.union(transformed.copy(geometry.boundingBox!).applyMatrix4(inst.matrix))
+    }
+    return [...boxes.values()]
   }
   const moved=new T.Matrix4(),hidden=new T.Matrix4().makeScale(0,0,0)
   function height(id:number,dy:number|null){
@@ -115,6 +133,6 @@ export function makeBatch(molds:Molds,pieces:Piece[],lift=0,override?:T.Material
     group.removeFromParent()
     for(const mesh of meshes)mesh.dispose()
   }
-  return {group,meshes,dispose,tint,height}
+  return {group,meshes,dispose,tint,height,componentBoxes}
 }
 export type Assembly=ReturnType<typeof makeBatch>

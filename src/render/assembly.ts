@@ -17,11 +17,12 @@ export type ComponentFilter=(index:number)=>boolean
 export function assemble(m:Molds,i:Item,emit:Stamp,lift=0,hidden?:Hidden,filter?:ComponentFilter) {
   if(['figure','glass','door','flag'].includes(i.kind)) {
     for(const {part,ref,color,offset:[x,y,z],matrix:a} of layout(i)){
-      if(filter&&!filter(i.components.indexOf(part)))continue
+      const component=i.components.indexOf(part)
+      if(filter&&!filter(component))continue
       // The LDraw coordinate system has inverted Y and Z axes.
       emit(m.raw(ref),color,new T.Matrix4().set(
         a[0],-a[1],-a[2],x/20, -a[3],a[4],a[5],-y/20,
-        -a[6],a[7],a[8],-z/20, 0,0,0,1))
+        -a[6],a[7],a[8],-z/20, 0,0,0,1),undefined,component)
     }
     if(i.kind==='figure')prints(i,emit,filter)
   }else if(i.kind==='bridge'){
@@ -32,8 +33,8 @@ export function assemble(m:Molds,i:Item,emit:Stamp,lift=0,hidden?:Hidden,filter?
       if(filter&&!filter(index))continue
       const t=transform(piece.x-4,piece.y*pitch,piece.z-6,piece.r)
       if(piece.moving)t.premultiply(around)
-      if(partById(piece.id).ref==='3707')emit(m.raw('3707'),0,t)
-      else assemble(m,item(piece.id),(g,c,a)=>emit(g,c,new T.Matrix4().multiplyMatrices(t,a)),0,undefined,filter)
+      if(partById(piece.id).ref==='3707')emit(m.raw('3707'),0,t,undefined,index)
+      else assemble(m,item(piece.id),(g,c,a)=>emit(g,c,new T.Matrix4().multiplyMatrices(t,a),undefined,index),0,undefined,filter)
     }
   }else{
     if(filter&&['brick','plate','tile'].includes(i.kind)) {

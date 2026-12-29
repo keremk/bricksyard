@@ -4,13 +4,17 @@ import { checked } from '../catalog/stock.ts'
 export const priceDate=new Date(checked+'T12:00Z').toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'})
 export const markets=[
   ['en-us','United States'],['en-ca','Canada'],['en-gb','United Kingdom'],['en-au','Australia'],
-  ['de-de','Germany'],['fr-fr','France'],['es-es','Spain'],['it-it','Italy'],['nl-nl','Netherlands'],
-  ['da-dk','Denmark'],['sv-se','Sweden'],['en-ie','Ireland'],['pl-pl','Poland'],['de-at','Austria'],
-  ['en-nz','New Zealand'],['','Other regions']
+  ['en-nz','New Zealand'],['de-at','Austria'],['en-be','Belgium'],['bg','Bulgaria'],['hr','Croatia'],
+  ['cy','Cyprus'],['en-cz','Czechia'],['da-dk','Denmark'],['en-ee','Estonia'],['en-fi','Finland'],
+  ['fr-fr','France'],['de-de','Germany'],['en-gr','Greece'],['en-hu','Hungary'],['en-ie','Ireland'],
+  ['it-it','Italy'],['en-lv','Latvia'],['en-lt','Lithuania'],['en-lu','Luxembourg'],['mt','Malta'],
+  ['nl-nl','Netherlands'],['pl-pl','Poland'],['en-pt','Portugal'],['ro-ro','Romania'],
+  ['en-sk','Slovakia'],['en-si','Slovenia'],['es-es','Spain'],['sv-se','Sweden'],['','Other regions']
 ] as const
-export const pickABrick=(market:string,id?:string)=>market?
-  'https://www.lego.com/'+market+'/pick-and-build/pick-a-brick'+(id?'?query='+encodeURIComponent(id):''):
-  'https://www.lego.com/region'
+// Two-letter destinations have EU shipping options but no direct local LEGO shop link.
+export const localShop=(market:string)=>market.includes('-')&&markets.some(([code])=>code===market)
+export const pickABrick=(market:string,id?:string)=>
+  'https://www.lego.com/'+(localShop(market)?market+'/':'')+'pick-and-build/pick-a-brick'+(id?'?query='+encodeURIComponent(id):'')
 export const brickOwl='https://www.brickowl.com/pick_a_brick'
 export interface Line {
   part:Element
@@ -41,7 +45,7 @@ export function shopping(p:Pick<Project,'pieces'>,owned:Record<string,number>={}
   return {count,total,balance,needed,rows,distinct:rows.filter(r=>r.need>0).length}
 }
 export type Order=ReturnType<typeof shopping>
-export function pickFiles(order:Order,maxLines=200) {
+export function pickFiles(order:Pick<Order,'rows'>,maxLines=200) {
   if(!Number.isInteger(maxLines)||maxLines<=0)throw Error('Invalid batch size')
   let rows=order.rows.filter(r=>r.need>0)
   if(rows.some(r=>!Number.isSafeInteger(r.need)||r.need>10000))throw Error('Check the requested quantities.')

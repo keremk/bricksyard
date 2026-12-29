@@ -9,6 +9,7 @@ import { $,usePortraits } from './interface/controls.ts'
 import { portraits } from './render/photographer.ts'
 import './interface/app.css'
 import './interface/panels.css'
+import './interface/buying.css'
 import { draftLink } from './live/connection.ts'
 import { home,homeShell } from './start/home.ts'
 
@@ -17,7 +18,7 @@ async function start(){
   const link=draftLink()
   const included=embeddedProject()
   const front=!link&&!included&&location.protocol!=='file:'&&!location.hash.startsWith('#design=')&&
-    !['sample','set','edit','editor','new','sets','view','instructions','bag','step','parts','part','place','assist','workshop'].some(key=>params.has(key))
+    !['sample','set','edit','editor','new','sets','view','instructions','bag','step','buy','parts','part','place','assist','workshop'].some(key=>params.has(key))
   // Pasting a preview link into a tab already showing this domain can change
   // only the fragment. Reopen the right view and leave the old room cleanly.
   window.addEventListener('hashchange',()=>{

@@ -18,7 +18,7 @@ export function brickLink(part:Element){
 
 // Only catalog IDs enter the XML. Never include a project title, a note, the
 // user's address or a price. Fulfilment and price review happen at the seller.
-export function wanted(order:Order,condition:'new'|'either'='new') {
+export function wantedLots(order:Pick<Order,'rows'>) {
   const lots=new Map<string,{code:string;color:number;count:number}>()
   const review:string[]=[]
   for(const {part,need} of order.rows) {
@@ -30,8 +30,15 @@ export function wanted(order:Order,condition:'new'|'either'='new') {
     if(line)line.count+=need
     else lots.set(key,{code,color,count:need})
   }
-  const lines=Array.from(lots.values(),({code,color,count})=>{
+  for(const {count,code} of lots.values()){
     if(!Number.isSafeInteger(count)||count<=0)throw Error('Check the quantity for BrickLink part '+code+'.')
+  }
+  return {lots:[...lots.values()],review}
+}
+
+export function wanted(order:Pick<Order,'rows'>,condition:'new'|'either'='new') {
+  const {lots,review}=wantedLots(order)
+  const lines=lots.map(({code,color,count})=>{
     return `  <ITEM>
     <ITEMTYPE>P</ITEMTYPE>
     <ITEMID>${code}</ITEMID>
@@ -40,5 +47,5 @@ export function wanted(order:Order,condition:'new'|'either'='new') {
   </ITEM>`
   })
   const xml=['<INVENTORY>',...lines,'</INVENTORY>',''].join('\n')
-  return {xml,review,distinct:lots.size}
+  return {xml,review,distinct:lots.length}
 }

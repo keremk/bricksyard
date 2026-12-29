@@ -1,4 +1,9 @@
 import { createMcpHandler, McpServer, originValidationResponse } from '@modelcontextprotocol/server';
+import { brickQuote } from './brick-quote.ts';
+import { brickCheckout } from './brick-checkout.ts';
+import { legoListings } from './lego-listings.ts';
+import { legoPath } from '../src/build/lego-check.ts';
+import { quotePath,checkoutPath } from '../src/build/brick-quote.ts';
 import { instructions } from './guide.ts';
 import { create, register, type Env, type Rooms } from './tools.ts';
 import { parse } from '../src/project/parse.ts';
@@ -26,6 +31,16 @@ export default {
       const origin = request.headers.get('Origin');
       const allowed = origin === site || (local(url) && /^http:\/\/(127\.0\.0\.1|localhost):(5191|5192)$/.test(origin ?? ''));
       if (!allowed) return plain('Forbidden', 403);
+      if (url.pathname === legoPath) {
+        return legoListings(request, async () => (await env.NEW.limit({ key: 'lego:' + address })).success, fetch);
+      }
+      const mode = env.BRICK_CHECKOUT === 'live' ? 'live' : 'simulation';
+      if (url.pathname === checkoutPath) {
+        return brickCheckout(request, async () => (await env.NEW.limit({ key: 'checkout:' + address })).success, mode, fetch);
+      }
+      if (url.pathname === quotePath) {
+        return brickQuote(request, async () => (await env.NEW.limit({ key: 'quote:' + address })).success, fetch, mode);
+      }
       if (draft[1] === 'fork' && request.method === 'POST') {
         // Only a deliberate "Create private copy" in the website can start from
         // a browser project. No local inventory, history or other projects.

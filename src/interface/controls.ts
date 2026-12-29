@@ -26,6 +26,11 @@ export const number=(n:number)=>n.toLocaleString('en-US')
 export function button(action:string,label:string,symbol:Icon,cls='',size=20) {
   return `<button type="button" class="icon ${cls}" data-action="${action}" data-tip="${escape(label)}" aria-label="${escape(label)}">${icon(symbol,size)}</button>`
 }
+export function pager(subject:string,previous:string,counter:string,next:string){
+  return `<button type="button" class="icon" id="${previous}" aria-label="Previous ${escape(subject)}">${icon('left',16)}</button>
+    <span class="pager-count" id="${counter}"></span>
+    <button type="button" class="icon" id="${next}" aria-label="Next ${escape(subject)}">${icon('right',16)}</button>`
+}
 let portrait:((id:string)=>string)|undefined
 export function usePortraits(draw:(id:string)=>string){portrait=draw}
 export function picture(id:string) {
@@ -82,8 +87,12 @@ export const keyboardTaken=(e:KeyboardEvent)=>
   e.target instanceof Element&&!!e.target.closest('ui-select')
 const stepping=/^(Arrow|Page|Home|End)/
 export const movesSlider=(e:KeyboardEvent)=>e.target instanceof Element&&!!e.target.closest('ui-slider')&&stepping.test(e.key)
-export function search(id:string,placeholder:string) {
-  return `<label class="search">${icon('search',18)}<input id="${id}" autocomplete="off" type="search" aria-label="${placeholder}" placeholder="${placeholder}"></label>`
+export function search(id:string,placeholder:string,label=placeholder) {
+  return `<label class="search">${icon('search',18)}<input id="${id}" autocomplete="off" type="search" aria-label="${escape(label)}" placeholder="${escape(placeholder)}"></label>`
+}
+export function pieceQuantity(kind:'owned'|'found',key:string,label:string,max:number,value?:number){
+  return `<input class="piece-quantity" type="number" inputmode="numeric" min="0" max="${max}" step="1"
+    value="${value??''}" placeholder="—" data-${kind}="${escape(key)}" aria-label="${escape(label)}">`
 }
 export function countLabel(id:string) {
   const i=item(id)
@@ -100,8 +109,9 @@ export function openDialog(title:string,html:string,style='',focus='content') {
   $('ui-dialog-content').className='modal '+style
   $('ui-dialog-content').setAttribute('initial-focus',focus)
   $('#modal-content').innerHTML=html
-  $<UiDialogElement>('#dialog').open=true
+  reopenDialog()
 }
+export function reopenDialog(){$<UiDialogElement>('#dialog').open=true}
 export function dialogOpen(){return $<UiDialogElement>('#dialog').open}
 export function closeDialog(){$<UiDialogElement>('#dialog').open=false}
 export function tips(){

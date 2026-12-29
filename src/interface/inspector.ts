@@ -6,8 +6,13 @@ import { paintable } from '../build/palette.ts'
 
 function figure(def:Item){
   return `<details class="outfit"><summary>${icon('tune',16)} Customize figure</summary>
-    <div class="slots">${figureSlots.map((name,i)=>`<label>${picture(def.components[i].id)}${name}
-    ${picker('slot-'+i,name,choices[i].map(el=>[el.id,(i===3?el.name:shade(el.color))+' · '+el.id]),def.components[i].id)}</label>`).join('')}</div>
+    <div class="slots">${figureSlots.map((name,i)=>{
+      const current=def.components[i]
+      const options=choices[i].map(el=>[el.id,(i===3?el.name:shade(el.color))+' · '+el.id] as const)
+      if(i===3)options.push(['none','None'])
+      return `<label>${current?picture(current.id):'<span class="picture"></span>'}${name}
+        ${picker('slot-'+i,name,options,current?.id??'none')}</label>`
+    }).join('')}</div>
   </details>`
 }
 

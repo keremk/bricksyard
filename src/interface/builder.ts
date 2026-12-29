@@ -199,7 +199,8 @@ export class Builder {
     const target=this.pending??(this.active?item(this.active.item):undefined)
     if(!target||target.kind!=='figure')return
     const parts=target.components.map(p=>p.id)
-    parts[index]=id
+    if(index===3&&id==='none')parts.length=3
+    else parts[index]=id
     this.change('person:'+parts.join(':'))
   }
   private proposal(x:number,y:number){

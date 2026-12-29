@@ -62,7 +62,7 @@ export function layout(i:Item) {
       raw(b,'3820',[s*23.6904,-45.226,-9.8982],[.985,s*.1202,-s*.1202,-s*.17,.6964,-.6964,0,.707,.707],hand)
     }
     raw(c,'3626c',[0,-96,0])
-    raw(d,d.ref,[0,-96,0])
+    if(d)raw(d,d.ref,[0,-96,0])
   }else if(i.kind==='glass'){
     raw(a,a.ref,[0,-i.h*8,0])
     raw(b,b.ref,[0,-i.h*8,0])

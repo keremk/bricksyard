@@ -1,0 +1,185 @@
+element_id,name,color,needed,brick_service_quoted,lego_remaining,lego_status,lego_unit_eur,lego_all_eur,lego_remaining_eur,brick_service_line_eur,best_lego,best_brick_service,best_missing
+6451128,"Round corner 4 × 4","Light Bluish Gray",136,136,0,available,0.64,87.04,0.00,159.24,136,0,0
+4609925,"Slope 2 × 2","Dark Red",102,102,0,available,0.11,11.22,0.00,8.76,0,102,0
+4211388,"Brick 1 × 2","Light Bluish Gray",80,80,0,available,0.11,8.80,0.00,17.18,80,0,0
+4211564,"Brick 1 × 2 × 2","Light Bluish Gray",76,76,0,available,0.16,12.16,0.00,9.88,0,76,0
+6477141,"Diamond lattice","Black",76,76,0,available,0.10,7.60,0.00,9.07,76,0,0
+6000066,"Masonry 1 × 2","Light Bluish Gray",67,67,0,available,0.13,8.71,0.00,10.65,67,0,0
+4211387,"Brick 2 × 2","Light Bluish Gray",59,59,0,available,0.13,7.67,0.00,9.73,59,0,0
+6314891,"Masonry 1 × 4","Light Bluish Gray",52,52,0,available,0.23,11.96,0.00,13.96,52,0,0
+4211183,"Round brick 1 × 1","Reddish Brown",51,51,0,available,0.07,3.57,0.00,5.39,51,0,0
+4211392,"Brick 1 × 8","Light Bluish Gray",51,51,0,available,0.28,14.28,0.00,26.08,51,0,0
+4211063,"Plate 1 × 2","Dark Bluish Gray",50,50,0,available,0.08,4.00,0.00,5.19,50,0,0
+6182261,"Leaf cluster","Bright Green",50,50,0,available,0.07,3.50,0.00,2.72,0,50,0
+6083972,"Slope 2 × 2","Sand Green",49,49,0,available,0.11,5.39,0.00,13.42,49,0,0
+6337197,"Tile 2 × 6","Dark Azure",49,49,0,available,0.27,13.23,0.00,25.64,49,0,0
+4523159,"Round plate 1 × 1","Pearl Gold",45,45,0,available,0.05,2.25,0.00,1.37,0,45,0
+4153653,"Slope 2 × 2","Dark Blue",44,44,0,available,0.11,4.84,0.00,3.14,0,44,0
+4496699,"Tile 1 × 2","Dark Tan",42,42,0,available,0.08,3.36,0.00,5.53,42,0,0
+4521439,"Window 1 × 2 × 2","Black",42,42,0,available,0.18,7.56,0.00,9.84,42,0,0
+4211393,"Brick 1 × 6","Light Bluish Gray",40,40,0,available,0.25,10.00,0.00,16.55,40,0,0
+6177699,"Brick 1 × 1 × 3","Reddish Brown",40,40,0,available,0.15,6.00,0.00,4.23,0,40,0
+4211054,"Slope 2 × 2","Dark Bluish Gray",36,36,0,available,0.11,3.96,0.00,4.47,36,0,0
+4211521,"Brick 1 × 10","Light Bluish Gray",35,35,0,available,0.41,14.35,0.00,14.88,35,0,0
+6000311,"Masonry 1 × 2","Dark Bluish Gray",34,34,0,available,0.13,4.42,0.00,5.60,34,0,0
+6382102,"Window 1 × 2 × 2","Reddish Brown",34,34,0,available,0.21,7.14,0.00,4.63,0,34,0
+4196736,"Hip slope 2 × 2","Dark Blue",32,32,0,available,0.16,5.12,0.00,4.10,0,32,0
+4210678,"Plate 2 × 10","Dark Bluish Gray",32,32,0,available,0.34,10.88,0.00,6.82,0,32,0
+4211394,"Brick 1 × 4","Light Bluish Gray",31,31,0,available,0.16,4.96,0.00,8.27,31,0,0
+4114026,"Tile 1 × 2","Tan",30,30,0,available,0.08,2.40,0.00,4.47,30,0,0
+4226221,"Ridge 1 × 2","Dark Bluish Gray",30,30,0,available,0.13,3.90,0.00,3.65,0,30,0
+4569836,"Tile 2 × 4","Dark Blue",26,26,0,available,0.18,4.68,0.00,6.57,26,0,0
+6229130,"Leaf cluster","Green",26,26,0,available,0.07,1.82,0.00,3.26,26,0,0
+4211414,"Tile 1 × 2","Light Bluish Gray",25,25,0,available,0.08,2.00,0.00,4.77,25,0,0
+6400754,"Leaf cluster","Dark Green",23,23,0,available,0.07,1.61,0.00,3.43,23,0,0
+4568637,"Cheese 1 × 2","Light Bluish Gray",22,22,0,available,0.07,1.54,0.00,3.54,22,0,0
+6343650,"Plate 4 × 12","Dark Azure",22,22,0,available,0.71,15.62,0.00,14.47,0,22,0
+4211090,"Round brick 1 × 1","Dark Bluish Gray",21,21,0,available,0.07,1.47,0.00,2.26,21,0,0
+4109995,"Brick 1 × 2","Tan",20,20,0,available,0.11,2.20,0.00,2.73,20,0,0
+4211060,"Brick 2 × 2","Dark Bluish Gray",20,20,0,available,0.13,2.60,0.00,2.88,20,0,0
+4567887,"Cheese 1 × 2","Dark Bluish Gray",20,20,0,available,0.07,1.40,0.00,2.64,20,0,0
+6561143,"Steep hip 2 × 2","Dark Blue",20,20,0,available,0.50,10.00,0.00,5.12,0,20,0
+6206148,"Flower","Red",19,19,0,available,0.05,0.95,0.00,0.55,0,19,0
+6510178,"Tile 1 × 4","Trans-Light Blue",19,19,0,available,0.18,3.42,0.00,4.04,19,0,0
+4205004,"Tile 2 × 2","Dark Blue",18,18,0,available,0.08,1.44,0.00,3.45,18,0,0
+6514224,"Tile 1 × 2","Trans-Light Blue",17,17,0,available,0.08,1.36,0.00,2.43,17,0,0
+4211214,"Plate 2 × 10","Reddish Brown",16,16,0,available,0.34,5.44,0.00,3.04,0,16,0
+4211389,"Brick 1 × 1","Light Bluish Gray",16,16,0,available,0.07,1.12,0.00,2.05,16,0,0
+6299813,"Flower","Yellow",16,16,0,available,0.05,0.80,0.00,0.82,16,0,0
+4216581,"Round plate 1 × 1","Reddish Brown",15,15,0,available,0.05,0.75,0.00,0.79,15,0,0
+300401,"Brick 1 × 2","White",14,14,0,available,0.11,1.54,0.00,1.70,14,0,0
+4112982,"Brick 1 × 6","Tan",14,14,0,available,0.25,3.50,0.00,4.45,14,0,0
+4211088,"Brick 1 × 2","Dark Bluish Gray",14,14,0,available,0.11,1.54,0.00,2.93,14,0,0
+4211385,"Brick 2 × 4","Light Bluish Gray",14,14,0,available,0.22,3.08,0.00,3.88,14,0,0
+4569382,"Brick 1 × 2","Medium Nougat",14,14,0,available,0.11,1.54,0.00,1.23,0,14,0
+4624705,"Tile 1 × 4","Medium Azure",13,13,0,available,0.15,1.95,0.00,1.11,0,13,0
+6213779,"Tile 1 × 2","Dark Turquoise",13,13,0,available,0.08,1.04,0.00,1.14,13,0,0
+4211149,"Brick 1 × 2","Reddish Brown",12,12,0,available,0.11,1.32,0.00,1.59,12,0,0
+4211194,"Tile 1 × 4","Reddish Brown",12,12,0,available,0.15,1.80,0.00,2.91,12,0,0
+4211134,"Plate 6 × 6","Dark Bluish Gray",11,11,0,available,0.62,6.82,0.00,4.29,0,11,0
+4529239,"Cone 1 × 1","Green",10,10,0,available,0.06,0.60,0.00,0.61,10,0,0
+6021997,"Tile 1 × 2","Medium Nougat",10,10,0,available,0.08,0.80,0.00,0.98,10,0,0
+6022105,"Round brick 1 × 1","Dark Brown",10,10,0,available,0.07,0.70,0.00,0.77,10,0,0
+6037399,"Brick 2 × 8","Light Bluish Gray",10,10,0,available,0.41,4.10,0.00,5.18,10,0,0
+4210875,"Brick 2 × 6","Dark Bluish Gray",9,9,0,available,0.33,2.97,0.00,3.63,9,0,0
+4211795,"Brick 2 × 6","Light Bluish Gray",9,9,0,available,0.33,2.97,0.00,2.53,0,9,0
+4620130,"Plate 16 × 16","Light Bluish Gray",9,9,0,available,3.42,30.78,0.00,61.34,9,0,0
+6266968,"Tree canopy","Green",9,9,0,available,0.27,2.43,0.00,3.61,9,0,0
+300901,"Brick 1 × 6","White",8,8,0,available,0.25,2.00,0.00,3.33,8,0,0
+306226,"Round brick 1 × 1","Black",8,8,0,available,0.07,0.56,0.00,0.86,8,0,0
+4210802,"Plate 8 × 8","Dark Bluish Gray",8,8,0,available,1.14,9.12,0.00,15.31,8,0,0
+4211052,"Tile 1 × 2","Dark Bluish Gray",8,8,0,available,0.08,0.64,0.00,1.25,8,0,0
+4211135,"Slope 2 × 1","Dark Bluish Gray",8,8,0,available,0.10,0.80,0.00,0.77,0,8,0
+4211180,"Log brick 1 × 2","Reddish Brown",8,8,0,available,0.10,0.80,0.00,0.56,0,8,0
+4211386,"Brick 2 × 3","Light Bluish Gray",8,8,0,available,0.17,1.36,0.00,1.72,8,0,0
+4211428,"Brick 1 × 3","Light Bluish Gray",8,8,0,available,0.15,1.20,0.00,1.12,0,8,0
+4529236,"Cone 1 × 1","Black",8,8,0,available,0.06,0.48,0.00,0.36,0,8,0
+4539102,"Brick 1 × 2","Dark Red",8,8,0,available,0.11,0.88,0.00,1.04,8,0,0
+4550329,"Plate 2 × 6","Dark Tan",8,8,0,available,0.19,1.52,0.00,0.78,0,8,0
+6099341,"Brick 1 × 6","Medium Nougat",8,8,0,available,0.25,2.00,0.00,2.85,8,0,0
+6210675,"Plate 2 × 4","Dark Azure",8,8,0,available,0.15,1.20,0.00,1.29,8,0,0
+6514207,"Brick 1 × 1","Trans-Clear",8,8,0,available,0.08,0.64,0.00,1.52,8,0,0
+300424,"Brick 1 × 2","Yellow",6,6,0,available,0.11,0.66,0.00,0.39,0,6,0
+300826,"Brick 1 × 8","Black",6,6,0,available,0.28,1.68,0.00,2.81,6,0,0
+301001,"Brick 1 × 4","White",6,6,0,available,0.16,0.96,0.00,1.33,6,0,0
+302326,"Plate 1 × 2","Black",6,6,0,available,0.08,0.48,0.00,0.59,6,0,0
+4113916,"Brick 1 × 4","Tan",6,6,0,available,0.16,0.96,0.00,1.23,6,0,0
+4210997,"Plate 2 × 8","Dark Bluish Gray",6,6,0,available,0.29,1.74,0.00,1.50,0,6,0
+4211193,"Brick 1 × 6","Reddish Brown",6,6,0,available,0.25,1.50,0.00,1.67,6,0,0
+4211225,"Brick 1 × 4","Reddish Brown",6,6,0,available,0.16,0.96,0.00,1.35,6,0,0
+4211438,"Plate 1 × 6","Light Bluish Gray",6,6,0,available,0.17,1.02,0.00,1.09,6,0,0
+4211452,"Plate 2 × 6","Light Bluish Gray",6,6,0,available,0.19,1.14,0.00,1.03,0,6,0
+4654613,"Plate 8 × 16","Dark Bluish Gray",6,6,0,available,2.49,14.94,0.00,23.16,6,0,0
+6223183,"Brick 1 × 4","Medium Nougat",6,6,0,available,0.16,0.96,0.00,1.73,6,0,0
+6253884,"Leaf cluster","Orange",6,6,0,available,0.07,0.42,0.00,0.57,6,0,0
+6273388,"Tree canopy","Bright Light Orange",6,6,0,available,0.27,1.62,0.00,1.54,0,6,0
+6397826,"Plate 16 × 16","Green",6,6,0,available,3.42,20.52,0.00,42.42,6,0,0
+4211002,"Plate 2 × 6","Dark Bluish Gray",5,5,0,available,0.19,0.95,0.00,0.65,0,5,0
+4211356,"Tile 1 × 4","Light Bluish Gray",5,5,0,available,0.15,0.75,0.00,1.15,5,0,0
+4528604,"Plate 1 × 2","Dark Tan",5,5,0,available,0.08,0.40,0.00,0.33,0,5,0
+6037890,"Plate 2 × 2","Dark Blue",5,5,0,available,0.10,0.50,0.00,0.77,5,0,0
+300421,"Brick 1 × 2","Red",4,4,0,available,0.11,0.44,0.00,0.32,0,4,0
+303901,"Slope 2 × 2","White",4,4,0,available,0.11,0.44,0.00,0.45,4,0,0
+303923,"Slope 2 × 2","Blue",4,4,0,available,0.11,0.44,0.00,0.23,0,4,0
+4183133,"Round plate 1 × 1","Lime",4,4,0,available,0.05,0.20,0.00,0.11,0,4,0
+4187209,"Lattice fence","Black",4,4,0,available,0.18,0.72,0.00,0.60,0,4,0
+4210633,"Round plate 1 × 1","Dark Bluish Gray",4,4,0,available,0.05,0.20,0.00,0.27,4,0,0
+4211094,"Plate 2 × 2","Dark Bluish Gray",4,4,0,available,0.10,0.40,0.00,0.33,0,4,0
+4211395,"Plate 2 × 4","Light Bluish Gray",4,4,0,available,0.15,0.60,0.00,0.47,0,4,0
+4211398,"Plate 1 × 2","Light Bluish Gray",4,4,0,available,0.08,0.32,0.00,0.43,4,0,0
+4211404,"Plate 4 × 6","Light Bluish Gray",4,4,0,available,0.41,1.64,0.00,1.44,0,4,0
+4507047,"Tile 1 × 6","Dark Tan",4,4,0,available,0.16,0.64,0.00,0.59,0,4,0
+4529240,"Cone 1 × 1","Dark Bluish Gray",4,4,0,available,0.06,0.24,0.00,0.19,0,4,0
+4550324,"Tile 1 × 4","Tan",4,4,0,available,0.15,0.60,0.00,0.81,4,0,0
+6037507,"Neck guard helmet","Flat Silver",4,0,4,available,0.47,1.88,1.88,,4,0,0
+6103769,"Paneled door","Reddish Brown",4,4,0,available,0.54,2.16,0.00,3.75,4,0,0
+6116604,"Bar 4L","Black",4,4,0,available,0.07,0.28,0.00,0.43,4,0,0
+6190252,"Open stud 1 × 1","Pearl Gold",4,4,0,available,0.04,0.16,0.00,0.15,0,4,0
+6206149,"Flower","White",4,4,0,available,0.05,0.20,0.00,0.17,0,4,0
+6268946,"Waving flag","Red",4,4,0,available,0.23,0.92,0.00,0.34,0,4,0
+6286830,"Leaf cluster","Yellow",4,4,0,available,0.07,0.28,0.00,0.47,4,0,0
+6337273,"Door frame","Black",4,4,0,available,0.38,1.52,0.00,1.28,0,4,0
+6514058,"Round plate 1 × 1","Trans-Light Blue",4,4,0,available,0.05,0.20,0.00,0.24,4,0,0
+4211247,"Plate 2 × 6","Reddish Brown",3,3,0,available,0.19,0.57,0.00,0.32,0,3,0
+4211549,"Tile 1 × 6","Light Bluish Gray",3,3,0,available,0.16,0.48,0.00,0.85,3,0,0
+4610602,"Plate 8 × 16","Green",3,3,0,available,2.49,7.47,0.00,9.58,3,0,0
+6153589,"Spire 2 × 2","Dark Blue",3,3,0,available,0.33,0.99,0.00,0.43,0,3,0
+6268814,"Small branch","Green",3,3,0,available,0.17,0.51,0.00,0.42,0,3,0
+6283884,"Printed head","Yellow",3,0,3,available,0.31,0.93,0.93,,3,0,0
+6311441,"Tile 2 × 3","Reddish Brown",3,3,0,available,0.13,0.39,0.00,0.68,3,0,0
+6514281,"Round brick 2 × 2","Trans-Clear",3,3,0,available,0.21,0.63,0.00,0.75,3,0,0
+6538809,"Legs","Flat Silver",3,0,3,available,1.29,3.87,3.87,,3,0,0
+6554425,"Printed torso","White",3,0,3,available,1.56,4.68,4.68,,3,0,0
+6554504,"Printed torso","White",3,0,3,available,1.29,3.87,3.87,,3,0,0
+6605306,"Barrel","Reddish Brown",3,3,0,available,0.48,1.44,0.00,1.22,0,3,0
+300301,"Brick 2 × 2","White",2,2,0,available,0.13,0.26,0.00,0.24,0,2,0
+300321,"Brick 2 × 2","Red",2,2,0,available,0.13,0.26,0.00,0.23,0,2,0
+300323,"Brick 2 × 2","Blue",2,2,0,available,0.13,0.26,0.00,0.25,0,2,0
+4211043,"Plate 2 × 3","Dark Bluish Gray",2,2,0,available,0.13,0.26,0.00,0.17,0,2,0
+4211056,"Plate 1 × 6","Dark Bluish Gray",2,2,0,available,0.17,0.34,0.00,0.28,0,2,0
+4211098,"Brick 1 × 1","Dark Bluish Gray",2,2,0,available,0.07,0.14,0.00,0.21,2,0,0
+4211105,"Brick 2 × 3","Dark Bluish Gray",2,2,0,available,0.17,0.34,0.00,0.41,2,0,0
+4211111,"Technic, round","Dark Bluish Gray",2,2,0,available,0.12,0.24,0.00,0.17,0,2,0
+4211190,"Plate 1 × 4","Reddish Brown",2,2,0,available,0.12,0.24,0.00,0.16,0,2,0
+4211408,"Plate 6 × 8","Light Bluish Gray",2,2,0,available,0.71,1.42,0.00,1.54,2,0,0
+4211445,"Plate 1 × 4","Light Bluish Gray",2,2,0,available,0.12,0.24,0.00,0.27,2,0,0
+4271874,"Plate 4 × 6","Reddish Brown",2,2,0,available,0.41,0.82,0.00,0.47,0,2,0
+4560178,"Tile 2 × 4","White",2,2,0,available,0.18,0.36,0.00,0.45,2,0,0
+6058089,"Tile 2 × 4","Dark Orange",2,2,0,available,0.18,0.36,0.00,0.43,2,0,0
+614121,"Round plate 1 × 1","Red",2,2,0,available,0.05,0.10,0.00,0.07,0,2,0
+614124,"Round plate 1 × 1","Yellow",2,2,0,available,0.05,0.10,0.00,0.08,0,2,0
+6178919,"Technic, cross","Dark Bluish Gray",2,2,0,available,0.17,0.34,0.00,0.10,0,2,0
+6268815,"Small branch","Olive Green",2,2,0,available,0.17,0.34,0.00,0.34,2,0,0
+6313653,"Arch 1 × 8 × 2","Light Bluish Gray",2,2,0,available,0.35,0.70,0.00,0.69,0,2,0
+6605459,"Barrel","Dark Brown",2,2,0,soldOut,0.56,1.12,0.00,0.64,0,2,0
+370726,"Axle 8L","Black",1,1,0,available,0.25,0.25,0.00,0.28,1,0,0
+403224,"Round plate 2 × 2","Yellow",1,1,0,available,0.07,0.07,0.00,0.05,0,1,0
+4211065,"Plate 2 × 4","Dark Bluish Gray",1,1,0,available,0.15,0.15,0.00,0.13,0,1,0
+4222693,"Legs","Dark Bluish Gray",1,0,1,available,0.52,0.52,0.52,,1,0,0
+4243831,"Plate 4 × 4","Dark Bluish Gray",1,1,0,available,0.24,0.24,0.00,0.26,1,0,0
+4524098,"Legs","Dark Tan",1,0,1,available,0.52,0.52,0.52,,1,0,0
+4525464,"Cone 1 × 1","Yellow",1,1,0,available,0.06,0.06,0.00,0.04,0,1,0
+4529672,"Legs","Dark Brown",1,0,1,available,0.52,0.52,0.52,,1,0,0
+4541496,"Legs","Dark Red",1,0,1,available,0.52,0.52,0.52,,1,0,0
+4654944,"Combed hair","Black",1,1,0,available,0.36,0.36,0.00,0.75,1,0,0
+6075237,"Tousled hair","Light Bluish Gray",1,1,0,available,0.18,0.18,0.00,0.81,1,0,0
+6123730,"Printed head","Yellow",1,0,1,available,0.31,0.31,0.31,,1,0,0
+6152679,"Printed torso","Red",1,0,1,available,1.29,1.29,1.29,,1,0,0
+6194410,"Wavy hair","Reddish Brown",1,0,1,available,0.36,0.36,0.36,,1,0,0
+6194414,"Wavy hair","Light Bluish Gray",1,0,1,available,0.36,0.36,0.36,,1,0,0
+6223923,"Printed head","Yellow",1,0,1,soldOut,0.31,0.31,0.31,,0,0,1
+6224063,"Printed head","Yellow",1,0,1,available,0.31,0.31,0.31,,1,0,0
+6240205,"Braided hair","Reddish Brown",1,0,1,available,0.36,0.36,0.36,,1,0,0
+6349966,"Visor helmet","Black",1,0,1,available,0.47,0.47,0.47,,1,0,0
+6365629,"Barrel","Medium Nougat",1,1,0,available,0.56,0.56,0.00,0.63,1,0,0
+6397821,"Plate 6 × 8","Medium Nougat",1,1,0,available,0.71,0.71,0.00,0.75,1,0,0
+6419110,"Printed head","Yellow",1,0,1,available,0.31,0.31,0.31,,1,0,0
+6434805,"Printed head","Yellow",1,0,1,available,0.31,0.31,0.31,,1,0,0
+6438667,"Printed torso","Black",1,0,1,available,1.29,1.29,1.29,,1,0,0
+6538806,"Legs","Flat Silver",1,0,1,available,0.77,0.77,0.77,,1,0,0
+6538814,"Legs","Black",1,0,1,available,1.29,1.29,1.29,,1,0,0
+6538823,"Printed head","Yellow",1,0,1,available,0.31,0.31,0.31,,1,0,0
+6554507,"Printed torso","Black",1,0,1,available,1.56,1.56,1.56,,1,0,0
+6554518,"Printed torso","White",1,0,1,available,1.56,1.56,1.56,,1,0,0
+6642302,"Printed head","Yellow",1,0,1,available,0.31,0.31,0.31,,1,0,0
+9339,"Legs","Black",1,0,1,available,0.77,0.77,0.77,,1,0,0

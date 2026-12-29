@@ -1,7 +1,8 @@
 import * as T from 'three'
 import type { Element, Item } from '../catalog/parts.ts'
 
-export type Stamp=(g:T.BufferGeometry,c:number,m:T.Matrix4,material?:T.Material)=>void
+// The component index ties each mesh (including a print) to the sold element.
+export type Stamp=(g:T.BufferGeometry,c:number,m:T.Matrix4,material?:T.Material,component?:number)=>void
 const headPrint=new T.CylinderGeometry(.655,.655,.87,6,1,true,-3*Math.PI/8,6*Math.PI/8)
 const tunic=new T.PlaneGeometry(1.895,1.58)
 const inks=new Map<string,T.Material>()
@@ -88,6 +89,6 @@ function ink(part:Element,face=false) {
 
 export function prints(i:Item,emit:Stamp,filter?:(component:number)=>boolean) {
   const [,body,face]=i.components
-  if(!filter||filter(2))emit(headPrint,15,new T.Matrix4().makeTranslation(0,4.2,0),ink(face,true))
-  if(!filter||filter(1))emit(tunic,15,new T.Matrix4().makeTranslation(0,2.8,.505),ink(body))
+  if(!filter||filter(2))emit(headPrint,15,new T.Matrix4().makeTranslation(0,4.2,0),ink(face,true),2)
+  if(!filter||filter(1))emit(tunic,15,new T.Matrix4().makeTranslation(0,2.8,.505),ink(body),1)
 }
