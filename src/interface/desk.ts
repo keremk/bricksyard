@@ -24,11 +24,11 @@ import { checks } from './checks.ts'
 import { examine } from './examine.ts'
 import { icon } from './icons.ts'
 import { cube } from './cube.ts'
-import { $,closeDialog,dialogOpen,reopenDialog,divider,escape,keyboardTaken,money,movesSlider,number,openDialog,row,tips,type UiCheckboxElement,type UiMenuElement,type UiPopoverElement,type UiSelectElement } from './controls.ts'
+import { $,closeDialog,dialogOpen,divider,escape,keyboardTaken,money,movesSlider,number,openDialog,row,tips,type UiCheckboxElement,type UiMenuElement,type UiPopoverElement,type UiSelectElement } from './controls.ts'
 import { help,projectMenu,settings } from './projects.ts'
 import { projects } from './collection.ts'
 import { net,orders } from './order.ts'
-import { inspectParts,type Review } from './inspect-parts.ts'
+import { Buying } from './buying.ts'
 import { themes } from './theme.ts'
 
 const compact=matchMedia('(max-width: 760px)')
@@ -50,7 +50,7 @@ export class Desk {
   private toastTimer=0
   private bridge=false
   private focusMode=false
-  private inspection?:ReturnType<typeof inspectParts>
+  private buying?:Buying
   private savingPhoto=false
   private savingGuide=false
   private prevOpen=true
@@ -131,7 +131,7 @@ export class Desk {
       const bag=Number(params.get('bag')),local=Number(params.get('step'))
       if(Number.isInteger(bag)&&bag>0)this.guide?.openBag(bag-1,Number.isInteger(local)?local-1:0)
       else if(Number.isInteger(step)&&step>0)this.guide?.show(step-1)
-    }else if(params.has('buy'))this.shopping('',true)
+    }else if(params.has('buy'))this.buy()
     else if(params.has('parts'))this.shopping(params.get('parts')!)
     else if(params.has('place')){
       const id=params.get('place')!
@@ -166,7 +166,7 @@ export class Desk {
   }
   private find(id:string){return sampleOf(id)?.make()??this.store.find(id)}
   private open(p:Project) {
-    this.inspection?.close(false)
+    this.buying?.close()
     if(dialogOpen())closeDialog()
     if(this.guide)this.instructions()
     this.stage.resetBridge()
@@ -202,7 +202,8 @@ export class Desk {
   private changed=(model:Project)=>{
     if(isSample(model)){
       model=beginCopy(this.draft,this.store)
-      this.notify('Saved as “'+model.name+'” in My sets. The original stays as it is.')
+      // The buying panel says so itself, next to what changed.
+      if(!this.buying)this.notify('Saved as “'+model.name+'” in My sets. The original stays as it is.')
       this.route()
     }
     this.layers.reconcile()
@@ -284,7 +285,7 @@ export class Desk {
     const bookmarks=shots.map(({name},n)=>row('shot-'+n,name,'photo')).join('')
     return row('home','Home view','home','<kbd>F</kbd>')+row('top','Top view','grid','<kbd>T</kbd>')+
       row('fit','Fit to view','overview')+(bookmarks?divider+bookmarks:'')+
-      (this.guide||this.inspection?'':divider+row('save-view','Save current view','add')+(bookmarks?row('views-manage','Edit views','edit'):'')+
+      (this.guide||this.buying?'':divider+row('save-view','Save current view','add')+(bookmarks?row('views-manage','Edit views','edit'):'')+
       divider+row('miniature','Miniature focus','target',this.stage.miniature?icon('done',16):''))
   }
   private paintOptions(){
@@ -335,73 +336,51 @@ export class Desk {
     }
     form()
   }
-  private shopping(initial='',buy=false,review?:Review){
-    let model=this.draft.model
-    orders(model,()=>this.details(),id=>this.locate(id),{
-      removal:id=>{
-        const change=this.draft.removal(id)
-        if(!change)return
-        return {...change,apply:(review:Review)=>{
-          if(model!==this.draft.model)return 'The set changed. Reopen Buy bricks.'
-          if(this.guide)this.instructions()
-          this.layers.close()
-          this.editor.choose()
-          const error=change.apply()
-          if(!error)this.shopping('',true,review)
-          return error
-        }}
+  private shopping(initial=''){
+    orders(this.draft.model,()=>{this.details();this.buying?.refresh()},id=>{this.buying?.close();this.locate(id)},()=>this.buy(),initial)
+  }
+  // The model stays on the table, next to the list, until every part is settled.
+  private buy(){
+    if(this.buying||!this.draft.count)return
+    if(dialogOpen())closeDialog()
+    if(this.guide)this.instructions()
+    if(this.focusMode)this.full()
+    this.layers.close()
+    this.editor.choose()
+    this.editor.disabled=true
+    $('#app').classList.add('buying')
+    const panel=$('#buying')
+    panel.hidden=false
+    const view=this.stage.inspectUses(this.draft.model.pieces)
+    this.buying=new Buying(panel,{
+      project:()=>this.draft.model,
+      order:()=>net(this.draft.model),
+      show:view.show,
+      clear:()=>view.clear(this.draft.model.pieces),
+      cancel:view.cancel,
+      preview:(from,to)=>{
+        if(from===to){view.preview();return}
+        const candidate=this.draft.previewElement(from,to)
+        if(typeof candidate==='string')return candidate
+        view.preview(candidate.pieces)
+        return net({...this.draft.model,pieces:candidate.pieces}).rows.find(row=>row.part.id===to)
       },
-      highlight:request=>{
-        const shop=$('#shopping')
-        const top=shop.scrollTop
-        closeDialog()
-        if(this.guide)this.instructions()
-        this.layers.close()
-        this.editor.choose()
-        this.editor.disabled=true
-        $('#app').classList.add('inspecting')
-        const selection=this.stage.inspectUses(model.pieces)
-        const stale='The set changed. Reopen Buy bricks to update your list.'
-        this.inspection=inspectParts(request,{
-          show:selection.show,
-          cancel:selection.cancel,
-          preview:(from,to)=>{
-            if(this.draft.model!==model)return stale
-            if(from===to){selection.preview();return}
-            const candidate=this.draft.previewElement(from,to)
-            if(typeof candidate==='string')return candidate
-            selection.preview(candidate.pieces)
-            return net({...model,pieces:candidate.pieces}).rows.find(row=>row.part.id===to)
-          },
-          apply:(from,to)=>{
-            if(this.draft.model!==model)return stale
-            const error=this.draft.replaceElement(from,to)
-            if(error)return error
-            model=this.draft.model
-            selection.applied(model.pieces,to)
-            return net(model)
-          },
-          close:(resume,id,edited)=>{
-            this.inspection=undefined
-            $('#app').classList.remove('inspecting')
-            this.editor.disabled=false
-            selection.close()
-            if(!resume||!shop.isConnected)return
-            if(edited||this.draft.model!==model){
-              this.shopping('',true,edited)
-              return
-            }
-            reopenDialog()
-            const button=request.returnTo(id)
-            requestAnimationFrame(()=>{
-              if(!button.isConnected||!dialogOpen())return
-              shop.scrollTop=top
-              if(!shop.querySelector('input:focus,textarea:focus'))button.focus({preventScroll:true})
-            })
-          }
-        })
+      replace:(from,to,only)=>{
+        const error=this.draft.replaceElement(from,to,only)
+        if(!error)view.applied(this.draft.model.pieces,to)
+        return error
+      },
+      removal:id=>this.draft.removal(id),
+      undo:()=>this.draft.undo(),
+      owned:()=>this.shopping(),
+      close:()=>{
+        this.buying=undefined
+        $('#app').classList.remove('buying')
+        this.editor.disabled=false
+        view.close()
+        document.querySelector<HTMLElement>('#bar [data-action=buy]')?.focus({preventScroll:true})
       }
-    },initial,buy,review)
+    })
   }
   private locate(id:number){
     const piece=this.draft.find(id)
@@ -490,7 +469,8 @@ export class Desk {
       case 'guide':this.instructions();break
       case 'prev':this.guide?.advance(-1);break
       case 'next':this.guide?.advance(1);break
-      case 'order':case 'buy':this.shopping('',key==='buy');break
+      case 'order':this.shopping();break
+      case 'buy':this.buy();break
       case 'start':case 'new':settings(undefined,(name,target,limit,pieces)=>{
         if(!name)return 'Give this set a name'
         if(limit&&pieces.length>target)return 'This base needs '+pieces.length+' plates. Raise the target or reduce the base.'
@@ -637,7 +617,7 @@ export class Desk {
       const el=e.target as HTMLElement
       if(e.defaultPrevented||dialogOpen()||keyboardTaken(e))return
       if(e.key==='Escape'){
-        if(this.inspection){e.preventDefault();this.inspection.escape();return}
+        if(this.buying){e.preventDefault();this.buying.escape();return}
         if(this.focusMode)this.full()
         else if(this.guide?.demonstrating)this.guide.stopPlayback()
         else if(this.guide&&!this.guide.browsing)this.guide.overview()
@@ -673,11 +653,12 @@ export class Desk {
         else if(key==='a')command='all'
         else return
       }
-      if(this.inspection){
+      if(this.buying){
+        if(command==='undo'){e.preventDefault();this.buying.undo();return}
         if(ctrl||e.altKey)return
-        if(key==='arrowleft'||key==='arrowright'){
+        if(key==='arrowup'||key==='arrowdown'){
           e.preventDefault()
-          this.inspection.step(key==='arrowleft'?-1:1)
+          this.buying.move(key==='arrowup'?-1:1)
         }else if(['home','top','in','out'].includes(command)){
           e.preventDefault()
           this.action(command,el)

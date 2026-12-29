@@ -1,5 +1,5 @@
 import { legoSearch } from '../build/lego-check.ts'
-import { item,parts,shade,colorNames } from '../catalog/parts.ts'
+import { parts,shade,colorNames } from '../catalog/parts.ts'
 import { markets,shopping,checklist,priceDate, type Line } from '../build/shopping.ts'
 import { inventoryLimit,matchInventory,readInventory,type Quantities } from '../build/inventory.ts'
 import { brickLink } from '../build/wanted.ts'
@@ -8,9 +8,6 @@ import type { Project } from '../project/format.ts'
 import { download,filename } from '../project/transfer.ts'
 import { $,check,closeDialog,escape,money,number,openDialog,picker,search,picture,pieceQuantity,type UiCheckboxElement,type UiSelectElement } from './controls.ts'
 import { icon } from './icons.ts'
-import type { ModelActions } from './resolution.ts'
-import type { Review } from './inspect-parts.ts'
-import { buying } from './buying.ts'
 import { uses } from './uses.ts'
 
 const key=(p:Project)=>'owned.'+p.id
@@ -23,11 +20,11 @@ function load(p:Project){
   return res
 }
 export function net(p:Project){return shopping(p,load(p))}
-export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,actions:ModelActions,initial='',startBuying=false,review?:Review){
+export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,shop:()=>void,initial=''){
   let owned=load(p)
   let current=shopping(p,owned)
-  let market=pref.get('country')??'en-us'
-  if(!markets.some(m=>m[0]===market))market='en-us'
+  const saved=pref.get('country')
+  const market=markets.some(m=>m[0]===saved)?saved!:'en-us'
   const code=filename(p)
   const headings=['Part & element ID','Used','Owned','Need','Estimate']
   const columns=['name','count','owned','need','cost'] as const
@@ -37,8 +34,7 @@ export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,acti
       sort==='cost'?a.need*a.part.cents-b.need*b.part.cents:a[sort]-b[sort]
     return (desc?-delta:delta)||a.part.id.localeCompare(b.part.id)
   }
-  openDialog('Parts list',`<div id="shopping" hidden></div>
-    <div id="inventory">
+  openDialog('Parts list',`<div id="inventory">
     <div class="summary"></div>
     <div class="order-main">
       <div class="order-table">
@@ -85,35 +81,13 @@ export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,acti
     rows.scrollTop=0
   }
   sortLabels()
-  const list=$('#inventory'),shop=$('#shopping'),buy=$('#buy-parts')
-  const fixed=new Set<string>()
-  for(const piece of p.pieces){
-    const def=item(piece.item)
-    if(def.kind!=='figure'&&def.components.length>1)for(const component of def.components)fixed.add(component.id)
-  }
-  const display=buying(shop,code,market,value=>{
-    market=value
-    pref.set('country',value)
-  },()=>{
-    shop.hidden=true
-    list.hidden=false
-    $('ui-dialog-title').textContent='Parts list'
-    draw()
-    term.focus()
-  },p.id,{...actions,fixed})
-  function showShopping(){
-    list.hidden=true
-    shop.hidden=false
-    display(current,review)
-    review=undefined
-    shop.querySelector<HTMLElement>('.edit-parts')?.focus({preventScroll:true})
-  }
-  buy.onclick=showShopping
+  const buy=$('#buy-parts')
+  buy.onclick=()=>{closeDialog();shop()}
   const inventory=()=>{
     $('.summary').innerHTML=`<span><b>${number(current.count)}</b> pieces</span><span><b>${current.rows.length}</b> unique elements</span>
       <span><b>${number(current.needed)}</b> needed</span><span><b>${money(current.balance)}</b> est. US parts</span>`
     $('#shop-ready').innerHTML=current.needed?
-      `<h3>${number(current.needed)} ${current.needed===1?'piece':'pieces'} to buy</h3><p>Choose a store and check your parts.</p>`:
+      `<h3>${number(current.needed)} ${current.needed===1?'piece':'pieces'} to buy</h3><p>Compare LEGO and Brick Service, and swap any part you can’t get.</p>`:
       '<h3>Nothing left to buy</h3>'
     buy.hidden=!current.needed
   }
@@ -248,6 +222,5 @@ export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,acti
   term.oninput=draw
   missing.onchange=draw
   inventory()
-  if(startBuying)showShopping()
-  else draw()
+  draw()
 }

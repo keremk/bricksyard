@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { quoteCache } from '../src/build/quote-cache.ts'
-import { reviewWindow } from '../src/build/brick-quote.ts'
+import { exclusion,reviewWindow } from '../src/build/brick-quote.ts'
+import { parts } from '../src/catalog/parts.ts'
 import { shopping } from '../src/build/shopping.ts'
 import { sourcePlan } from '../src/build/sourcing.ts'
 
@@ -11,7 +12,7 @@ const skip=new Set(['302326'])
 const bill=(owned={})=>shopping({pieces:['300121','300121','302326','302326'].map((item,id)=>({item,id}))},owned)
 const order=bill()
 const quote=()=>({
-  country:'ES',checked:Date.now(),checkoutMode:'simulation',
+  country:'ES',checked:Date.now(),
   cost:{parts:300,shipping:200,fee:100,duties:0,total:600},
   matches:[{id:'300121',qty:2,priced:1,reason:'more_than_we_can_supply'}]
 })
@@ -39,7 +40,18 @@ test('reuse a partial quote with its exact exclusions only for the matching proj
   cache.forget(project,market)
   assert.equal(restore(),undefined)
 })
-test('old results retain sourcing details, never a confirmed total or checkout',()=>{
+test('a quote outlives a swap between printed parts, which the store was never asked about',()=>{
+  const {cache}=fixture()
+  const set=(...prints)=>shopping({pieces:['300121','300121',...prints].map((item,id)=>({item,id}))})
+  const pair=[...parts.values()].filter(p=>exclusion(p)).slice(0,2).map(p=>p.id)
+  const before=set(pair[0]),after=set(pair[1],pair[1])
+  cache.remember(project,market,before,new Set(),quote())
+  const kept=cache.restore(project,market,after)
+  assert.deepEqual([...kept.skip],[pair[1]])
+  assert.equal(sourcePlan(after,market,kept).rest,3)
+  assert.equal(cache.restore(project,market,shopping({pieces:['300121',pair[0]].map((item,id)=>({item,id}))})),undefined)
+})
+test('old results retain sourcing details, never a confirmed total',()=>{
   const {save,restore,storage}=fixture()
   save({...quote(),checked:Date.now()-reviewWindow-100})
   const check=restore()
@@ -48,7 +60,7 @@ test('old results retain sourcing details, never a confirmed total or checkout',
   assert.equal(plan.exact,1)
   assert.equal(plan.expired,true)
   assert.equal(plan.unconfirmed,true)
-  assert.equal(plan.canCheckout,false)
+  assert.equal(plan.isPriced,false)
   const [key,raw]=storage.entries().next().value
   const entries=JSON.parse(raw)
   entries[0].quote.checked=Date.now()-24*60*60*1000
@@ -56,7 +68,7 @@ test('old results retain sourcing details, never a confirmed total or checkout',
   assert.equal(restore(),undefined)
   assert.equal(storage.get(key),'[]')
 })
-test('malformed refreshes preserve the good quote, bad storage is ignored and checkout details are omitted',()=>{
+test('malformed refreshes preserve the good quote, bad storage is ignored and unknown details are omitted',()=>{
   const {save,restore,storage}=fixture()
   const q=quote()
   const check=save({...q,consent:true,url:'private',token:'secret',matches:[{...q.matches[0],key:'secret'}]})
@@ -72,11 +84,11 @@ test('malformed refreshes preserve the good quote, bad storage is ignored and ch
     assert.equal(restore(),undefined)
   }
 })
-test('a valid unpriceable result remains useful without a price or checkout and history stays bounded',()=>{
+test('a valid unpriceable result remains useful without a price and history stays bounded',()=>{
   const {save,restore,cache,storage}=fixture()
   save({...quote(),cost:undefined,blocked:'No delivery'})
   const plan=sourcePlan(order,market,restore())
-  assert.equal(plan.canCheckout,false)
+  assert.equal(plan.isPriced,false)
   assert.equal(plan.rest,4)
   for(let i=0;i<8;i++)cache.remember('set'+i,market,order,skip,quote())
   assert.equal(restore(),undefined)

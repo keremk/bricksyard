@@ -1,24 +1,27 @@
 import * as T from 'three'
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'
 import { bounds,item } from '../catalog/parts.ts'
 import { pitch,type Piece } from '../project/format.ts'
 import type { Navigation } from './navigation.ts'
 
-// Draw the same selection frame around each use. Combine repeated frames
-// into a single draw, even when a design uses thousands of the same element.
-export function outlines(helper:T.Box3Helper,boxes:T.Box3[]){
-  const edges=helper.geometry.index!
-  const vertices=helper.geometry.getAttribute('position')
-  const positions=new Float32Array(boxes.length*edges.count*3)
+// Frame each use of an element. The part keeps its own color, so the frame
+// has to stand out by itself. One draw covers thousands of uses.
+const frame=new LineMaterial({color:0xff6a13,linewidth:2.6})
+export function outlines(boxes:T.Box3[]){
+  const edges=new T.Box3Helper(new T.Box3()).geometry
+  const index=edges.index!,vertices=edges.getAttribute('position')
+  const positions=new Float32Array(boxes.length*index.count*3)
   let n=0
-  for(const {min,max} of boxes)for(let k=0;k<edges.count;k++){
-    const i=edges.getX(k)
+  for(const {min,max} of boxes)for(let k=0;k<index.count;k++){
+    const i=index.getX(k)
     positions[n++]=vertices.getX(i)<0?min.x:max.x
     positions[n++]=vertices.getY(i)<0?min.y:max.y
     positions[n++]=vertices.getZ(i)<0?min.z:max.z
   }
-  const geometry=new T.BufferGeometry()
-  geometry.setAttribute('position',new T.BufferAttribute(positions,3))
-  return new T.LineSegments(geometry,helper.material)
+  edges.dispose()
+  return new LineSegments2(new LineSegmentsGeometry().setPositions(positions),frame)
 }
 
 type Obstacle={id:number;box:T.Box3}
@@ -50,6 +53,8 @@ function sightLines(blocks:Obstacle[]):Probe{
 
 // Start a figure from its front. If a wall or roof intervenes, try looking
 // from higher up or another side before cutting away obstructing pieces.
+// Close enough to see one tile, far enough to tell where in the set it is.
+const nearest=40
 export function frameSelection(nav:Navigation,pieces:Piece[],hits:Piece[],boxes:T.Box3[]){
   const owners=new Set(hits.map(p=>p.id))
   const obstacles=pieces.filter(p=>!owners.has(p.id)).map(p=>{
@@ -68,7 +73,7 @@ export function frameSelection(nav:Navigation,pieces:Piece[],hits:Piece[],boxes:
   let hidden:Set<number>|undefined
   let chosen=views[0]
   for(const view of views){
-    ray.origin.copy(nav.frame(hits,view,true).eye)
+    ray.origin.copy(nav.frame(hits,view,nearest).eye)
     const blocked=new Set<number>()
     for(const center of centers){
       ray.lookAt(center)
@@ -81,6 +86,6 @@ export function frameSelection(nav:Navigation,pieces:Piece[],hits:Piece[],boxes:
     }
     if(!blocked.size)break
   }
-  nav.fit(hits,chosen,true)
+  nav.fit(hits,chosen,nearest)
   return hidden!
 }

@@ -49,12 +49,12 @@ export function optionsFor(order:Order,market:string):Option[]{
 export function shoppingFiles(group:Parcel,condition:'new'|'either'='new'){
   const {shop}=group
   if(shop==='wlwyb'){
-    // Brick Service requests separate part, color and quantity columns.
+    // The columns their quote page and docs name, colour spelled this way.
     // Use BrickLink's part/color pair, never the combined LEGO element ID.
     if(group.rows.some(r=>exclusion(r.part)))throw Error('Unverified variant in Brick Service file')
     const {lots,review}=wantedLots(group)
     const lines=lots.map(({code,color,count})=>[code,color,count].join(','))
-    const csv=['part,color,qty',...lines,''].join('\r\n')
+    const csv=['part,colour,qty',...lines,''].join('\r\n')
     return {files:[csv],review,format:'CSV'}
   }
   if(shop==='bricklink'){

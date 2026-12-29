@@ -3,12 +3,12 @@ import { parts } from '../src/catalog/parts.ts'
 import { maximum } from '../src/project/format.ts'
 import { markets } from '../src/build/shopping.ts'
 import { brickLink } from '../src/build/wanted.ts'
-import { destination,exclusion,type Asked,type CheckoutMode,type ServiceQuote,type Match } from '../src/build/brick-quote.ts'
+import { destination,exclusion,type Asked,type ServiceQuote,type Match } from '../src/build/brick-quote.ts'
 
 const endpoint='https://mcp.welovewhatyoubuild.com/mcp'
 const countries=new Set(markets.map(([code])=>destination(code)).filter(Boolean))
 const qty=z.int().positive().max(maximum)
-export const input=z.strictObject({
+const input=z.strictObject({
   country:z.string().refine(code=>countries.has(code)),
   lines:z.array(z.strictObject({id:z.string().refine(id=>parts.has(id)&&!exclusion(parts.get(id)!)),qty})).min(1).max(Math.min(2000,parts.size))
 })
@@ -96,17 +96,17 @@ function limited(value:unknown,source:'app'|'supplier'='supplier'){
 }
 const failed=()=>reply({error:'unavailable'},502)
 
-export function validLines(lines:Asked[]){
+function validLines(lines:Asked[]){
   return new Set(lines.map(l=>l.id)).size===lines.length&&lines.reduce((n,l)=>n+l.qty,0)<=maximum
 }
 
-// The only two supported calls. Neither accepts browser-supplied tool names or arguments.
-export async function supplier(send:typeof fetch,country:string,lines:Asked[],key?:string){
+// The only supported call. The app asks for prices and never places an order.
+async function supplier(send:typeof fetch,country:string,lines:Asked[]){
   const response=await send(endpoint,{
     method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),
     headers:{'Content-Type':'application/json','Accept':'application/json, text/event-stream'},
     body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',
-      params:{name:key?'place_order':'quote_list',arguments:{country,lines:lines.map(toSupplier),idempotency_key:key}}})
+      params:{name:'quote_list',arguments:{country,lines:lines.map(toSupplier)}}})
   })
   if(response.status===429)return {failure:limited(response.headers.get('Retry-After'))}
   if(!response.ok)return {failure:failed()}
@@ -118,7 +118,7 @@ export async function supplier(send:typeof fetch,country:string,lines:Asked[],ke
 
 // A fixed, stateless quote call. Never forward a user-selected tool, URL,
 // free-form arguments, model, cookies, or any of the browser's headers.
-export async function brickQuote(request:Request,allow:()=>Promise<boolean>,send:typeof fetch=fetch,checkoutMode:CheckoutMode='simulation'){
+export async function brickQuote(request:Request,allow:()=>Promise<boolean>,send:typeof fetch=fetch){
   if(request.method!=='POST')return reply({error:'method'},405)
   if(request.headers.get('Content-Type')!=='application/json')return reply({error:'type'},415)
   const size=Number(request.headers.get('Content-Length'))
@@ -138,6 +138,6 @@ export async function brickQuote(request:Request,allow:()=>Promise<boolean>,send
         matches:lines.map(l=>({...l,priced:0,reason:'no_quote'})),blocked:'Brick Service could not price this list.'})
       return error.status===422||error.status===400?reply({error:'unsupported'},422):failed()
     }
-    return reply({...reconcile(country,lines,answer.structuredContent),checkoutMode})
+    return reply(reconcile(country,lines,answer.structuredContent))
   }catch{return failed()}
 }

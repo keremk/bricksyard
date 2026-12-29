@@ -4,9 +4,7 @@ import { brickLink } from './wanted.ts'
 import type { Parcel } from './suppliers.ts'
 
 export const quotePath='/connect/brick-quote'
-export const checkoutPath='/connect/brick-checkout'
 export const reviewWindow=15*60*1000
-export type CheckoutMode='simulation'|'live'
 export function destination(market:string){
   return market&&markets.some(([code])=>code===market)?market.slice(-2).toUpperCase():''
 }
@@ -18,7 +16,6 @@ export interface Match extends Asked {
   alternative?:{part:string;name:string;qty:number;why:string}
 }
 export interface ServiceQuote {
-  checkoutMode?:CheckoutMode
   country:string
   matches:Match[]
   checked:number
@@ -77,14 +74,3 @@ export function servicePlan(order:Order,market:string,quote:ServiceQuote,skip:Re
 }
 
 export type Cost=NonNullable<ServiceQuote['cost']>
-export function sameCost(a:Cost,b:Cost){
-  return a.parts===b.parts&&a.fee===b.fee&&a.shipping===b.shipping&&a.duties===b.duties&&a.total===b.total
-}
-
-export function checkoutLink(value:unknown){
-  if(typeof value!=='string')return
-  try{
-    const url=new URL(value)
-    if(url.origin==='https://welovewhatyoubuild.com'&&!url.username&&!url.password)return url.href
-  }catch{/* Invalid checkout links are never opened. */}
-}

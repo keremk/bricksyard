@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { pricePlans,lowestDelivered } from '../src/build/price-plans.ts'
+import { baskets,pricePlans,lowestDelivered,serviceOnly } from '../src/build/price-plans.ts'
 import { shopping } from '../src/build/shopping.ts'
 import { requestLines,reviewWindow } from '../src/build/brick-quote.ts'
 import { sourcePlan } from '../src/build/sourcing.ts'
@@ -181,4 +181,28 @@ test('an updated basket price can displace an initially cheaper full-service est
   })
   assert.equal(result.best.price.now.subtotal,7000)
   assert.equal(result.best.price.now.serviceCount,0)
+})
+
+test('the builder sees one offer per way to buy, the verified lowest first and nothing marked best without proof',async()=>{
+  const order=model([a,a,b,c,c],{[a]:1})
+  const lego=prices({[a]:6000,[b]:280,[c]:400},[c])
+  const units={[a]:8000,[b]:120,[c]:100}
+  const base=check(order,units,3000)
+  const service=serviceOnly(order,'es-es',base)
+  assert.equal(service.price.now.subtotal,base.quote.cost.total)
+  const show=(offers,alone=service)=>baskets(offers,alone).map(o=>[o.key,o.best])
+  const quote=async basket=>({check:check(basket,units,400)})
+  const offers=await pricePlans(order,'es-es',base,lego,empty,quote)
+  assert.deepEqual(show(offers),[['both',true],['service',false],['lego',false]])
+  assert.equal(baskets(offers,service)[0].choice,offers.best)
+  // Without a verified winner the fullest offer comes first, with no claim.
+  const failed=await pricePlans(order,'es-es',base,lego,empty,async()=>({error:'Rate limited'}))
+  assert.ok(baskets(failed,service).every(o=>!o.best))
+  assert.equal(baskets(failed,service)[0].choice.price.now.count,order.needed)
+  // LEGO alone wins: it is marked, and no split is invented next to it.
+  const dear=check(order,{[a]:9000,[b]:900,[c]:900},3000)
+  const all=prices({[a]:6000,[b]:280,[c]:400})
+  const alone=await pricePlans(order,'es-es',dear,all,empty,async()=>assert.fail())
+  assert.deepEqual(show(alone,serviceOnly(order,'es-es',dear)),[['lego',true],['service',false]])
+  assert.equal(serviceOnly(order,'es-es'),undefined)
 })

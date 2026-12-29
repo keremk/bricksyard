@@ -81,7 +81,7 @@ export function comparison(order:Order,market:string,check:Check|undefined,lego:
   const fullLines=plan.rows.map(r=>r.line)
   const rest=plan.rows.filter(r=>r.rest).map(r=>({...r.line,need:r.rest}))
   const only=priceOption(fullLines,market,lego,reports(fullLines,false))
-  const split=plan.canCheckout&&check?.quote.cost?
+  const split=plan.isPriced&&check?.quote.cost?
     priceOption(rest,market,lego,reports(rest,true),plan.exact,check.quote.cost):undefined
   // A full estimate requires an exact unit price on every requested line.
   // Never subtract two partial baskets, even when they have equal counts.

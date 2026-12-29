@@ -116,7 +116,7 @@ export function home(stage:Stage,store:Projects,params:URLSearchParams){
       <section>${icon('idea',23)}<div><h3>Describe your idea</h3><p>Pick your AI app and connect Bricks Yard once. Send your request in the conversation and attach a sketch or photo if you like.</p></div></section>
       <section>${icon('cube',23)}<div><h3>Approve the layout</h3><p>Your agent shares a private 3D preview. Leave the tab open. Ask for changes in chat, then approve the arrangement when it feels right.</p></div></section>
       <section>${icon('brick',23)}<div><h3>Watch it come together</h3><p>Your agent builds section by section and checks the pieces, connections and building order. Open the finished set to edit it, or describe the next change.</p></div></section>
-      <section>${icon('book',23)}<div><h3>Build it for real</h3><p>Open Buy bricks to choose a store. Check the exact parts, preview replacements on the model and follow the interactive instructions.</p></div></section>
+      <section>${icon('book',23)}<div><h3>Build it for real</h3><p>Open Buy bricks to compare stores, check every part on the model and replace what you can’t get. Then follow the interactive instructions.</p></div></section>
       <small>Saved sets stay in this browser. Live drafts expire after 30 days without changes. This independent project is unaffiliated with the LEGO Group.</small>
       <div class="actions"><button id="begin-design" class="primary">Design with AI ${icon('right',16)}</button></div>
     </div>`,'intro')

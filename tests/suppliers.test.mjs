@@ -32,7 +32,7 @@ function amounts(group){
     if(group.shop==='wlwyb'){
       assert.equal(format,'CSV')
       const [header,...entries]=file.trimEnd().split('\r\n')
-      assert.equal(header,'part,color,qty')
+      assert.equal(header,'part,colour,qty')
       assert.ok(entries.length<=2000&&file.length<1_000_000)
       for(const entry of entries){
         const [code,color,qty]=entry.split(',')
@@ -98,7 +98,7 @@ test('the Spain example files reconcile every element of Alderwick with no overl
   const file=name=>readFileSync(new URL('../output/alderwick/alderwick-castle-'+name+'.csv',import.meta.url),'utf8')
   const [header,...lines]=file('brick-service-2462').trimEnd().split(/\r?\n/)
   const remainder=readInventory(file('lego-remaining-38'))
-  assert.equal(header,'part,color,qty')
+  assert.equal(header,'part,colour,qty')
   assert.equal(lines.length,157)
   assert.equal(Object.keys(remainder).length,27)
   assert.equal(Object.values(remainder).reduce((a,b)=>a+b,0),38)
@@ -123,7 +123,7 @@ test('Brick Service request files cannot include excluded prints or one-way vari
   const [whole]=optionsFor(bill,'es-es').find(o=>o.id==='wlwyb').groups
   const service=shoppingFiles(whole)
   assert.equal(service.files.length,1)
-  assert.match(service.files[0],/^part,color,qty\r\n2577,86,25\r\n/)
+  assert.match(service.files[0],/^part,colour,qty\r\n2577,86,25\r\n/)
   assert.doesNotMatch(service.files[0],/elementId|6451128|<ITEM>/)
   assert.match(service.files[0],/\r\n3023,11,6\r\n/)
   assert.doesNotMatch(service.files[0],/pb[0-9]+/)

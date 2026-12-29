@@ -38,6 +38,7 @@ export const workspace=`
       </div>
     </aside>
     <div id="guide" hidden></div>
+    <section id="buying" aria-label="Buy bricks" hidden></section>
     <section id="stage" aria-label="3D builder">
       <canvas id="workbench" tabindex="0" aria-label="Build table. Drag to orbit and scroll to zoom."></canvas>
       <div id="loading"><img src="${asset('mark.svg')}" alt=""><span>Preparing the workbench…</span></div>

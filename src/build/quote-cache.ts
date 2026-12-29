@@ -1,14 +1,15 @@
 import { z } from 'zod/v4'
 import { exclusion,servicePlan } from './brick-quote.ts'
+import { parts } from '../catalog/parts.ts'
 import type { Order } from './shopping.ts'
 import type { Check } from './sourcing.ts'
 
-// Keep only validated pricing fields. Never serialize a request, checkout,
-// consent, payment link or the supplier's original response.
+// Keep only validated pricing fields. Never serialize a request or the
+// supplier's original response.
 const amount=z.int().nonnegative()
 const line=z.object({id:z.string(),qty:z.int().positive()})
 const result=z.object({
-  country:z.string(),checked:z.int().positive(),checkoutMode:z.enum(['simulation','live']).optional(),
+  country:z.string(),checked:z.int().positive(),
   matches:z.array(line.extend({
     priced:amount,cents:amount.optional(),reason:z.string().optional(),
     alternative:z.object({part:z.string(),name:z.string(),qty:amount,why:z.string()}).optional()
@@ -56,9 +57,11 @@ export function quoteCache(storage:Preferences){
       if(!match)return
       const {quote,skipped}=match
       const need=new Map(order.rows.map(r=>[r.part.id,r.need]))
-      if(skipped.some(r=>need.get(r.id)!==r.qty))return
-      const skip=new Set(skipped.map(r=>r.id))
-      if(order.rows.some(r=>r.need&&exclusion(r.part)&&!skip.has(r.part.id)))return
+      // Printed and uncertain parts were never sent, so swapping them changes nothing.
+      const known=(id:string)=>{const part=parts.get(id);return !!part&&!!exclusion(part)}
+      const declined=skipped.filter(r=>!known(r.id))
+      if(declined.some(r=>need.get(r.id)!==r.qty))return
+      const skip=new Set([...declined.map(r=>r.id),...order.rows.filter(r=>r.need&&exclusion(r.part)).map(r=>r.part.id)])
       try{
         servicePlan(order,market,quote,skip)
         return {quote,skip,restored:true}

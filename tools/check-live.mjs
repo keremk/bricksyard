@@ -185,12 +185,15 @@ async function smallScreens(){
   await screenshot('bell-touch')
   await tap('#bar [data-action=guide]')
   await tap('#bar [data-action=buy]')
-  await tap('[data-option=lego]')
-  await see('#order-steps [data-file="1"]')
-  assert.equal(await page.locator('#order-steps [data-file]').count(),2)
+  // A country without a store still gets the LEGO list, and asks no store.
+  await tap('#ship-to button')
+  await tap('ui-select-item[value=""]:visible')
+  await tap('#buy-list')
+  await see('[data-file="1"]')
+  assert.equal(await page.locator('[data-file]').count(),2)
   for(const i of [0,1]){
     const next=page.waitForEvent('download')
-    await tap('#order-steps [data-file="'+i+'"]')
+    await tap('[data-file="'+i+'"]')
     const file=await next
     assert.deepEqual(await readFile(await file.path()),await readFile('output/porto-lume/porto-lume-pick-a-brick-'+(i+1)+'.csv'))
   }

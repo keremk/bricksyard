@@ -36,7 +36,7 @@ export function readIssues(text:string,lines:Line[]){
   for(const record of list){
     const id=record[code],n=record[qty],message=record[error]
     if(record.length!==3||!message||!requested.has(id)||!/^[1-9]\d*$/.test(n)||Number(n)>requested.get(id)!)
-      throw Error('Check the IDs, quantities and errors against this request.')
+      throw Error('This report has parts or quantities that aren’t on your LEGO list. Use the report for the list you downloaded here.')
     if(issues.has(id))throw Error('The report repeats element #'+id+'. Check the report before importing.')
     issues.set(id,{id,quantity:Number(n),error:message.slice(0,200)})
   }

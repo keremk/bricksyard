@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { Box3,Box3Helper,PerspectiveCamera,Vector3 } from 'three'
+import { Box3,PerspectiveCamera,Vector3 } from 'three'
 import { frameSelection,outlines } from '../src/render/selection.ts'
 import { Navigation } from '../src/render/navigation.ts'
 import { assemble,location } from '../src/render/assembly.ts'
@@ -45,7 +45,7 @@ test('Alderwick frames the real wavy hair mesh from the front of the blacksmith 
   assert.ok(nav.chosen.eye.clone().sub(center).normalize().dot(front)>.5)
 })
 
-test('repeated elements in an assembly retain separate slots and share the editor selection material',()=>{
+test('repeated elements in an assembly retain separate slots and share one frame',()=>{
   const boxes=new Map()
   assemble(molds,item('drawbridge'),(geometry,color,matrix,material,slot)=>{
     if(hinge[slot].id!=='4211194')return
@@ -56,12 +56,12 @@ test('repeated elements in an assembly retain separate slots and share the edito
   })
   const expected=hinge.flatMap((p,index)=>p.id==='4211194'?[index]:[])
   assert.deepEqual([...boxes.keys()],expected)
-  const helper=new Box3Helper(new Box3())
-  const frames=outlines(helper,[...boxes.values()])
-  assert.equal(frames.material,helper.material)
-  assert.equal(frames.geometry.getAttribute('position').count,expected.length*12*2)
+  const frames=outlines([...boxes.values()])
+  assert.equal(frames.geometry.instanceCount,expected.length*12)
+  frames.geometry.computeBoundingBox()
+  const all=[...boxes.values()].reduce((a,b)=>a.union(b),new Box3())
+  assert.ok(frames.geometry.boundingBox.min.distanceTo(all.min)<1e-4&&frames.geometry.boundingBox.max.distanceTo(all.max)<1e-4)
   frames.geometry.dispose()
-  helper.dispose()
 })
 
 test('a cutaway for an enclosed brick identifies only the roof and keeps the model intact',()=>{

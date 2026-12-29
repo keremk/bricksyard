@@ -2,7 +2,7 @@
 
 Open `alderwick.brickyard.json` from Brickyard’s project menu. Each import creates an editable copy. The set has **2,500 physical pieces**, 2,341 placements, 17 stages and 215 steps. It fits on a 56 × 56 stud base.
 
-Choose **Buy bricks** in the guide to look up exact LEGO element IDs, download the Pick a Brick CSV or preview a change on the model. Check quantities and stock on LEGO.com. The online editor also checks regional LEGO listings, including the remaining IDs after a Brick Service quote. Checkout simulation creates no order.
+Choose **Buy bricks** in the guide to see every part on the model, try a replacement and download the Pick a Brick CSV. Check quantities and stock on LEGO.com. The online editor also compares regional LEGO and Brick Service prices part by part. You order and pay on each store’s own site.
 
 The included [Brick Service CSV](alderwick-castle-brick-service-2462.csv) contains the 2,462 pieces priced through the official quote interface for Spain on 29 December 2026. The [remaining 38 pieces](alderwick-castle-lego-remaining-38.csv) complete the original castle with no owned pieces. LEGO Spain listed one printed head (#6223923) as out of stock. The [37-piece request](alderwick-castle-lego-listed-37.csv) leaves it out. Use only one LEGO file and check current quantities. These files supersede an earlier website upload example with different parts. Avoid combining files from different versions or adding the full list below. For an edited creation or a new price, check your own project in the online editor.
 

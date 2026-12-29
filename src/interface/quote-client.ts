@@ -30,9 +30,6 @@ export function quoteBasket(project:string,market:string,revision:number,order:O
   return requestQuote(id,market,order,new Set(),'basket')??
     Promise.resolve({error:'Brick Service is temporarily rate limited.'})
 }
-export function forgetBaskets(){
-  baskets.clear()
-}
 export function partLookup(market:string,row:Line){
   const project='part:'+row.part.id+':'+row.need
   const order={rows:[row],count:row.count,needed:row.need,distinct:1,balance:row.need*row.part.cents,total:row.count*row.part.cents}

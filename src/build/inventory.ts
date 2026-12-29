@@ -41,7 +41,7 @@ export function readInventory(input:string):Quantities{
   if(input.length>inventoryLimit)throw Error('Use a CSV smaller than 5 MB.')
   const list=rows(input.trimStart())
   const header=list.next().value?.map(s=>s.toLowerCase().replace(/[\s_-]/g,''))??[]
-  if(header.some(k=>k.includes('error')))throw Error('Use Buy bricks → LEGO Pick a Brick to import issues. An error report cannot be used as owned inventory.')
+  if(header.some(k=>k.includes('error')))throw Error('This is a LEGO error report. Add it under Buy bricks → Order. It can’t be used as a list of bricks you own.')
   const code=header.indexOf('elementid')
   const qty=header.includes('owned')?'owned':'quantity'
   const column=header.indexOf(qty)

@@ -109,9 +109,8 @@ export function openDialog(title:string,html:string,style='',focus='content') {
   $('ui-dialog-content').className='modal '+style
   $('ui-dialog-content').setAttribute('initial-focus',focus)
   $('#modal-content').innerHTML=html
-  reopenDialog()
+  $<UiDialogElement>('#dialog').open=true
 }
-export function reopenDialog(){$<UiDialogElement>('#dialog').open=true}
 export function dialogOpen(){return $<UiDialogElement>('#dialog').open}
 export function closeDialog(){$<UiDialogElement>('#dialog').open=false}
 export function tips(){

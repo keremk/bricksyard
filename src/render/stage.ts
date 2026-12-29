@@ -23,6 +23,7 @@ export interface Hit {
 const focusColor=new T.Color(0xff9b32)
 const hoverColor=new T.Color(0xffdb9f)
 const previousColor=new T.Color(0xacc7dd)
+const focusFill=.39
 const ghost=new T.MeshStandardMaterial({color:0x19bda0,roughness:.36,transparent:true,opacity:.65,depthWrite:false})
 const plane=new T.Plane(new T.Vector3(0,1,0),0)
 const maxLamps=24
@@ -54,7 +55,8 @@ export class Stage {
   private guide=false
   private frame=0
   private selectedElement?:string
-  private repeatedFrames?:T.LineSegments
+  private fill=focusFill
+  private repeatedFrames?:ReturnType<typeof outlines>
   private delay=0
   private settling=0
   private invalidate=true
@@ -116,14 +118,24 @@ export class Stage {
   }
   // Keep the original camera for the whole session, even after many part changes.
   inspectUses(pieces:Piece[]){
-    const previous=this.nav.save('Before sourcing')
+    const previous=this.nav.save('Before buying')
     const {homeDistance,touched}=this.nav
+    // The whole set, from where the builder was looking.
+    const overview=()=>{
+      if(!touched)return this.fit()
+      this.nav.go(previous)
+      this.fit('current')
+    }
     this.resize()
+    overview()
     let hidden=new Set<number>()
     let element=''
     let ids=new Set<number>()
+    let flash=0
     const display=(parts:Piece[])=>this.show(hidden.size?parts.filter(p=>!hidden.has(p.id)):parts)
     const reset=()=>{
+      clearTimeout(flash)
+      this.fill=focusFill
       this.select(0)
       if(this.pieces!==pieces)this.show(pieces)
       hidden.clear()
@@ -141,11 +153,18 @@ export class Stage {
           // layers, the draft and inventory still contain every placement.
           display(pieces)
         }
+        // Light every use up to find it. Then show its own color in the frame.
+        flash=window.setTimeout(()=>{
+          this.fill=0
+          this.select(ids,element)
+        },1100)
         return !!hidden.size
       },
       // The original and all alternatives use the same camera and cutaway.
       // Remove the selection tint so the actual plastic and prints are visible.
       preview:(candidate=pieces)=>{
+        clearTimeout(flash)
+        this.fill=0
         this.select(0)
         if(candidate!==this.pieces||hidden.size)display(candidate)
       },
@@ -160,6 +179,12 @@ export class Stage {
         // The normal draft change listener already rendered the saved set.
         // Only a cutaway needs to hide the intervening pieces again.
         if(hidden.size||this.pieces!==pieces)display(pieces)
+      },
+      clear:(next=pieces)=>{
+        pieces=next
+        ids=new Set()
+        reset()
+        overview()
       },
       close:()=>{
         reset()
@@ -224,7 +249,7 @@ export class Stage {
     if(!joints.length)return
     this.movable=makeBatch(this.molds,joints,angle)
     this.scene.add(this.movable.group)
-    for(const id of this.selected)this.movable.tint(id,focusColor,.39,this.selectedElement)
+    for(const id of this.selected)this.movable.tint(id,focusColor,this.fill,this.selectedElement)
     this.renderer.shadowMap.needsUpdate=true
   }
   toggleBridge() {
@@ -279,9 +304,8 @@ export class Stage {
         if(batch)boxes.push(...batch.componentBoxes(p.id,element))
       }
       for(const box of boxes)box.expandByScalar(.04)
-      if(boxes.length===1)this.ghostBox.box.copy(boxes[0])
-      else if(boxes.length){
-        this.repeatedFrames=outlines(this.ghostBox,boxes)
+      if(boxes.length){
+        this.repeatedFrames=outlines(boxes)
         this.scene.add(this.repeatedFrames)
       }
     }else if(active.length){
@@ -291,8 +315,8 @@ export class Stage {
       bb.min.set(x-w/2-.04,y*pitch-.04,z-d/2-.04)
       bb.max.set(x+w/2+.04,h*pitch+.17,z+d/2+.04)
     }
-    this.ghostBox.visible=element?boxes.length===1:!!active.length
-    if(!this.guide)for(const id of this.selected)this.tint(id,focusColor,.39,element)
+    this.ghostBox.visible=!element&&!!active.length
+    if(!this.guide)for(const id of this.selected)this.tint(id,focusColor,this.fill,element)
     this.request()
     return boxes
   }

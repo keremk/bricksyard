@@ -24,7 +24,6 @@ export default defineConfig({
           req.headers.origin='https://bricksyard.app'
         }
       },
-      '/connect/brick-checkout':'http://127.0.0.1:5193',
       '/connect/brick-quote':'http://127.0.0.1:5193',
       '/connect/lego-listings':'http://127.0.0.1:5193',
       '/connect/fork':'http://127.0.0.1:5193'

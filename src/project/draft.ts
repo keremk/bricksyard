@@ -129,9 +129,11 @@ export class Draft {
   }
   // Replacement applies to every occurrence or none. Never dismantle a
   // window, bridge or other fixed assembly to swap a loose component.
-  previewElement(from:string,to:string){
+  // Name the pieces to change only some uses, such as those of an earlier swap.
+  previewElement(from:string,to:string,only?:ReadonlySet<number>){
     const changed=new Set<number>()
     const copies=this.model.pieces.map(p=>{
+      if(only&&!only.has(p.id))return p
       const src=item(p.item)
       const slot=src.components.findIndex(c=>c.id===from)
       if(slot<0)return p
@@ -147,8 +149,8 @@ export class Draft {
     if(from===to||!changed.size||copies.some(p=>!p))return 'This part belongs to a fixed assembly or has no compatible replacement.'
     return {pieces:copies as Piece[],changed}
   }
-  replaceElement(from:string,to:string){
-    const preview=this.previewElement(from,to)
+  replaceElement(from:string,to:string,only?:ReadonlySet<number>){
+    const preview=this.previewElement(from,to,only)
     if(typeof preview==='string')return preview
     return this.validate(preview.pieces,preview.changed)
   }

@@ -19,7 +19,7 @@ test('no store receives unverified pieces, including partial, blocked and propos
   const plan=sourcePlan(order,'es-es',quote(6))
   assert.equal(plan.exact,6)
   assert.equal(plan.rest,4)
-  assert.equal(plan.canCheckout,true)
+  assert.equal(plan.isPriced,true)
   assert.deepEqual(plan.groups.map(g=>g.shop),['wlwyb'])
   assert.equal(plan.rows[0].reason,'Partial quote')
   const noQuote=sourcePlan(order,'hr')
@@ -28,12 +28,12 @@ test('no store receives unverified pieces, including partial, blocked and propos
   const blocked=quote(10)
   blocked.quote.blocked='No delivery'
   const unavailable=sourcePlan(order,'es-es',blocked)
-  assert.equal(unavailable.canCheckout,false)
+  assert.equal(unavailable.isPriced,false)
   assert.equal(unavailable.rest,10)
   assert.deepEqual(unavailable.groups,[])
   const alt=quote(0)
   alt.quote.matches[0].alternative={part:'999',qty:10,why:'old_mould',name:'test'}
-  assert.equal(sourcePlan(order,'es-es',alt).canCheckout,false)
+  assert.equal(sourcePlan(order,'es-es',alt).isPriced,false)
   const subset=shopping({pieces:pieces(id,'302326')})
   const check={skip:new Set([id]),quote:{...quote(1).quote,matches:[{id:'302326',qty:1,priced:1}]}}
   const p=sourcePlan(subset,'es-es',check)
@@ -41,7 +41,7 @@ test('no store receives unverified pieces, including partial, blocked and propos
   assert.equal(p.groups.length,1)
   assert.equal(p.rest,1)
 })
-test('unverified mappings and printed variants cannot enter a quote or checkout, including a forged reply',()=>{
+test('unverified mappings and printed variants cannot enter a quote, including a forged reply',()=>{
   const order=shopping({pieces:pieces('guard','visitor','smith')})
   const asked=requestLines(order,new Set())
   for(const row of order.rows)assert.equal(asked.some(q=>q.id===row.part.id),!exclusion(row.part))

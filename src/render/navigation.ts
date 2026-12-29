@@ -60,7 +60,7 @@ export class Navigation {
     this.controls.mouseButtons.LEFT=on?T.MOUSE.PAN:T.MOUSE.ROTATE
     this.controls.touches.ONE=on?T.TOUCH.PAN:T.TOUCH.ROTATE
   }
-  fit(pieces:Piece[],view:Angle='home',close=false,volumes?:Volume[]){
+  fit(pieces:Piece[],view:Angle='home',close:boolean|number=false,volumes?:Volume[]){
     const {target,eye,distance,frame,width,height}=this.frame(pieces,view,close,volumes)
     if(frame&&width&&height){
       this.camera.setViewOffset(width,height,(width-frame.width)/2-frame.x,(height-frame.height)/2-frame.y,width,height)
@@ -69,13 +69,14 @@ export class Navigation {
     this.camera.position.copy(eye)
     this.framed=true
     if(!close)this.homeDistance=distance
-    this.touched=close||view!=='home'
+    this.touched=!!close||view!=='home'
     this.controls.update()
     this.framed=false
     this.onChange()
   }
   // Score candidate views without moving the orbit controls or redrawing the desk.
-  frame(pieces:Piece[],view:Angle,close:boolean,volumes?:Volume[]){
+  // A number is the nearest a close view may get, to keep the surroundings in it.
+  frame(pieces:Piece[],view:Angle,close:boolean|number,volumes?:Volume[]){
     const [az,elev]=Array.isArray(view)?view:view==='current'?[this.controls.getAzimuthalAngle()/rad,90-this.controls.getPolarAngle()/rad]:views[view]
     const b=boxOf(pieces)
     const bottom=pieces.length?pieces.reduce((lo,p)=>Math.min(lo,p.y),Infinity):0
@@ -110,7 +111,7 @@ export class Navigation {
     // Include perspective and the silhouette of the actual set. Tall spires can
     // be off center, and using a single bounding box would waste the foreground.
     for(let i=0;i<8;i++){
-      distance=view==='build'?33:close?10:view==='home'?28:4
+      distance=view==='build'?33:close?Number(close===true?10:close):view==='home'?28:4
       for(const p of points)distance=Math.max(distance,p.z+Math.max(Math.abs(p.x-dx)/kx,Math.abs(p.y-dy)/ky))
       let l=Infinity,r=-Infinity,t=-Infinity,bt=Infinity
       for(const p of points){

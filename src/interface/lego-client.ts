@@ -9,7 +9,7 @@ const valid=(status:unknown):status is Listing=>typeof status==='string'&&Object
 const cacheKey='lego-listings.v2'
 
 // Listings can be reused across builds because they describe an exact element
-// in a specific region. No quantities, checkout state or project data belong here.
+// in a specific region. No quantities or project data belong here.
 export function listingClient(storage:Pick<typeof pref,'get'|'set'>,send:typeof fetch){
   const cache=new Map<string,Hit>()
   const pending=new Map<string,{task:Promise<void>;listeners:Set<()=>boolean>}>()

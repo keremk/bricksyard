@@ -5,10 +5,8 @@ import { sourcePlan,type Check } from './sourcing.ts'
 import type { Order,Line } from './shopping.ts'
 import { deliveryCurrency } from './suppliers.ts'
 
-export const planNames={
-  full:'LEGO only',lego:'LEGO + Brick Service',split:'Brick Service + LEGO',best:'Best price'
-}
-export type PlanKey=keyof typeof planNames
+// LEGO alone, LEGO first, Brick Service first, and the lowest delivered price.
+export type PlanKey='full'|'lego'|'split'|'best'
 export type Choice={price:PriceOption;check?:Check;note?:string}
 export type Offer=Choice|{error:string}
 export type Offers=Record<PlanKey,Offer>
@@ -196,4 +194,35 @@ export async function pricePlans(order:Order,market:string,base:Check|undefined,
     return result({...winner,note:same?'Same basket as '+same:'Lowest checked for this coverage'})
   }
   return result(winner)
+}
+
+// Three choices a buyer can tell apart: both stores, or either one alone.
+// The other splits only exist to find the lowest one.
+export type StoreChoice='both'|'lego'|'service'
+export interface Basket {key:StoreChoice;choice:Choice;best:boolean}
+
+export function serviceOnly(order:Order,market:string,check?:Check):Choice|undefined{
+  const plan=sourcePlan(order,market,check),cost=check?.quote.cost
+  if(!plan.isPriced||!cost)return
+  return {check,price:{
+    gaps:plan.rows.filter(r=>r.rest).map(r=>({line:{...r.line,need:r.rest},reason:'unpriced' as const})),
+    listedLines:[],full:undefined,
+    now:{legoCount:0,legoParts:0,legoFees:0,serviceCount:plan.exact,service:cost,count:plan.exact,subtotal:cost.total}
+  }}
+}
+
+const mixed=(offer:Offer):offer is Choice=>'price' in offer&&!!offer.price.now.legoCount&&!!offer.price.now.serviceCount
+export function baskets(offers:Offers,service?:Choice):Basket[]{
+  const {best}=offers,winner='price' in best?best:undefined
+  const list:Basket[]=[]
+  // Without a verified winner, offer the split with the fewest gaps. It makes
+  // no claim about the price.
+  const both=winner?mixed(winner)?winner:undefined:
+    [offers.lego,offers.split].filter(mixed).sort((a,b)=>b.price.now.count-a.price.now.count)[0]
+  if(both)list.push({key:'both',choice:both,best:both===winner})
+  if('price' in offers.full&&offers.full.price.now.count)
+    list.push({key:'lego',choice:offers.full,best:!!winner&&!winner.price.now.serviceCount})
+  const all=winner&&!winner.price.now.legoCount?winner:service
+  if(all)list.push({key:'service',choice:all,best:all===winner})
+  return list.sort((a,b)=>Number(b.best)-Number(a.best)||b.choice.price.now.count-a.choice.price.now.count)
 }

@@ -29,7 +29,7 @@ export function reason(part:Element,match?:Match,check?:Check){
   }
 }
 
-// Only exact lines the provider priced can reach its checkout.
+// Only exact lines the provider priced can go into its order.
 // A different store needs separate evidence. Never assign the remainder.
 export function sourcePlan(order:Order,market:string,check?:Check){
   const plan=check&&servicePlan(order,market,check.quote,check.skip,check.limits)
@@ -44,6 +44,6 @@ export function sourcePlan(order:Order,market:string,check?:Check){
   const rest=order.needed-exact
   const expired=!!check&&Date.now()-check.quote.checked>=reviewWindow
   const unconfirmed=expired||!plan||plan.unconfirmed
-  return {rows,groups,exact,rest,expired,unconfirmed,canCheckout:!unconfirmed&&exact>0}
+  return {rows,groups,exact,rest,expired,unconfirmed,isPriced:!unconfirmed&&exact>0}
 }
 export type Plan=ReturnType<typeof sourcePlan>
