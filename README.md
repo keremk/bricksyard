@@ -109,7 +109,7 @@ It is one connected assembly with a valid insertion order and has not been built
 
 ## Prepare an order
 
-**Buy bricks** opens next to the model and follows three steps. Set **Ship to** once and the app remembers it.
+**Buy bricks** opens next to the model, under the same header, and follows three steps. Choose **Back to editing** to return to where you were. Set **Ship to** once and the app remembers it.
 
 1. **Parts.** Choose **Check prices** to see every part at LEGO Pick a Brick and Brick Service side by side. **Not at LEGO** and **Not at Brick Service** show what each store is missing and whether the other one has it. Select a part to see all its uses [on the model](docs/images/buy-row.png), its price and a link to look it up at the store. **Replace** [tries a compatible part on the model](docs/images/buy-replace.png) before anything changes. **Put back** or undo reverses it.
 2. **Stores.** [Compare the delivered price](docs/images/buy-stores.png) of both stores together or either one alone, with the pieces each option leaves out. **Best price** covers the most pieces, then costs the least including delivery and fees. It only appears when every delivery charge is known in one currency. Otherwise you choose.

@@ -16,10 +16,13 @@ export const workspace=`
       ${button('undo','Undo (⌘Z)','undo')}${button('redo','Redo (⇧⌘Z)','redo')}
     </div>
     <div class="rule split"></div>
-    <button type="button" class="guide-button soft" data-action="guide" aria-label="Instructions">${icon('book',19)}<span>Instructions</span></button>
     <button type="button" class="order-button soft" data-action="order" aria-label="Parts list" data-tip="Parts list">${icon('list',19)}<span>Parts list</span></button>
+    <button type="button" class="guide-button soft" data-action="guide" aria-label="Instructions">${icon('book',19)}<span>Instructions</span></button>
     <button type="button" class="buy-button outline" data-action="buy" aria-label="Buy bricks">${icon('bag',18)}<span>Buy<span> bricks</span></span></button>
-    <button id="modify" type="button" class="primary" data-action="modify"></button>
+    <div class="slot">
+      <button id="modify" type="button" class="primary" data-action="modify"></button>
+      <button id="buy-close" type="button" class="outline" data-action="editing" aria-label="Back to editing">${icon('close',18)}<span>Back to editing</span></button>
+    </div>
     ${themeButton}
   </header>
   <div id="bench">

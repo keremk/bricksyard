@@ -38,6 +38,8 @@ export interface Bench {
   removal:(id:string)=>Removal|undefined
   undo:()=>void
   owned:()=>void
+  // Leave the way the header does.
+  exit:()=>void
   close:()=>void
 }
 // Every count, review and file of an order reads these lines. The LEGO list
@@ -99,15 +101,13 @@ export class Buying {
     this.tag.hidden=true
     $('#stage').append(this.tag)
     host.innerHTML=`<header class="buy-head"><h1 tabindex="-1">Buy bricks</h1>
-        <label class="ship">Ship to ${picker('ship-to','Ship to',markets,this.market)}</label>
-        <button type="button" class="icon" id="buy-close" aria-label="Close Buy bricks">${icon('close',20)}</button></header>
+        <label class="ship">Ship to ${picker('ship-to','Ship to',markets,this.market)}</label></header>
       <nav class="buy-steps" aria-label="Steps"></nav>
       <div class="buy-body"></div>
       <div class="buy-note" role="status"></div>
       <footer class="buy-foot"></footer>
       <p class="sr" role="status" id="buy-live"></p>`
     host.hidden=false
-    $('#buy-close',host).onclick=()=>this.close()
     const region=$<UiSelectElement>('#ship-to',host)
     region.onchange=()=>{
       this.market=String(region.value)
@@ -716,7 +716,7 @@ export class Buying {
     if(this.review)return this.go('order')
     const at=this.steps.indexOf(this.step)
     if(at>0)return this.go(this.blind?'parts':this.steps[at-1])
-    this.close()
+    this.bench.exit()
   }
   move(delta:number){this.view.step?.(delta)}
   close(){

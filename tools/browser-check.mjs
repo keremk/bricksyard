@@ -183,6 +183,75 @@ async function fits(name){
 }
 const shop=(query='',options={})=>start({viewport:{width:1280,height:860},...options},url+'?sample=alderwick&buy'+query)
 
+// Buying is one more way to work on the same set, under the same header.
+async function buyHeader(){
+  const header=()=>page.evaluate(()=>[...document.querySelectorAll('#bar button')].filter(b=>b.checkVisibility({visibilityProperty:true}))
+    .map(b=>b.id||b.dataset.action))
+  const places=()=>page.evaluate(()=>['.brand','#name','.buy-button','#theme'].map(s=>{
+    const r=document.querySelector('#bar '+s).getBoundingClientRect()
+    return [s,r.x,r.y]
+  }))
+  const still=()=>page.waitForFunction(()=>!document.documentElement.classList.contains('gliding'))
+  const shown=()=>page.evaluate(()=>['drawer','guide','buying'].filter(id=>document.getElementById(id).checkVisibility()))
+  for(const reducedMotion of ['no-preference','reduce']){
+    const c=await start({viewport:{width:1280,height:860},reducedMotion},url+'?sample=alderwick&edit')
+    await page.evaluate(()=>{
+      window.glides=0
+      new MutationObserver(()=>{if(document.documentElement.classList.contains('gliding'))window.glides++})
+        .observe(document.documentElement,{attributeFilter:['class']})
+    })
+    await click('[data-action=in]')
+    const zoom=await text('#zoom')
+    const all=await header()
+    for(const width of [1280,900,390]){
+      await page.setViewportSize({width,height:860})
+      await settle(200)
+      const before=await places()
+      await act('buy')
+      await visible('.buy-row')
+      await still()
+      assert.deepEqual(await header(),['landing','title','buy','buy-close','theme'])
+      assert.deepEqual(await places(),before,'Nothing in the header moves at '+width)
+      assert.equal(await text('#name'),'Alderwick Castle')
+      assert.equal(await page.isDisabled('#title'),true)
+      assert.deepEqual(await shown(),['buying'])
+      if(reducedMotion==='reduce'||width!==1280)await click('#buy-close')
+      else await act('buy')
+      await page.locator('#buying').waitFor({state:'hidden'})
+      await still()
+      assert.equal(await page.evaluate(()=>document.activeElement.dataset.action),'buy')
+      assert.equal(await page.isDisabled('#title'),false)
+    }
+    await page.setViewportSize({width:1280,height:860})
+    await settle(200)
+    assert.deepEqual(await header(),all)
+    assert.equal(await text('#zoom'),zoom,'The camera returns to where it was')
+    // From the instructions, and to a brick's step through the owned list.
+    await act('guide')
+    await visible('#bags .bag')
+    await act('buy')
+    await visible('.buy-row')
+    await still()
+    assert.deepEqual(await shown(),['buying'])
+    await click('#buy-owned')
+    await click('.modal .used:visible')
+    await click('.modal [data-guide-piece]:visible')
+    await visible('#guide .step-part')
+    assert.deepEqual(await shown(),['guide'])
+    await act('buy')
+    await visible('.buy-row')
+    await still()
+    assert.deepEqual(await shown(),['buying'])
+    await press('Escape')
+    await page.locator('#buying').waitFor({state:'hidden'})
+    await still()
+    assert.deepEqual(await shown(),['drawer'])
+    assert.equal(await page.evaluate(()=>window.glides>0),reducedMotion==='no-preference')
+    await c.close()
+  }
+  step('one header for editing, instructions and buying, in place at three widths, with and without motion')
+}
+
 async function buyParts(){
   const c=await shop()
   const fake=await stores()
@@ -264,7 +333,7 @@ async function buyParts(){
   assert.equal(fake.quotes.length,1,'Current prices are kept')
 
   for(const theme of ['light','dark']){
-    if(theme==='dark'){await click('#buy-close');await click('#theme');await act('buy')}
+    if(theme==='dark')await click('#theme')
     await click(row('6605459'))
     await fits('buy-row'+(theme==='dark'?'-dark':''))
     if(theme==='dark')await screenshot('buy-row-dark')
@@ -469,6 +538,7 @@ async function buyReplace(){
   await click('#apply-swap')
   assert.match(await text('.buy-note'),/Replaced 1 piece.*Undo/)
   assert.match(await text('.buy-note'),/Saved as “My Alderwick Castle” in My sets/)
+  assert.equal(await text('#name'),'My Alderwick Castle')
   assert.equal(await page.locator('#toast:not([hidden])').count(),0)
   // The set had one of these already. Putting back leaves that one alone.
   assert.match(await text('.buy-item.open'),/#6434805.*Quantity 2.*Replaces 1 × Printed head · Yellow Put back/)
@@ -1706,7 +1776,7 @@ try {
   assert.ok(new URL(url).hostname==='127.0.0.1'||new URL(url).hostname==='localhost')
   browser=await chromium.launch({channel:process.env.CHROME_CHANNEL??'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
   console.log('Checking '+url)
-  for(const test of [orbit,castle,buyParts,buyStores,buyReplace,buyFailures,exporter,copies,editor,bases,colors,stages,repeat,mobile,proposals,portable,roundTower,capacity]){
+  for(const test of [orbit,castle,buyHeader,buyParts,buyStores,buyReplace,buyFailures,exporter,copies,editor,bases,colors,stages,repeat,mobile,proposals,portable,roundTower,capacity]){
     if(!process.env.ONLY||process.env.ONLY.split(',').includes(test.name))await test()
   }
   assert.deepEqual(issues,[])

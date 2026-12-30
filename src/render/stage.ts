@@ -101,6 +101,8 @@ export class Stage {
     else if(!this.nav.touched||this.nav.showcase)this.fit()
     this.request()
   }
+  // How large things are drawn, to compare one layout with the next.
+  get size(){return this.renderer.domElement.clientHeight/this.nav.controls.getDistance()}
   fit(view:View|'current'='home'){
     this.nav.fit(this.pieces,view,false,this.sketch?.volumes)
   }

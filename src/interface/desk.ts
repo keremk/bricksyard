@@ -30,6 +30,7 @@ import { projects } from './collection.ts'
 import { net,orders } from './order.ts'
 import { Buying } from './buying.ts'
 import { themes } from './theme.ts'
+import { glide } from './glide.ts'
 
 const compact=matchMedia('(max-width: 760px)')
 // Addresses that ask for something once. A reload opens the set as it is.
@@ -251,6 +252,7 @@ export class Desk {
   }
   private instructions(){
     if(!this.draft.count)return
+    this.buying?.close()
     const showing=!this.guide
     this.layers.close(false)
     this.editor.choose()
@@ -340,6 +342,10 @@ export class Desk {
     orders(this.draft.model,()=>{this.details();this.buying?.refresh()},id=>{this.buying?.close();this.locate(id)},()=>this.buy(),initial)
   }
   // The model stays on the table, next to the list, until every part is settled.
+  private toggleBuying(){
+    this.glide(()=>{if(this.buying)this.buying.close();else this.buy()})
+  }
+  private glide(change:()=>void){glide(change,()=>this.stage.size)}
   private buy(){
     if(this.buying||!this.draft.count)return
     if(dialogOpen())closeDialog()
@@ -349,6 +355,7 @@ export class Desk {
     this.editor.choose()
     this.editor.disabled=true
     $('#app').classList.add('buying')
+    $<HTMLButtonElement>('#title').disabled=true
     const panel=$('#buying')
     panel.hidden=false
     const view=this.stage.inspectUses(this.draft.model.pieces)
@@ -373,12 +380,14 @@ export class Desk {
       removal:id=>this.draft.removal(id),
       undo:()=>this.draft.undo(),
       owned:()=>this.shopping(),
+      exit:()=>this.toggleBuying(),
       close:()=>{
         this.buying=undefined
         $('#app').classList.remove('buying')
+        $<HTMLButtonElement>('#title').disabled=false
         this.editor.disabled=false
         view.close()
-        document.querySelector<HTMLElement>('#bar [data-action=buy]')?.focus({preventScroll:true})
+        $('#bar .buy-button').focus({preventScroll:true})
       }
     })
   }
@@ -468,7 +477,7 @@ export class Desk {
       case 'prev':this.guide?.advance(-1);break
       case 'next':this.guide?.advance(1);break
       case 'order':this.shopping();break
-      case 'buy':this.buy();break
+      case 'buy':case 'editing':this.toggleBuying();break
       case 'start':case 'new':settings(undefined,(name,target,limit,pieces)=>{
         if(!name)return 'Give this set a name'
         if(limit&&pieces.length>target)return 'This base needs '+pieces.length+' plates. Raise the target or reduce the base.'
