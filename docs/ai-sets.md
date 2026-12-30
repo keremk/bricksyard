@@ -112,4 +112,6 @@ pnpm deploy:www --dry-run
 
 The deploy script accepts an existing Cloudflare session or the path to the logged-in Wrangler executable in `BRICKSYARD_WRANGLER`. Account credentials stay out of site assets, CLI arguments and Worker bindings. For a release, apply the connector before the website. Apply the redirect deployment when those rules change.
 
+A release takes a while to reach every Cloudflare location. Until then a new page can ask a location with the previous release for a file that it doesn't have. The build therefore names each file in `/assets/` in `_headers`, and only those may be cached for a year. Any other address there answers 404 with `no-store`, so a reload repairs the page.
+
 Run `pnpm check:site` once the deployment is serving traffic. It verifies the redirects, connector routing, content policies and every deployed file against the local build. Recheck the public flow with `pnpm check:live --production`. Add `--village --edit-village` to verify a full-size revision against the live service. The live browser tests create private test drafts.

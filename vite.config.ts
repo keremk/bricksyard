@@ -1,5 +1,7 @@
 // @ts-expect-error The same Vite plugin builds the single-file edition.
 import { box } from './tools/box.mjs'
+// @ts-expect-error A plain module, shared with the deploy check.
+import { headers } from './tools/headers.mjs'
 import { defineConfig } from 'vite';
 import type { IncomingMessage } from 'node:http';
 
@@ -16,7 +18,7 @@ function ours({headers}:IncomingMessage){
 }
 
 export default defineConfig({
-  base: './', plugins:[box()],
+  base: './', plugins:[box(),headers()],
   server: {
     host: '127.0.0.1', port: 5191, strictPort: true,
     // Project files may be edited through another process. Pick up changes

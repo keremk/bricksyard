@@ -2,6 +2,7 @@
 // bytes with a fresh local pnpm build, including lazy chunks and the portable file.
 import { readFile,readdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import { lasting } from './headers.mjs'
 const home='https://bricksyard.app'
 const redirects=['http://bricksyard.app','http://www.bricksyard.app','https://www.bricksyard.app']
 const suffix='/?sample=porto-lume&light=dusk'
@@ -20,6 +21,9 @@ const preview=await request(home+'/connect/fork',{method:'POST',body:'{}',header
 assert.equal(preview.status,403)
 const missing=await request(home+'/not-a-bricks-yard-file')
 assert.equal(missing.status,404)
+// A browser must ask again for a file that was missing while a release spread.
+const absent=await request(home+'/assets/not-a-bricks-yard-file.js')
+assert.deepEqual([absent.status,absent.headers.get('cache-control')],[404,'no-store'])
 console.log('  ✓ MCP address, same-origin check for private copies and missing-file response')
 const files=(await readdir('dist',{recursive:true,withFileTypes:true}))
   .filter(e=>e.isFile()&&!e.name.startsWith('_headers')&&e.name!=='.assetsignore'&&!e.parentPath.includes('.vite'))
@@ -33,7 +37,7 @@ async function asset(name){
   const h=key=>res.headers.get(key)??''
   if(name.endsWith('.js'))assert.match(h('content-type'),/javascript/)
   if(name.endsWith('.css'))assert.match(h('content-type'),/text\/css/)
-  if(name.startsWith('assets/'))assert.match(h('cache-control'),/immutable/)
+  if(name.startsWith('assets/'))assert.equal(h('cache-control'),lasting)
   if(name==='box.html'){
     assert.match(h('content-security-policy'),/sandbox allow-scripts/)
     assert.match(h('content-security-policy'),/default-src 'none'/)

@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep, resolve } from 'node:path';
 import { parseArgs, parseEnv } from 'node:util';
+import { rules } from './headers.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -104,6 +105,8 @@ function checkPackage() {
     const allowed = /^(index\.html|_headers|box\.html|theme\.js|mark\.svg|ldraw-credits\.txt|third-party\.txt|brickyard\.html|parts-\d+\.webp|(?:molds|inspect)\.bin|assets\/[\w.-]+\.(?:js|css|woff2|webp|jpg)|porto-lume\.jpg|\.assetsignore)$/;
     for (const file of files) assert.ok(allowed.test(file), 'Unexpected public file: '+file);
     for (const file of ['_headers','box.html','theme.js','molds.bin','inspect.bin','brickyard.html']) assert.ok(files.includes(file),file);
+    const built = files.filter((file) => file.startsWith('assets/'));
+    assert.equal(read(assets + '_headers'), rules(read('public/_headers'), built));
     const manifest = JSON.parse(read('dist/.vite/manifest.json'));
     for (const chunk of Object.values(manifest)) assert.ok(files.includes(chunk.file),chunk.file);
   }
