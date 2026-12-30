@@ -4,11 +4,11 @@ Describe your idea in Claude Code, ChatGPT or Codex. Attach a photo or sketch in
 
 [Open Bricks Yard](https://bricksyard.app/) · [Design with AI](https://bricksyard.app/?design) · [Italian Coastal Village](https://bricksyard.app/?sample=porto-lume) · [Village at dusk](https://bricksyard.app/?sample=porto-lume&light=dusk) · [Alderwick Castle](https://bricksyard.app/?sample=alderwick) · [Istanbul Waterfront Houses](https://bricksyard.app/?sample=arnavutkoy)
 
-![Bricks Yard with the live Porto Lume model and the Design with AI button](docs/images/porto-home.png)
+![Bricks Yard asking what if a harbor smelled of lemons, next to the live Porto Lume model](docs/images/porto-home.png)
 
 ## Design in conversation
 
-1. Choose **Design with AI** and describe the set. Tap the piece count to choose **About**, **Exactly** or **At most**.
+1. Choose **Dream up a set**, then describe it or start with a photo. Tap the piece count to choose **About**, **Exactly** or **At most**.
 2. Choose an app. **Claude Code** opens in the cloud. The first time, choose **Connect Claude Code**, then **Add to Claude**. Choose **Add** in Claude and return to **Open in Claude Code**. Pick **No repository**, attach any reference images and send the request. You can also choose **ChatGPT**, **Claude Code CLI** or **Codex**.
 3. Keep the private preview open. Refine the layout in chat. After approval, the agent writes construction sections, checks connections, inspects views, corrects errors and finishes the model.
 4. Choose **Open set** when it is finished. **Modify with AI** is the quickest way to change it and works on a private copy, including your manual changes. You can also edit any brick yourself. Use **Buy bricks** to compare stores and order the parts. **Instructions** and **Parts list** follow the same edits.

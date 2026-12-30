@@ -121,14 +121,15 @@ async function smallScreens(){
     await page.setViewportSize({width,height})
     await page.waitForTimeout(100)
   }
-  await page.goto(site+'/')
+  await page.goto(site+'/?show=porto-lume')
   await ready()
   await page.evaluate(()=>document.fonts.ready)
+  assert.equal(await text('#question'),'What if a harbor smelled of lemons?')
   for(const [w,h] of [[320,568],[360,640],[390,844],[430,932],[512,745],[600,900],[568,320],[680,620],[740,800],[768,1024],[844,390],[1024,768],[1261,720],[1440,900]]){
     await viewport(w,h)
     const problems=await page.evaluate(()=>{
       const visible=['.start-top .brand','#how','#my-sets','.start-copy h1','#blank','#design','.start-copy p',
-        '#theme','.start-view','.start-bottom','.start-hint'].map(s=>[s,document.querySelector(s).getBoundingClientRect()]).filter(([,r])=>r.width)
+        '#theme','.start-view','.start-bottom','.start-hint','.start-legal'].map(s=>[s,document.querySelector(s).getBoundingClientRect()]).filter(([,r])=>r.width)
       const hits=[]
       for(const [s,r] of visible){
         if(r.left< -2||r.right>innerWidth+2||r.top< -2||r.bottom>innerHeight+2)hits.push(s+' outside')
@@ -348,22 +349,97 @@ async function handoff(){
   step('Trainset launcher, isolated cloud tabs, distinct CLI links, back, copy fallback and remembered apps')
 }
 
+// The front page moves through the sets until someone picks one or moves the
+// camera. Every case gets its own fresh page, and all of them wait together.
+async function turns(){
+  const middle=async p=>{
+    const area=await p.locator('#start-frame').boundingBox()
+    return [area.x+area.width/2,area.y+area.height/2]
+  }
+  const castle='Medieval Castle',village='Italian Coastal Village',houses='Istanbul Waterfront Houses'
+  const cases={
+    'left alone':[village,async()=>{}],
+    'a link to one set':[houses,async()=>{},'?show=arnavutkoy'],
+    'reduced motion':[castle,async()=>{},'','reduce'],
+    'an open dialog':[castle,p=>p.locator('#how').click()],
+    'next':[village,p=>p.locator('#next-sample').click()],
+    'previous':[houses,p=>p.locator('#previous-sample').click()],
+    ...(mobile?{
+      'one finger':[castle,async p=>p.touchscreen.tap(...await middle(p))],
+    }:{
+      'an arrow key':[houses,p=>p.keyboard.press('ArrowLeft')],
+      'rotating':[castle,async p=>{
+        const [x,y]=await middle(p)
+        await p.mouse.move(x,y)
+        await p.mouse.down()
+        await p.mouse.move(x+40,y+10,{steps:4})
+        await p.mouse.up()
+      }],
+      'zooming':[castle,async p=>{
+        await p.mouse.move(...await middle(p))
+        await p.mouse.wheel(0,-120)
+      }],
+      'resetting the view':[castle,p=>p.locator('#reset-camera').click()],
+      'about to open the set':[castle,p=>p.locator('#open-set').hover()],
+      'tabbing to the buttons':[castle,async p=>{
+        await p.locator('#previous-sample').focus()
+        await p.keyboard.press('Tab')
+      }]
+    })
+  }
+  const waits=new Set(['an open dialog','about to open the set'])
+  await Promise.all(Object.entries(cases).map(async([about,[expected,act,query='',reducedMotion='no-preference']])=>{
+    const p=await context.newPage()
+    p.on('pageerror',err=>issues.push(redact(err.message)))
+    await p.emulateMedia({reducedMotion})
+    await p.goto(site+'/'+query)
+    await p.locator('#loading').waitFor({state:'hidden'})
+    const name=()=>p.locator('#sample-name').textContent()
+    const spoken=()=>p.locator('.showcase-switch div').getAttribute('aria-live')
+    await act(p)
+    // One turn takes six seconds. This is long enough for one and never two.
+    await p.waitForTimeout(8500)
+    assert.equal(await name(),expected,'Front page: '+about)
+    assert.equal(await p.locator('.changing').count(),0,'Front page: '+about)
+    const moving=about==='left alone'||about==='tabbing to the buttons'||waits.has(about)
+    assert.equal(await spoken(),moving?'off':'polite','Front page: '+about)
+    if(waits.has(about)){
+      // Closing the dialog or moving away starts a full turn again.
+      if(about==='an open dialog')await p.locator('button[aria-label="Close dialog"]').click()
+      else await p.mouse.move(5,5)
+      await p.waitForTimeout(3000)
+      assert.equal(await name(),expected,'Front page after '+about)
+      await p.waitForTimeout(5500)
+      assert.equal(await name(),village,'Front page after '+about)
+    }
+    await p.close()
+  }))
+  await page.bringToFront()
+  step('The front page moves through the sets, waits while busy and stops for '+(mobile?'a finger':'the buttons, keys and camera'))
+}
+
 async function landing(){
-  await page.goto(site+'/')
+  await page.goto(site+'/?show=alderwick')
   await ready()
   await see('#start')
-  assert.equal(await text('#sample-name'),'Italian Coastal Village')
+  assert.equal(await text('#sample-name'),'Medieval Castle')
+  assert.equal(await text('#question'),'What if a castle had a market day?')
   await screenshot('home')
   const theme=()=>page.evaluate(()=>document.documentElement.dataset.theme)
   assert.equal(await theme(),'light')
   await click('#theme')
   assert.equal(await theme(),'dark')
   await screenshot('dark')
-  await click('#next-sample')
-  assert.equal(await text('#sample-name'),'Medieval Castle')
   await click('#previous-sample')
+  assert.equal(await text('#question'),'What if your street fit on a shelf?')
+  await click('#next-sample')
+  await click('#next-sample')
+  assert.equal(await text('#sample-name'),'Italian Coastal Village')
+  assert.equal(await text('#question'),'What if a harbor smelled of lemons?')
   await click('#theme')
   await handoff()
+  await page.goto(site+'/?show=porto-lume')
+  await ready()
   await click('#open-set')
   await see('#modify')
   await ready()
@@ -721,9 +797,12 @@ try{
     if(loc.pathname==='/connect/lego-listings'&&loc.origin===new URL(endpoint).origin)return
     if(/^https?:$/.test(loc.protocol)&&loc.origin!==site)outside.push(loc.origin)
   })
-  if(mobile)await smallScreens()
-  else if(village)await replay()
+  if(mobile){
+    await turns()
+    await smallScreens()
+  }else if(village)await replay()
   else{
+    await turns()
     await landing()
     const model=await pavilion()
     await fork(model)
