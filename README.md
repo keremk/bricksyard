@@ -36,7 +36,7 @@ The [source modules](examples/porto-lume) ran through the same MCP server and is
 
 ## Run it
 
-Use a recent browser with WebGL 2. The public website needs no local server. To develop locally, use Node.js 24 and pnpm 10.14 with the locked dependencies. Run these commands in separate terminals.
+Use a recent browser with WebGL 2. The public website needs no local server. To develop locally, use Node.js 24 and pnpm 11.29.1 with the locked dependencies. Run these commands in separate terminals.
 
 ```sh
 pnpm dev
