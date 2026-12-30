@@ -13,9 +13,9 @@ Describe your idea in Claude Code, ChatGPT or Codex. Attach a photo or sketch in
 3. Keep the private preview open. Refine the layout in chat. After approval, the agent writes construction sections, checks connections, inspects views, corrects errors and finishes the model.
 4. Choose **Open set** when it is finished. **Modify with AI** is the quickest way to change it and works on a private copy, including your manual changes. You can also edit any brick yourself. Use **Buy bricks** to compare stores and order the parts. **Instructions** and **Parts list** follow the same edits.
 
-Ready-made sets open the same way. Your first change to one saves a copy in **My sets**, so the original stays as it is and later releases never touch your work.
+Ready-made sets open the same way. Your first change to one saves a copy in **Sets**, so the original stays as it is and later releases never touch your work.
 
-Online drafts expire after 30 days without changes. My sets is local to the current browser and site. Download the project or interactive guide to take it elsewhere. Read the [agent workflow, privacy and deployment notes](docs/ai-sets.md) or inspect the [optional plugin](plugin/README.md).
+Online drafts expire after 30 days without changes. Your saved sets stay in the current browser and site. Download the project or interactive guide to take it elsewhere. Read the [agent workflow, privacy and deployment notes](docs/ai-sets.md) or inspect the [optional plugin](plugin/README.md).
 
 ## Porto Lume, Italian Coastal Village
 
@@ -47,11 +47,11 @@ The [local site](http://127.0.0.1:5191/) uses port 5191. Its local MCP endpoint 
 
 ## Fine-tune a set by hand
 
-1. **Start a set.** Choose **New set**, give it a name and choose a piece target. A target is a reminder unless you turn on **Stop adding pieces at the target**. Every part in a person, window or bridge counts. Start empty or choose a studded base. Width and depth range from 8 to 64 studs each, with ten surface colors. Where several plates meet, another layer spans the seams.
+1. **Start a set.** Open **Sets**, choose **New set**, give it a name and choose a piece target. A target is a reminder unless you turn on **Stop adding pieces at the target**. Every part in a person, window or bridge counts. Start empty or choose a studded base. Width and depth range from 8 to 64 studs each, with ten surface colors. Where several plates meet, another layer spans the seams.
 2. **Place parts.** Search by shape, color, design or element number. Try `2x4`, `dark red slope`, or `#6451128`. Click a brick and then the table to make several copies. Drag it from the library for one. Turn with **R**. A red preview explains an overlap or missing connection. Select a person to choose their legs, torso, head and headwear.
 3. **Work at the scale of a scene.** Shift-click to select more parts. **U** adds pieces that would lose their support if the selection moved. **Repeat selection** makes rows, floors and stacks. Straight brick walls can use staggered joints when matching half-length ends exist in that color. The paint menu can change one color across the set. Preview the changes, cost and any unavailable shapes before applying.
-4. **Reuse your work.** Select an assembly and choose **Save as set**. In [My sets](http://127.0.0.1:5191/?sets), choose **Insert** to place an editable copy beside another build. You can also copy and paste across open sets in the same tab. **X** hides upper layers while you work inside. Hidden pieces still count and block overlaps.
-5. **Keep a copy.** Bricks Yard saves projects in this browser. Choose **Export** in the project menu to save the set as a file. A **Project file** (`.brickyard.json`) is your backup, or moves the set to a different browser. Opening it from My sets creates an independent copy. Use **Interactive guide** to give someone a self-contained HTML file with the model, editor, parts and instructions. Your other projects and owned quantities stay behind.
+4. **Reuse your work.** Select an assembly and choose **Save as set** to keep it in [Sets](http://127.0.0.1:5191/?sets). To add it to another build, copy it, open that set in the same tab and paste. **X** hides upper layers while you work inside. Hidden pieces still count and block overlaps.
+5. **Keep a copy.** Bricks Yard saves projects in this browser. Choose **Export** in the project menu to save the set as a file. A **Project file** (`.brickyard.json`) is your backup, or moves the set to a different browser. Opening it from **Sets** creates an independent copy. Use **Interactive guide** to give someone a self-contained HTML file with the model, editor, parts and instructions. Your other projects and owned quantities stay behind.
 
 Open **Build checks → Structural advisories** in the project menu to highlight long seams, corners, thin walls and overhangs. Each suggestion includes a location, a repair and, when available, the instruction step to inspect. A single post can use identical bricks throughout. For a wall, try to span the joints between neighboring stacks. See [the checks and the three revised sets](docs/build-checks.md#structural-advisories).
 

@@ -115,7 +115,7 @@ export function livePage(link:{id:string;key:string},stage:Stage,store:Projects)
       count.innerHTML=`<b>${number(result.count)}</b> / ${number(target)} pieces`
       if(phase==='brief'){
         message.textContent='Your existing set is ready.'
-        note.textContent='Describe the changes in your chat. Your original stays in My sets.'
+        note.textContent='Describe the changes in your chat. Your original stays in Sets.'
       }else if(phase==='finished'){
         const storageKey='live.'+draft.id+'.'+draft.revision
         const local=store.find(pref.get(storageKey)??'')
@@ -125,7 +125,7 @@ export function livePage(link:{id:string;key:string},stage:Stage,store:Projects)
           pref.set(storageKey,next.id)
         }
         if(signal.aborted)return
-        note.textContent=store.canSave?'Saved in My sets. Open the set to edit it or start building.':'Browser storage is unavailable. Save a project file to keep this set.'
+        note.textContent=store.canSave?'Saved in Sets. Open the set to edit it or start building.':'Browser storage is unavailable. Save a project file to keep this set.'
         if(result.advisoryCount&&store.canSave)note.textContent+=' See Build checks for structural suggestions.'
         actions.hidden=false
         $('#live-open').hidden=!store.canSave
@@ -150,7 +150,7 @@ export function livePage(link:{id:string;key:string},stage:Stage,store:Projects)
       state.textContent=({connecting:'Connecting',online:'Live',offline:'Reconnecting',expired:'Expired',refused:'Invalid link'})[value]
       if(value==='expired'||value==='refused'){
         message.textContent=value==='expired'?'This online draft has expired.':'This link is incomplete or invalid.'
-        note.textContent='Open My sets for saved builds or ask your agent for the complete private link.'
+        note.textContent='Open Sets for your saved builds or ask your agent for the complete private link.'
         if(!hasScene)waiting(message.textContent,note.textContent)
       }
     },

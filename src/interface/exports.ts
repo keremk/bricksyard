@@ -19,7 +19,7 @@ export function exportFiles(model:Project){
     <div class="export-group">${file('photo','photo','Picture','A PNG of the current view, without the grid.')}</div>
     <h3>Keep a copy</h3>
     <div class="export-group">
-      ${file('export','save','Project file','Your backup. Open it again from My sets.')}
+      ${file('export','save','Project file','Your backup. Open it again from Sets.')}
       ${file('ldraw','cube','LDraw model','For checking the fit in other brick design apps.')}
     </div>`,'export-files')
   // The printable guide continues in this dialog. The others save right away.

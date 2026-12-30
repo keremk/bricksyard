@@ -44,9 +44,9 @@ const text=async selector=>(await page.locator(selector).first().innerText()).re
 const choice=async key=>click('ui-menu-item[value="'+key+'"]:visible')
 const menu=async key=>{await click('#title');await choice(key)}
 const exporting=async key=>{await menu('exports');await click('.export-files [data-action='+key+']')}
-// My sets is in the top bar, or first in the project menu when the bar is full.
+// Sets starts the path in the top bar, or comes first in the project menu on phones.
 const collection=async()=>{
-  if(await page.locator('#quick-sets').isVisible())await click('#quick-sets')
+  if(await page.locator('#sets').isVisible())await click('#sets')
   else await menu('open')
   await visible('.project-list')
 }
@@ -187,7 +187,7 @@ const shop=(query='',options={})=>start({viewport:{width:1280,height:860},...opt
 async function buyHeader(){
   const header=()=>page.evaluate(()=>[...document.querySelectorAll('#bar button')].filter(b=>b.checkVisibility({visibilityProperty:true}))
     .map(b=>b.id||b.dataset.action))
-  const places=()=>page.evaluate(()=>['.brand','#name','.buy-button','#theme'].map(s=>{
+  const places=()=>page.evaluate(()=>['.brand','#sets','#name','.buy-button','#theme'].map(s=>{
     const r=document.querySelector('#bar '+s).getBoundingClientRect()
     return [s,r.x,r.y]
   }))
@@ -210,7 +210,7 @@ async function buyHeader(){
       await act('buy')
       await visible('.buy-row')
       await still()
-      assert.deepEqual(await header(),['landing','title','buy','buy-close','theme'])
+      assert.deepEqual(await header(),['landing',...width>760?['sets']:[],'title','buy','buy-close','theme'])
       assert.deepEqual(await places(),before,'Nothing in the header moves at '+width)
       assert.equal(await text('#name'),'Alderwick Castle')
       assert.equal(await page.isDisabled('#title'),true)
@@ -247,6 +247,15 @@ async function buyHeader(){
     await still()
     assert.deepEqual(await shown(),['drawer'])
     assert.equal(await page.evaluate(()=>window.glides>0),reducedMotion==='no-preference')
+    // Sets stays in reach while buying. Opening one goes back to the editor.
+    await act('buy')
+    await visible('.buy-row')
+    await still()
+    await collection()
+    await click('.project button[title="Open Porto Lume"]')
+    await page.waitForFunction(()=>document.querySelector('#name').textContent==='Porto Lume')
+    assert.deepEqual(await shown(),['drawer'])
+    assert.equal(await page.isDisabled('#title'),false)
     await c.close()
   }
   step('one header for editing, instructions and buying, in place at three widths, with and without motion')
@@ -537,7 +546,7 @@ async function buyReplace(){
   await click('[data-swap="6434805"]')
   await click('#apply-swap')
   assert.match(await text('.buy-note'),/Replaced 1 piece.*Undo/)
-  assert.match(await text('.buy-note'),/Saved as “My Alderwick Castle” in My sets/)
+  assert.match(await text('.buy-note'),/Saved as “My Alderwick Castle” in Sets/)
   assert.equal(await text('#name'),'My Alderwick Castle')
   assert.equal(await page.locator('#toast:not([hidden])').count(),0)
   // The set had one of these already. Putting back leaves that one alone.
@@ -1087,10 +1096,23 @@ async function exporter(){
   const six=['settings','stages','checks','copy-set','exports','help']
   assert.deepEqual(await rows(),six)
   await click('#title');await screenshot('project-menu');await press('Escape')
-  // Whatever the bar has no room for stays one step away.
-  await page.setViewportSize({width:1024,height:820})
+  // The path to the set stays in the bar at every width except on phones, where
+  // Sets is one step away in the menu.
+  for(const width of [1420,1280,1151,1080,1024,921,768]){
+    await page.setViewportSize({width,height:820})
+    await settle(55)
+    assert.equal(await text('#sets'),'Sets')
+    assert.ok(await page.evaluate(()=>{
+      const box=s=>document.querySelector(s).getBoundingClientRect(),bar=document.querySelector('#bar')
+      const name=document.querySelector('#name')
+      return box('.brand').right<=box('#sets').left&&box('#sets').right<=box('#title').left&&
+        bar.scrollWidth<=bar.clientWidth&&name.scrollWidth<=name.clientWidth
+    }),'The path and the whole name fit at '+width)
+    assert.deepEqual(await rows(),six)
+  }
+  await page.setViewportSize({width:390,height:820})
   await settle(55)
-  assert.equal(await page.locator('#quick-sets').isVisible(),false)
+  assert.equal(await page.locator('#sets').isVisible(),false)
   assert.deepEqual(await rows(),['open',...six])
   await page.setViewportSize({width:1420,height:912})
   await menu('exports')
@@ -1111,12 +1133,11 @@ async function exporter(){
   await press('Control+c')
   await press('Escape')
   assert.deepEqual(await rows(),[...six.slice(0,4),'paste',...six.slice(4)])
-  step('six rows for the open set, My sets on a narrow bar, and every export in one window')
+  step('six rows for the open set, the path to it at seven widths, Sets in the menu on phones, and every export in one window')
   await page.goto(url)
   await visible('#my-sets')
   await page.setInputFiles('#home-file',{name:'beacon.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(beacon()))})
   await visible('#accept-proposal')
-  assert.equal(await page.locator('#insert-proposal').count(),0,'The home page has no build to insert into')
   await click('#accept-proposal')
   await visible('#title')
   await expectCount(24)
@@ -1139,7 +1160,7 @@ async function copies(){
   await act('undo')
   await expectCount(2500)
   assert.equal(await text('#name'),'My Alderwick Castle')
-  assert.match(await text('#toast'),/My sets.*original stays/)
+  assert.match(await text('#toast'),/in Sets.*original stays/)
   assert.equal(query().get('sample'),null)
   const own=query().get('set')
   assert.ok(own)
@@ -1156,7 +1177,7 @@ async function copies(){
   await page.waitForFunction(()=>document.querySelector('#name').textContent==='Alderwick Castle')
   assert.deepEqual((await exportModel()).pieces,alderwick().pieces)
   assert.match(await text('#toast'),/My Alderwick Castle/)
-  await click('#quick-sets')
+  await click('#sets')
   assert.equal(await page.locator('.project').count(),4)
   await page.locator('.project button:has-text("My Alderwick Castle")').first().click()
   await page.waitForFunction(()=>document.querySelector('#name').textContent==='My Alderwick Castle')
@@ -1210,16 +1231,21 @@ async function editor(){
   assert.equal(prior.limit,true)
   assert.equal(prior.target,4)
   await newProject('Second set')
-  await click('#quick-sets')
+  await click('#sets')
   await visible('.project .set-picture img')
-  await screenshot('my-sets')
+  await screenshot('sets')
   await fill('#set-filter','sILL')
   assert.equal(await page.locator('.project:visible').count(),1)
   await visible('.project:visible img')
   await fill('#set-filter','absent name')
   await visible('#no-sets')
   await fill('#set-filter','Window')
-  await click('button[aria-label="Insert Window sill"]')
+  await click('.project button[title="Open Window sill"]')
+  await expectCount(2)
+  await press('Control+a');await press('Control+c')
+  await collection();await click('.project button[title="Open Second set"]')
+  await expectCount(0)
+  await press('Control+v')
   await page.mouse.move(864,460);await page.mouse.click(864,460)
   await expectCount(2)
   await press('ArrowRight');await press('m')
@@ -1501,7 +1527,7 @@ async function repeat(){
 }
 async function stages(){
   const c=await start()
-  await click('#quick-new')
+  await newSet()
   await fill('#set-name','Launch pad')
   await click('#settings [type=submit]')
   await expectCount(0)
@@ -1561,7 +1587,7 @@ async function stages(){
   await screenshot('edit-bag')
   await click('#steps [data-action=edit-section]')
   assert.match(await text('#editor'),/253 pieces/)
-  await click('#quick-sets')
+  await click('#sets')
   await click('.project button:has-text("Round module")')
   await expectCount(12)
   const module=await exportModel()
@@ -1616,13 +1642,8 @@ async function proposals(){
   await page.goto(url+await designFragment(beacon()))
   await visible('#accept-proposal')
   assert.equal(new URL(page.url()).hash,'')
-  await click('#insert-proposal')
-  await visible('#editor')
-  assert.match(await text('#editor'),/Insert Harbor beacon/)
-  await page.mouse.click(876,447)
-  await press('Escape')
-  await expectCount(24)
-  await act('undo')
+  assert.deepEqual(await page.locator('.proposal .actions button').allInnerTexts(),['Back','Open as new set'])
+  await close()
   await expectCount(0)
   assert.equal(await text('#name'),'My harbor')
   const raw={name:'beacon.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(beacon()))}
@@ -1655,9 +1676,8 @@ async function proposals(){
   await expectCount(24)
   await page.goto(url+await designFragment(beacon()))
   await visible('#accept-proposal')
-  assert.ok(await page.isDisabled('#insert-proposal'))
   await close()
-  step('a local design kit, preview links, malformed proposals, both file importers, insert, undo and original builds')
+  step('a local design kit, preview links, malformed proposals, both file importers and original builds')
   await c.close()
   const own=await start({offline:true},pathToFileURL(resolve(output,'harbor.html')).href,24)
   await visible('#bags img')

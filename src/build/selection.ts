@@ -5,7 +5,6 @@ import { turn,type Piece } from '../project/format.ts'
 export interface Selection {
   parts:Piece[]
   ids:Set<number>
-  name:string
   width:number
   depth:number
   height:number
@@ -14,13 +13,13 @@ export interface Selection {
   z:number
   y:number
 }
-export function collect(pieces:Piece[],name='Selection'):Selection {
+export function collect(pieces:Piece[]):Selection {
   if(!pieces.length)throw Error('Select one or more bricks.')
   const {w,d,x:cx,z:cz,h}=boxOf(pieces)
   const x=cx-w*.5,z=cz-d*.5
   const y=pieces.reduce((v,p)=>Math.min(v,p.y),Infinity)
   const count=pieces.reduce((n,p)=>n+item(p.item).components.length,0)
-  return {x,z,y,name,width:w,depth:d,height:h-y,count,
+  return {x,z,y,width:w,depth:d,height:h-y,count,
     ids:new Set(pieces.map(p=>p.id)),
     parts:pieces.map(p=>({...p,x:p.x-x,y:p.y-y,z:p.z-z}))}
 }

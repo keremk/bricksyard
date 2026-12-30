@@ -4,7 +4,7 @@ Open [the two-step 3D guide](round-tower-interactive.html) in a browser with Web
 
 Choose **Buy bricks** in the guide to see every part on the model, try a replacement and download the Pick a Brick CSV. Check quantities and stock on LEGO.com. The online editor also compares regional LEGO and Brick Service prices part by part. You order and pay on each store’s own site.
 
-[Preview the study in Brickyard](http://127.0.0.1:5191/#design=eJztjktqw0AQBa8i3rrBM7ISTK9yhuBd0KITtZUh-pieNrFidPcQi_zA8QmyfvWKOmE3Wi8OxqOlp5dJrFk1mlM73EUQBukVjPvxMDSFj69qRfZDM4HgYq06OK4JXeqTg3fSZSVkl1Yz-OH0-d9q9mLfiSsIezFf1uTag1GVMWxCCcIRHAhv4DDXM33fn021sHNEJ5NavqS5rW5iLDe_NAQDlx-qS1D1A1r_BS2m6gzF66YFCtdN_01fTfVcz-8196xK) on the computer running the local app. Choose **Open as new set** or **Insert**. You can also use **Open file** in My sets with [the editable model](round-tower.brickyard.json).
+[Preview the study in Brickyard](http://127.0.0.1:5191/#design=eJztjktqw0AQBa8i3rrBM7ISTK9yhuBd0KITtZUh-pieNrFidPcQi_zA8QmyfvWKOmE3Wi8OxqOlp5dJrFk1mlM73EUQBukVjPvxMDSFj69qRfZDM4HgYq06OK4JXeqTg3fSZSVkl1Yz-OH0-d9q9mLfiSsIezFf1uTag1GVMWxCCcIRHAhv4DDXM33fn021sHNEJ5NavqS5rW5iLDe_NAQDlx-qS1D1A1r_BS2m6gzF66YFCtdN_01fTfVcz-8196xK) on the computer running the local app. Choose **Open as new set**. You can also use **Open file** in **Sets** with [the editable model](round-tower.brickyard.json).
 
 This reproduces the first three layers of **Lookout & bell tower**, the arrangement on page 56 of the earlier guide. The only change is the support underneath them. A single plate replaces the large castle foundation. The 12 quarters are already counted in the full castle list.
 

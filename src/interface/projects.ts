@@ -7,10 +7,10 @@ import type { Molds } from '../render/molds.ts'
 import { $,check,closeDialog,divider,escape,number,openDialog,row,type UiCheckboxElement } from './controls.ts'
 import { icon } from './icons.ts'
 
-// Only what concerns the open set. My sets joins when its button doesn't fit in
-// the top bar, and Paste when something is copied.
+// Only what concerns the open set. Sets joins on phones, where the path to it
+// doesn't fit in the top bar, and Paste when something is copied.
 export function projectMenu(sets=false,copy=false) {
-  return (sets?row('open','My sets','folder')+divider:'')+
+  return (sets?row('open','Sets','folder')+divider:'')+
     row('settings','Set details','tune')+row('stages','Build stages','build')+row('checks','Build checks','checkList')+divider+
     row('copy-set','Duplicate','copy')+(copy?row('paste','Paste selection','add','<kbd>⌘ V</kbd>'):'')+row('exports','Export…','export')+divider+
     row('help','Help & shortcuts','help','<kbd>?</kbd>')
@@ -63,8 +63,8 @@ export function help(){
     ['Undo / redo','⌘ Z / ⇧ ⌘ Z'],['Focus mode','Shift F'],['Search the library','/'],
   ]
   openDialog('Help & shortcuts',`
-    <h3>Change a set</h3><p>Choose <strong>Modify with AI</strong> to describe your changes, or edit the bricks yourself. Your first change to a ready-made set saves a copy in <strong>My sets</strong>. The original stays as it is.</p>
-    <h3>Start building</h3><p>Choose <strong>New set</strong> and set a piece target. Leave the table empty or start with a studded base. Pick a width, depth and color to see the plate count and price. All of these pieces count toward the target.</p>
+    <h3>Change a set</h3><p>Choose <strong>Modify with AI</strong> to describe your changes, or edit the bricks yourself. Your first change to a ready-made set saves a copy in <strong>Sets</strong>. The original stays as it is.</p>
+    <h3>Start building</h3><p>Open <strong>Sets</strong>, choose <strong>New set</strong> and set a piece target. Leave the table empty or start with a studded base. Pick a width, depth and color to see the plate count and price. All of these pieces count toward the target.</p>
     <p>Click a part, choose a color and click the table to place it. Press R to rotate before placing. Drag a part from the library for a single copy. Search by shape, color or element number, such as <strong>#6451128</strong> for a gray round corner.</p>
     <p>Green previews snap to the highest available studs. A red preview explains what needs to change. Select a piece to move, copy, recolor or remove it. Select a figure to customize its four components.</p>
     <p>Open the paint menu and choose <strong>Replace a color in set</strong> to preview a different palette. Only matching shapes change. Expand the list to see unavailable colors. Use <strong>Recolor matching parts</strong> on one part, or <strong>Replace color in selection</strong> on a group.</p>
@@ -81,9 +81,9 @@ export function help(){
     <p>Choose the pencil next to <strong>Play step</strong> or <strong>Isolate</strong> to select those parts in the editor. Save the selection as a new set or recolor just that group. Include its supporting parts if the selection can’t stand on its own.</p>
     <h3>Reuse a design</h3>
     <p>Choose <strong>Repeat selection</strong> in the selection toolbar to lay a floor, build a wall or copy a group in rows. For straight walls with a matching half-length brick, choose <strong>Stagger joints</strong> to bind one layer to the next.</p>
-    <p>Shift-click more parts or press + in the selection panel. Include the supporting bricks. Copy and paste in any open set, or choose <strong>Save as set</strong> to keep your design. Later, open <strong>My sets</strong> and choose <strong>Insert</strong> to reuse it. Every part remains editable.</p>
+    <p>Shift-click more parts or press + in the selection panel. Include the supporting bricks. Copy the selection, open another set and paste it there. Choose <strong>Save as set</strong> to keep it as a set of its own. Every part remains editable.</p>
     <p>Use <strong>Design with AI</strong> to describe a new set in your AI app. <strong>Modify with AI</strong> hands off a private copy that includes your edits. Your agent shares a preview link in chat. Keep it open during checks. Live drafts expire after 30 days without changes. To keep a backup, choose <strong>Export</strong>, then <strong>Project file</strong>.</p>
-    <p>To work with an assistant that can’t connect, give it the design kit. Then choose <strong>Open file</strong> in <strong>My sets</strong> to preview the design it returns.</p>
+    <p>To work with an assistant that can’t connect, give it the design kit. Then choose <strong>Open file</strong> in <strong>Sets</strong> to preview the design it returns.</p>
     <button type="button" class="element" data-action="assist">Open the design kit ${icon('right',13)}</button>
     <div class="keys">${shortcuts.map(([a,b])=>`<div><span>${a}</span><kbd>${b}</kbd></div>`).join('')}</div>
     <p>On Windows and Linux, use Ctrl in place of ⌘.</p>

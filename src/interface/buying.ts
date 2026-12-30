@@ -559,7 +559,7 @@ export class Buying {
     this.edits+=change
     this.order=this.bench.order()
     const {id,name}=this.bench.project()
-    if(id!==this.saved)text+=' Saved as “'+name+'” in My sets.'
+    if(id!==this.saved)text+=' Saved as “'+name+'” in Sets.'
     this.saved=id
     // The first edit makes a copy of a ready-made set. Take a price that still holds along.
     if(this.check&&this.state('service')==='valid')

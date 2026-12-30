@@ -46,7 +46,7 @@ let last:{id?:string;wish:string;sent:string;count:string;rule:string;app:App}|u
 
 export function designWithAI(source?:Project,initial=2500){
   if(location.protocol==='file:'){
-    openDialog('Design with AI',`<p>Export a project file and open it in My sets on the website. Then choose Modify with AI.</p>
+    openDialog('Design with AI',`<p>Export a project file and open it in Sets on the website. Then choose Modify with AI.</p>
       <div class="actions"><a class="primary" href="https://bricksyard.app/?design" ${web}>Open Bricks Yard ${icon('right',16)}</a></div>`)
     return
   }
@@ -265,6 +265,6 @@ export function designWithAI(source?:Project,initial=2500){
   choose(connectedApps()[0]??previous?.app??'claude')
   show('wish')
   if(!count.validity.valid)targets(true)
-  // The dialog may already be open when coming from How it works or My sets.
+  // The dialog may already be open when coming from How it works or Sets.
   if(desktop)wish.focus()
 }

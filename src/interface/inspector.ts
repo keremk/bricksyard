@@ -48,7 +48,7 @@ export function inspect(builder:Builder){
     const parts=g?.parts??builder.selected
     const count=parts.reduce((n,p)=>n+item(p.item).components.length,0)
     const cost=parts.reduce((n,p)=>n+item(p.item).cents,0)
-    const title=g?(t==='move'?'Move selection':g.name==='Selection'?'Place selection':'Insert '+g.name):number(parts.length)+' parts selected'
+    const title=g?(t==='move'?'Move selection':'Place selection'):number(parts.length)+' parts selected'
     editor.innerHTML=`<div class="part-info">${icon('cube',25)}
       <div><h3>${escape(title)}</h3><span>${number(count)} ${count===1?'piece':'pieces'} · ${money(cost)}</span></div>
       <div class="spacer"></div>${cancel}</div>

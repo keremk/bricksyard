@@ -1,7 +1,7 @@
 import { item,shade } from '../catalog/parts.ts'
-import { collect,position } from '../build/selection.ts'
+import { position } from '../build/selection.ts'
 import { ldraw } from '../project/ldraw.ts'
-import { Draft,quantity,area } from '../project/draft.ts'
+import { Draft } from '../project/draft.ts'
 import { blank,newId,designFormat,type Project } from '../project/format.ts'
 import { Projects,pref } from '../project/store.ts'
 import { beginCopy,copyOf } from '../project/copies.ts'
@@ -77,7 +77,7 @@ export class Desk {
     })
     this.stage.miniature=pref.get('miniature')==='on'
     this.stage.request()
-    if(store.recovery.length)this.notify('A saved set needs review. Download it from My sets.')
+    if(store.recovery.length)this.notify('A saved set needs review. Download it from Sets.')
     else if(store.upgraded.has(model.id))this.notify('Village paving updated for minifigure foot clearance.')
     tips()
   }
@@ -98,20 +98,12 @@ export class Desk {
       const {assist}=await import('./assist.ts')
       await assist({
         materials:this.stage.molds,target,data,hash,
-        blocked:p=>this.draft.limitError(quantity(p),area(p.pieces)),
-        open:p=>this.open(p),
-        insert:p=>this.insert(p)
+        open:p=>this.open(p)
       })
     }catch(error){
       console.warn(error)
       this.notify('Unable to open the design preview. Try reloading the workbench.')
     }
-  }
-  private insert(p:Project){
-    closeDialog()
-    if(this.guide)this.instructions()
-    if(compact.matches)$('#drawer').hidden=true
-    this.editor.paste(collect(p.pieces,p.name))
   }
   startAt(params:URLSearchParams){
     this.launched=true
@@ -181,7 +173,7 @@ export class Desk {
     if(isSample(p)){
       this.saved()
       const copy=copyOf(p.id,this.store)
-      if(copy)this.notify('Your changes are in “'+copy.name+'”. Open it from My sets.')
+      if(copy)this.notify('Your changes are in “'+copy.name+'”. Open it from Sets.')
     }else if(!this.store.find(p.id))this.save(p)
     else {this.store.use(p.id);this.saved()}
     this.details()
@@ -190,7 +182,7 @@ export class Desk {
   private saved(){
     if(isSample(this.draft.model)){
       $('#status').innerHTML='<span>Ready-made set</span>'
-      $('#status').title='Your first change saves a copy in My sets'
+      $('#status').title='Your first change saves a copy in Sets'
       return
     }
     $('#status').innerHTML=this.store.canSave?`${icon('cloud',18)}<span>Saved</span>`:`${icon('save',17)}<span>Export to save</span>`
@@ -204,7 +196,7 @@ export class Desk {
     if(isSample(model)){
       model=beginCopy(this.draft,this.store)
       // The buying panel says so itself, next to what changed.
-      if(!this.buying)this.notify('Saved as “'+model.name+'” in My sets. The original stays as it is.')
+      if(!this.buying)this.notify('Saved as “'+model.name+'” in Sets. The original stays as it is.')
       this.route()
     }
     this.layers.reconcile()
@@ -298,7 +290,7 @@ export class Desk {
     const fill=(host:HTMLElement,body:()=>string)=>host.addEventListener('openchange',e=>{
       if((e as CustomEvent<{value:boolean}>).detail.value)host.firstElementChild!.innerHTML=body()
     })
-    fill(this.files,()=>projectMenu(!$('#quick-sets').checkVisibility(),!!this.editor.clipboard))
+    fill(this.files,()=>projectMenu(!$('#sets').checkVisibility(),!!this.editor.clipboard))
     fill(this.views,()=>this.viewOptions())
     fill(this.filter,()=>this.lib.options())
     fill(this.paints,()=>this.paintOptions())
@@ -455,7 +447,7 @@ export class Desk {
           if(!name)return 'Give this set a name'
           if(limit&&target<g.count)return 'Raise the limit to include every piece.'
           this.store.keep({...p,name,target,limit}).then(()=>{
-            this.notify(this.store.canSave?'Saved in My sets':'Kept in this tab only. Download a copy from My sets.')
+            this.notify(this.store.canSave?'Saved in Sets':'Kept in this tab only. Download a copy from Sets.')
           })
           this.store.use(model.id)
           return ''
@@ -478,7 +470,7 @@ export class Desk {
       case 'next':this.guide?.advance(1);break
       case 'order':this.shopping();break
       case 'buy':case 'editing':this.toggleBuying();break
-      case 'start':case 'new':settings(undefined,(name,target,limit,pieces)=>{
+      case 'new':settings(undefined,(name,target,limit,pieces)=>{
         if(!name)return 'Give this set a name'
         if(limit&&pieces.length>target)return 'This base needs '+pieces.length+' plates. Raise the target or reduce the base.'
         const p=blank(name,target)
@@ -585,11 +577,6 @@ export class Desk {
       if(d.load){
         const p=this.find(d.load)
         if(p)this.open(p)
-      }
-      if(d.insert){
-        const p=this.find(d.insert)
-        if(!p?.pieces.length)return
-        this.insert(p)
       }
       if(d.recovery!==undefined)exportProject(this.store.recovery[Number(d.recovery)])
       if(d.erase){

@@ -27,7 +27,7 @@ export const homeShell=`<section class="start" id="start">
     <a class="brand" href="./"><img src="${asset('mark.svg')}" alt="">Bricks Yard</a>
     <div class="spacer"></div>
     <button id="how">How it works</button>
-    <button id="my-sets">${icon('folder',19)} My sets</button>
+    <button id="my-sets">${icon('folder',19)} Sets</button>
     ${themeButton}
   </header>
   <div id="start-frame"></div>
@@ -132,7 +132,7 @@ export function home(stage:Stage,store:Projects,params:URLSearchParams){
       const data=JSON.parse(await file.text())
       if(data?.format===designFormat){
         const {assist}=await import('../interface/assist.ts')
-        await assist({materials:stage.molds,target:2500,data,blocked:()=>'',open:p=>void openSaved(p)})
+        await assist({materials:stage.molds,target:2500,data,open:p=>void openSaved(p)})
       }else await openSaved(parse(data))
     }catch{openDialog('Couldn’t open this file','<p>Choose a project file from Bricks Yard or a design file from your AI assistant.</p><div class="actions"><button data-action="import" class="outline">Choose a file</button></div>')}
   }

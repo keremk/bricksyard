@@ -1,6 +1,6 @@
 # Porto Lume
 
-Open [the set](https://bricksyard.app/?sample=porto-lume) or open the interactive HTML file in a WebGL 2 browser. Use Instructions to build a section. Choose Edit for individual pieces. The project JSON opens as a new editable copy in My sets.
+Open [the set](https://bricksyard.app/?sample=porto-lume) or open the interactive HTML file in a WebGL 2 browser. Use Instructions to build a section. Choose Edit for individual pieces. The project JSON opens as a new editable copy in **Sets**.
 
 Choose **Buy bricks** in the guide to see every part on the model, try a replacement and download the Pick a Brick CSV. Check quantities and stock on LEGO.com. The online editor also compares regional LEGO and Brick Service prices part by part. You order and pay on each store’s own site.
 

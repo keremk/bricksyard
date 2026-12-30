@@ -10,8 +10,8 @@ Open the [design kit](https://bricksyard.app/?assist) to preview an editable set
 
 1. Open the project menu, choose **Help & shortcuts**, then **Open the design kit**. Describe the scene, set a target and choose **Download kit**.
 2. Give the kit to your chosen assistant with a sketch or a brief. Ask for a single `brickyard/design@1` JSON object using the catalog’s exact item strings. Request separate stages for the base, structures and details.
-3. In Bricks Yard, use **Open JSON** or paste the result and choose **Check & preview**. **Open file** in My sets reads the same file. The first invalid entry identifies the stage and instruction. If a placement fails, correct that entry or send the error back to the assistant.
-4. Rotate the model and inspect the piece count, footprint, connected groups, support warnings and estimated US total. **Insert** attaches an editable copy to the cursor in your current build. **Open as new set** creates a separate project with the proposed stages. **Back** leaves the existing set alone.
+3. In Bricks Yard, use **Open JSON** or paste the result and choose **Check & preview**. **Open file** in **Sets** reads the same file. The first invalid entry identifies the stage and instruction. If a placement fails, correct that entry or send the error back to the assistant.
+4. Rotate the model and inspect the piece count, footprint, connected groups, support warnings and estimated US total. **Open as new set** creates a separate project with the proposed stages. **Back** leaves the existing set alone.
 
 The browser does not send anything to an AI service. The kit contains the request you entered, target, instructions, part choices, figure options and an example. The person using the app chooses whether to share it. A kit is input for creating a proposal. A proposal is the separate file the editor can check.
 

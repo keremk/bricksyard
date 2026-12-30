@@ -1,6 +1,6 @@
 # Alderwick Castle
 
-Open `alderwick.brickyard.json` with **Open file** in My sets. Each import creates an editable copy. The set has **2,500 physical pieces**, 2,341 placements, 17 stages and 215 steps. It fits on a 56 × 56 stud base.
+Open `alderwick.brickyard.json` with **Open file** in **Sets**. Each import creates an editable copy. The set has **2,500 physical pieces**, 2,341 placements, 17 stages and 215 steps. It fits on a 56 × 56 stud base.
 
 Choose **Buy bricks** in the guide to see every part on the model, try a replacement and download the Pick a Brick CSV. Check quantities and stock on LEGO.com. The online editor also compares regional LEGO and Brick Service prices part by part. You order and pay on each store’s own site.
 

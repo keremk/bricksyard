@@ -28,7 +28,7 @@ async function start(){
   $('#app').innerHTML=live?.liveShell??(front?homeShell:workspace)
   const canvas=$<HTMLCanvasElement>('#workbench')
   const store=new Projects()
-  // The landing page needs the example, not every saved model. Read My sets
+  // The landing page needs the example, not every saved model. Read them
   // on demand so drafts finished in a different tab also appear immediately.
   const [molds,restored]=await Promise.all([new Molds().ready(),front?undefined:store.restore()])
   const stage=new Stage(canvas,molds)

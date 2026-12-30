@@ -14,9 +14,6 @@ export interface Proposal {
   target:number
   materials:Molds
   open:(model:Project)=>void
-  // Without a build on the table, a design can only become a new set.
-  insert?:(model:Project)=>void
-  blocked:(model:Project)=>string
   data?:unknown
   hash?:string
 }
@@ -34,7 +31,6 @@ export async function assist(options:Proposal) {
   function preview(input:unknown) {
     const model=design(input)
     const info=facts(model)
-    const reason=options.blocked(model)
     const warnings=[
       info.groups>1?number(info.groups)+' separate groups.':'',
       info.singleStudBranches?number(info.singleStudBranches)+(info.singleStudBranches===1?' section rests':' sections rest')+' on a single stud.':'',
@@ -56,10 +52,8 @@ export async function assist(options:Proposal) {
       <p class="proposal-check">${icon('done',16)}Catalog, stud support and overlap checks passed.</p>
       ${warnings.length?`<div class="notice">${warnings.join(' ')}</div>`:''}
       <p>US prices from ${priceDate}. Check stock and physical stability before ordering.</p>
-      ${reason?`<p class="notice">Can’t insert into this set. ${escape(reason)}</p>`:''}
       <div class="actions">
         <button class="soft" type="button" id="proposal-back">Back</button><div class="spacer"></div>
-        ${options.insert?`<button class="outline" type="button" id="insert-proposal" ${reason?'disabled':''}>Insert</button>`:''}
         <button class="primary" type="button" id="accept-proposal">Open as new set</button>
       </div>`,'examine proposal')
     const host=$('#preview-part')
@@ -71,13 +65,6 @@ export async function assist(options:Proposal) {
     })
     observer.observe($('#dialog'),{childList:true,attributes:true,subtree:true})
     $('#proposal-back').onclick=()=>form()
-    const {insert}=options
-    if(insert)$('#insert-proposal').onclick=()=>{
-      if(reason)return
-      dispose()
-      closeDialog()
-      insert(model)
-    }
     $('#accept-proposal').onclick=()=>{
       dispose()
       closeDialog()

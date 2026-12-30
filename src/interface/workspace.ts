@@ -7,11 +7,10 @@ export const workspace=`
   <header id="bar">
     <button class="brand" data-action="landing" aria-label="Bricks Yard home"><img src="${asset('mark.svg')}" alt=""><span>Bricks Yard</span></button>
     <div class="rule"></div>
+    <button id="sets" type="button" class="soft" data-action="sets">Sets</button><span class="slash" aria-hidden="true">/</span>
     <ui-menu-trigger for="files"><button id="title" type="button" aria-label="Project menu"><span id="name"></span>${icon('down',17)}</button></ui-menu-trigger>
     <span id="status" role="status"></span>
     <div class="spacer"></div>
-    <button id="quick-sets" type="button" class="soft" data-action="sets" aria-label="My sets">${icon('folder',17)}<span>My sets</span></button>
-    <button id="quick-new" type="button" class="soft" data-action="start" aria-label="New set">${icon('add',17)}<span>New set</span></button>
     <div class="edits">
       ${button('undo','Undo (⌘Z)','undo')}${button('redo','Redo (⇧⌘Z)','redo')}
     </div>

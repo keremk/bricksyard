@@ -14,7 +14,7 @@ Open [Design with AI](https://bricksyard.app/?design) and describe the set. Sele
 2. **Agree on the arrangement.** A simple 3D sketch shows the sizes, positions and colors of major volumes. Move the tower, change the target or adjust the footprint in chat. Approve the version you want. If you attached a photo, the agent also lists the details it will match and what it will use where the catalog has no such brick. The sketch has no shopping list.
 3. **Watch the build, or leave.** Your approval is the only thing the agent waits for. Keep the preview open and the computer awake, and see [Building while you are away](#building-while-you-are-away). The agent writes named construction sections. The preview rebuilds from catalog parts after each change. If a section breaks, the last good model stays visible and the agent gets a list of the errors to fix.
 4. **Take the set home.** Choose **Open set** on the finished page. Choose **Instructions** to build by section or **Parts list** to check the required elements. Change it with **Modify with AI**, or adjust the bricks yourself. Keep a project file or an interactive HTML copy as a backup.
-5. **Come back for changes.** Choose **Modify with AI** on the latest local copy to include any manual edits. Creating a private copy sends just this model to the connector. Share the generated prompt with your own agent. The original remains in My sets.
+5. **Come back for changes.** Choose **Modify with AI** on the latest local copy to include any manual edits. Creating a private copy sends just this model to the connector. Share the generated prompt with your own agent. The original remains in **Sets**.
 
 | Proposal sent through MCP | Final set from the same project |
 | --- | --- |

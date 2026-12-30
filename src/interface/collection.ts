@@ -17,7 +17,7 @@ export function projects(store:Projects,active:Project|undefined,molds:Molds){
   const entries:{model:Project;saved?:number}[]=[...own,...samples.map(s=>({model:s.make()}))]
   const date=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'})
   const recovery=store.recovery.map((q,i)=>`<button class="option" data-recovery="${i}">${icon('export',16)} Download for review · ${escape(q.name)}</button>`).join('')
-  openDialog('My sets',`<div class="collection-tools">
+  openDialog('Sets',`<div class="collection-tools">
       ${search('set-filter','Find a saved set')}
       <button class="outline" data-action="import">${icon('upload',16)}Open file</button>
       <button class="primary" data-action="new">${icon('add',17)}New set</button>
@@ -33,15 +33,13 @@ export function projects(store:Projects,active:Project|undefined,molds:Molds){
           <span class="set-picture">${icon(count?'cube':'grid',28)}</span>
           <strong>${name}</strong><small>${info}</small>
         </button>
-        <div class="set-options">
-          ${current?`<span class="current-set">${icon('done',14)} Current</span>`:
-            `${count&&active?`<button type="button" class="outline" data-insert="${m.id}" aria-label="Insert ${name}">${icon('add',14)}Insert</button>`:'<span></span>'}
-            ${saved?`<button type="button" aria-label="Delete set" title="Delete ${name}" class="icon danger" data-erase="${m.id}">${icon('delete',16)}</button>`:''}`}
-          ${saved?`<small>${date.format(saved)}</small>`:''}
-        </div></article>`
+        ${current?`<span class="current-set">${icon('done',14)} Current</span>`:
+          saved?`<button type="button" aria-label="Delete set" title="Delete ${name}" class="icon danger" data-erase="${m.id}">${icon('delete',16)}</button>`:''}
+        ${saved?`<small class="set-date">${date.format(saved)}</small>`:''}
+        </article>`
     }).join('')}</div>
     <div class="empty" id="no-sets" hidden>No matching sets</div>
-    <p class="collection-note">${store.canSave?'Saved in this browser.':'Browser storage unavailable. Download your sets before closing this tab.'} ${active?'Open a set to edit it, or use Insert to add a copy to your current build.':'Open a set to edit it. Your first change to a ready-made set saves a copy.'}</p>`,'collection')
+    <p class="collection-note">${store.canSave?'Saved in this browser.':'Browser storage unavailable. Download your sets before closing this tab.'} Open a set to edit it. Your first change to a ready-made set saves a copy.</p>`,'collection')
   const host=$('.project-list')
   const cards=[...host.querySelectorAll<HTMLElement>('.project')]
   const filter=$<HTMLInputElement>('#set-filter')

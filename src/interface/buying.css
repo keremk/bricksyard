@@ -1,6 +1,4 @@
 #bar .buy-button{gap:7px;padding:0 12px}
-@media(max-width:1320px){#bar #quick-new{display:none}}
-@media(max-width:1190px){#bar #quick-sets{display:none}}
 @media(max-width:1050px){#bar .order-button span{display:none}}
 @media(max-width:920px){#bar .guide-button span{display:none}}
 @media(max-width:760px){#bar .buy-button{height:34px;padding:0 8px;font-size:13px;border-radius:8px;gap:4px}}
@@ -60,7 +58,7 @@
 
 /* Buying happens next to the model, never on top of it. */
 #buying{width:clamp(430px,43vw,560px);flex:none;display:flex;flex-direction:column;min-height:0;position:relative;z-index:3;background:var(--panel);border-right:1px solid var(--line);font-size:13.5px;font-variant-numeric:tabular-nums}
-#app.buying :is(#quick-sets,#quick-new,.edits,.split,.order-button,.guide-button,#title svg,#drawer,#tools,.top-left,.bottom-left,#bridge,.zoom .rule,[data-action=full]){display:none}
+#app.buying :is(.edits,.split,.order-button,.guide-button,#title svg,#drawer,#tools,.top-left,.bottom-left,#bridge,.zoom .rule,[data-action=full]){display:none}
 #app.buying #workbench{cursor:grab}
 #app.buying #workbench:active{cursor:grabbing}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
