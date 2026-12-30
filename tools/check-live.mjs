@@ -771,6 +771,7 @@ async function replay(){
 async function editVillage(model){
   await click('#live-open')
   await see('#modify')
+  await ready()
   await click('#modify')
   await page.fill('#wish','Change the first glazed window at the left of the foundation to dark green. Preserve every other detail.')
   await click('#target-toggle')
@@ -795,6 +796,7 @@ async function editVillage(model){
   step('A 2,500-piece set stayed on screen and took exactly one requested window change, without a layout')
   await click('#live-open')
   await see('#modify')
+  await ready()
   const downloading=page.waitForEvent('download')
   await exporting('portable')
   const file=await downloading
