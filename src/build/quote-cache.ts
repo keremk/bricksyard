@@ -1,4 +1,4 @@
-import { z } from 'zod/v4'
+import { z } from './zod.ts'
 import { exclusion,servicePlan } from './brick-quote.ts'
 import { parts } from '../catalog/parts.ts'
 import type { Order } from './shopping.ts'

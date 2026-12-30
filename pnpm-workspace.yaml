@@ -1,0 +1,19 @@
+# Dependency rules, the same as in Renku Studio. AGENTS.md explains how to work
+# with them and tests/supply-chain.test.mjs keeps them in place. They need the
+# pnpm version pinned in package.json. Older ones ignore them without a warning.
+
+# Wait seven days before using a new version. Most malicious releases are found
+# and removed sooner. Fail instead of falling back to a newer one.
+minimumReleaseAge: 10080
+minimumReleaseAgeStrict: true
+minimumReleaseAgeIgnoreMissingTime: false
+# Check every entry in the lockfile again, whoever wrote it.
+trustLockfile: false
+# Only the registry may supply the packages that our packages depend on.
+blockExoticSubdeps: true
+# No package may run code while it installs. Both of these work without it.
+allowBuilds:
+  esbuild: false
+  workerd: false
+saveExact: true
+verifyDepsBeforeRun: warn

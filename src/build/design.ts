@@ -1,4 +1,4 @@
-import { z } from 'zod/v4'
+import { z } from './zod.ts'
 import { blank,maximum,maximumArea,workspace,designFormat,type Piece,type Project } from '../project/format.ts'
 import { item,library,matches,shade,storeShade,sku,choices,figureSlots,canLight } from '../catalog/parts.ts'
 import { checked } from '../catalog/stock.ts'
