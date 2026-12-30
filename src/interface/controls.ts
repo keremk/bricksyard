@@ -107,6 +107,7 @@ export const modal=`<ui-dialog id="dialog"><ui-dialog-backdrop hidden></ui-dialo
 export function openDialog(title:string,html:string,style='',focus='content') {
   $('ui-dialog-title').textContent=title
   $('ui-dialog-content').className='modal '+style
+  $('ui-dialog-content').style.translate=''
   $('ui-dialog-content').setAttribute('initial-focus',focus)
   $('#modal-content').innerHTML=html
   $<UiDialogElement>('#dialog').open=true

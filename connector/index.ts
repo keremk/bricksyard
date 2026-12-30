@@ -37,8 +37,8 @@ export default {
         return brickQuote(request, async () => (await env.NEW.limit({ key: 'quote:' + address })).success, fetch);
       }
       if (draft[1] === 'fork' && request.method === 'POST') {
-        // Only a deliberate "Create private copy" in the website can start from
-        // a browser project. No local inventory, history or other projects.
+        // Only opening an AI app from the website sends the set on the table, or an
+        // empty one for a new design. No local inventory, history or other projects.
         if (!request.headers.get('Content-Type')?.startsWith('application/json')) return plain('Expected JSON',415);
         const bytes=Number(request.headers.get('Content-Length')??'0');
         if (!bytes || bytes>1_300_000) return plain('Invalid project size',413);
@@ -51,9 +51,10 @@ export default {
           const rule=input.source?input.policy:seed.limit?'at-most':'about';
           if(!Number.isSafeInteger(target)||!target||target<1||target>10_000||
             rule!=='exact'&&rule!=='at-most'&&rule!=='about')return plain('Check the new piece target.',400);
-          const info=await create({env,rooms,site,address,agent:''},seed.name,target,rule,seed,input.handoff===true);
+          const info=await create({env,rooms,site,address},seed.name,target,rule,
+            {seed:seed.pieces.length?seed:undefined,handoff:input.handoff===true});
           return Response.json(info,{headers:{'Cache-Control':'no-store'}});
-        } catch { return plain('Unable to start a private copy. Check the project and try again later.',400) }
+        } catch { return plain('Unable to hand over this set. Check the project and try again later.',400) }
       }
       if (request.headers.get('Upgrade') !== 'websocket') return plain('Expected a WebSocket', 426);
       if (!(await env.CALLS.limit({ key: 'app:' + draft[1] + address })).success) return plain('Too many requests', 429);

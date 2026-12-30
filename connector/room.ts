@@ -24,7 +24,7 @@ interface Locks {
   app: string;
   // The app's key follows from the tool's, so the tool can always give the owner their link.
   linked?: boolean;
-  // Only for unclaimed private copies. The code itself never enters storage.
+  // Only until an agent claims the draft. The code itself never enters storage.
   handoff?: {key:string;salt:string;until:number};
 }
 interface Asked {
@@ -133,9 +133,14 @@ export class Room extends DurableObject {
     );
   }
 
-  async create(id:string,title:string,locks:Locks,target:number,policy:Policy,seed?:Project) {
+  async create(id:string,title:string,locks:Locks,target:number,policy:Policy,seed?:Project,by?:Head['by']) {
     if (this.head) throw Error('This project already exists.');
-    const head:Head={id,title,target,policy,revision:0,phase:'brief',about:'Waiting for the first layout.',seeded:!!seed};
+    // A draft from the website waits until an agent claims it.
+    const head:Head={id,title,target,policy,revision:0,phase:'brief',about:'Waiting for the first layout.',seeded:!!seed,
+      by,joined:!locks.handoff};
+    // The owner already has this set, so there is no layout to agree on first.
+    if(seed)head.approved=0;
+    else if(locks.handoff)head.untitled=true;
     this.table();
     const {kv}=this.ctx.storage;
     kv.put('locks',locks);
@@ -220,15 +225,20 @@ export class Room extends DurableObject {
     return attempt(()=>this.state(this.enter(key)));
   }
   // Check and consume in one synchronous operation, even if two tabs claim at once.
-  claim(key:string) {
+  claim(key:string,by?:Head['by']) {
     return attempt(()=>{
       const {kv}=this.ctx.storage;
       const locks=kv.get<Locks>('locks');
       const pass=locks?.handoff;
       if(!locks||!pass||pass.until<=Date.now()||!same(pass.key,key))
-        return refuse('This one-time code is invalid, expired or already used. Use the project returned on first use, or create a fresh private copy in Bricks Yard.');
+        return refuse('This one-time code is invalid, expired or already used. Use the project returned on first use, or ask the owner to choose Modify with AI again.');
       delete locks.handoff;
       kv.put('locks',locks);
+      const head=this.head!;
+      head.joined=true;
+      if(by)head.by=by;
+      kv.put('head',head);
+      this.send({type:'joined',by});
       return {salt:pass.salt};
     });
   }
@@ -277,10 +287,15 @@ export class Room extends DurableObject {
       return this.state(head);
     });
   }
-  propose(key:string,layout:Layout,target?:number,policy?:Policy,base?:number,by?:Head['by']) {
+  propose(key:string,layout:Layout,target?:number,policy?:Policy,base?:number,by?:Head['by'],title?:string) {
     return attempt(()=>{
       const head=this.enter(key);
       this.base(head,base);
+      if(head.untitled){
+        if(!title)return refuse('This set has no name yet. Send a short title with the layout.');
+        head.title=title;
+        delete head.untitled;
+      }
       // A moved tower doesn't change the reference. Keep both lists until new ones arrive.
       head.layout={...layout,features:layout.features??head.layout?.features,sections:layout.sections??head.layout?.sections};
       if(by)head.by=by;
@@ -297,6 +312,8 @@ export class Room extends DurableObject {
     return attempt(()=>{
       const head=this.enter(key);
       if(head.approved===revision)return this.state(head);
+      // An existing set is open for changes, unless a new layout still needs a yes.
+      if(head.seeded&&head.approved!==undefined)return this.state(head);
       if(!head.layout||head.phase!=='layout')return refuse('Propose a layout and ask the owner to approve it first.');
       this.base(head,revision);
       head.approved=revision;
@@ -336,7 +353,7 @@ export class Room extends DurableObject {
   private async put(key:string,name:string,text:string|undefined,about:string,base?:number,restore?:number,edits?:Edit[]) {
     const head=this.enter(key);
     this.base(head,base);
-    if(!head.approved||!['building','finished'].includes(head.phase))
+    if(head.approved===undefined||!(head.seeded||['building','finished'].includes(head.phase)))
       return refuse('Ask the owner to approve the latest layout in chat, then call start_build.');
     if(!fileName.test(name))return refuse('Use a name like 01-base.js or shared/trees.js.');
     this.table();

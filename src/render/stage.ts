@@ -61,6 +61,8 @@ export class Stage {
   private settling=0
   private invalidate=true
   private animation=0
+  private news:ReadonlySet<number>=new Set()
+  private glowing=0
   private angle=0
   private still?:{done:(blob:Blob)=>void;fail:(err:Error)=>void}
   miniature=false
@@ -98,7 +100,7 @@ export class Stage {
     this.nav.camera.aspect=w/h
     this.nav.camera.updateProjectionMatrix()
     if(this.guide&&this.guideRefit)this.guideRefit()
-    else if(!this.nav.touched||this.nav.showcase)this.fit()
+    else if(!this.nav.touched||this.nav.showcase&&!this.nav.steady)this.fit()
     this.request()
   }
   // How large things are drawn, to compare one layout with the next.
@@ -106,13 +108,14 @@ export class Stage {
   fit(view:View|'current'='home'){
     this.nav.fit(this.pieces,view,false,this.sketch?.volumes)
   }
-  propose(layout:Layout){
-    this.show([])
-    this.sketch=massing(layout)
+  // Sketch a new layout, on its own or over the set that it would change.
+  propose(layout:Layout,over:Piece[]=[]){
+    this.show(over)
+    this.sketch=massing(layout,!!over.length)
     this.scene.add(this.sketch.group)
     const height=Math.max(...layout.blocks.map(v=>v.y+v.h))*pitch
     this.light.frame(new T.Vector3(layout.width/2,height/2,layout.depth/2),Math.hypot(layout.width,layout.depth,height)*.58)
-    this.fit()
+    if(!over.length||!this.nav.touched)this.fit()
     this.request()
   }
   focus(p:Piece) {
@@ -322,6 +325,30 @@ export class Stage {
     this.request()
     return boxes
   }
+  // Light up what has just arrived, then let the real colors return.
+  welcome(ids:ReadonlySet<number>){
+    cancelAnimationFrame(this.glowing)
+    this.news=ids
+    if(!ids.size)return
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches
+    let start=0
+    // A page in the background gets no frames, so this waits until someone looks.
+    const frame=(now:number)=>{
+      start||=now
+      const t=Math.min(1,(now-start)/2200)
+      if(t<1){
+        const strength=still?.5:.72*(1-t)**1.6
+        for(const id of ids)this.tint(id,focusColor,strength)
+        this.glowing=requestAnimationFrame(frame)
+      }else this.settle()
+      this.request()
+    }
+    this.glowing=requestAnimationFrame(frame)
+  }
+  private settle(){
+    for(const id of this.news)this.tint(id)
+    this.news=new Set()
+  }
   hover(id:number){
     if(id===this.hovered)return
     if(!this.selected.has(this.hovered))this.tint(this.hovered)
@@ -393,6 +420,11 @@ export class Stage {
   inspectModel(ask:Extract<Ask,{kind:'look'}>,part?:Piece[]){
     const whole=this.pieces
     const original=this.nav.save('Owner'),touched=this.nav.touched,distance=this.nav.homeDistance,level=this.lightLevel
+    // The agent gets the whole picture in the real colors, wherever the owner sees the set.
+    const {showcase,camera}=this.nav,aside=camera.view?.enabled?{...camera.view}:undefined
+    this.nav.showcase=undefined
+    camera.clearViewOffset()
+    for(const id of this.news)this.tint(id)
     const draw=()=>{
       const dist=this.nav.controls.getDistance()
       this.light.workDistance(dist)
@@ -417,6 +449,8 @@ export class Stage {
     }finally{
       if(part)this.show(whole)
       if(level!==this.lightLevel)this.lightAt(level)
+      this.nav.showcase=showcase
+      if(aside)camera.setViewOffset(aside.fullWidth,aside.fullHeight,aside.offsetX,aside.offsetY,aside.width,aside.height)
       this.nav.go(original)
       this.nav.touched=touched
       this.nav.homeDistance=distance

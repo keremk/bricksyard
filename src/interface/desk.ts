@@ -408,7 +408,7 @@ export class Desk {
     switch(key){
       case 'landing':if(location.protocol==='file:')this.action('open',el);else location.assign('./');break
       case 'design':designWithAI();break
-      case 'modify':designWithAI(d.count?model:undefined,model.target);break
+      case 'modify':designWithAI(d.count?model:undefined,model.target,stage.nav.save('Before changing'));break
       case 'home':stage.fit();break
       case 'fit':stage.fit('current');break
       case 'top':stage.fit('top');break

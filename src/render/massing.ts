@@ -5,7 +5,8 @@ import { pitch } from '../project/format.ts'
 
 // These are intentionally plain volumes. No bill of materials, purchase action or
 // instructions exist until the individual catalog placements have been checked.
-export function massing(layout:Layout){
+// Over an existing set they are see-through, so that it stays recognizable.
+export function massing(layout:Layout,over=false){
   const group=new T.Group()
   const pieces:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>[]=[]
   const volumes:Block[]=[]
@@ -13,8 +14,8 @@ export function massing(layout:Layout){
     const {w,d,x,z,y,color}=v,h=v.h*pitch
     volumes.push(v)
     const mesh=(g:T.BufferGeometry,c:string,yOffset:number)=>{
-      const m=new T.Mesh(g,new T.MeshStandardMaterial({color:c,roughness:.52}))
-      m.castShadow=m.receiveShadow=true
+      const m=new T.Mesh(g,new T.MeshStandardMaterial({color:c,roughness:.52,...(over?{transparent:true,opacity:.42,depthWrite:false}:{})}))
+      m.castShadow=m.receiveShadow=!over
       m.position.set(x+w/2,y*pitch+yOffset,z+d/2)
       pieces.push(m);group.add(m)
     }

@@ -49,7 +49,11 @@ export interface Report {
 export interface Head {
   id:string
   by?:'Claude'|'Codex'|'ChatGPT'
+  // Whether an agent has picked up a draft that the website started
+  joined?:boolean
   title:string
+  // The agent names a set that starts from an empty table
+  untitled?:boolean
   target:number
   policy:Policy
   revision:number
@@ -80,6 +84,7 @@ export type Answer=
 export type ToApp=
   |{type:'draft';draft:Head;names:[string,number][];files:Record<string,Source>;seed?:Project}
   |{type:'ask';id:string;ask:Ask;revision:number}
+  |{type:'joined';by?:Head['by']}
 export type FromApp=
   |{type:'hello';key:string;visible:boolean;have?:Record<string,number>;seeded?:boolean}
   |{type:'seen';visible:boolean}

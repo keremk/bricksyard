@@ -1,50 +1,25 @@
-// Same three steps as Trainset: describe the set, connect once, send in the chosen app.
-import type { Project } from '../project/format.ts'
-import { quantity } from '../project/draft.ts'
+// Describe the set and open it in an AI app. The app gets a window of its own, and
+// this one goes on to show the set. Connecting an app is asked for once.
+import { blank,type Project,type Shot } from '../project/format.ts'
 import { connectedApps,rememberApp,type App } from '../project/connected.ts'
-import { $,escape,openDialog,dialogOpen,number,picker,type UiSelectElement } from '../interface/controls.ts'
+import { $,closeDialog,escape,openDialog,dialogOpen,number,picker,type UiSelectElement } from '../interface/controls.ts'
 import { icon } from '../interface/icons.ts'
+import { draftLink } from '../live/connection.ts'
+import { apps,appOf,online,web } from './apps.ts'
+import { keepLaunch,openBeside } from './launch.ts'
 import './design.css'
 
-// Cloud sessions can't reach the owner's localhost, even when the editor runs locally.
-const address='https://bricksyard.app/mcp'
-const web='target="_blank" rel="noopener noreferrer"'
-const copy=(text:string)=>`<span class="copy-field"><code>${text}</code><button type="button" class="icon" data-copy="${text}" aria-label="Copy ${text}" title="Copy">${icon('copy',17)}</button></span>`
-const apps:{id:App;name:string;open:string;first?:string;connect:string}[]=[
-  {
-    id:'claude',name:'Claude Code',open:'https://claude.ai/code/new?q=',
-    first:'Choose <b>No repository</b>.',
-    connect:`<p><a class="primary" data-add ${web} href="https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=Bricks%20Yard&amp;connectorUrl=${encodeURIComponent(address)}">Add to Claude</a></p>
-      <p>Choose <b>Add</b> there, then come back.</p>`
-  },
-  {
-    id:'chatgpt',name:'ChatGPT',open:'https://chatgpt.com/?prompt=',
-    connect:`<ol><li>In <a href="https://chatgpt.com/plugins" ${web}>ChatGPT Plugins</a>, press plus and choose <b>Add custom MCP server</b>.</li>
-      <li>Enter ${copy(address)}</li>
-      <li>Choose <b>Create as a plugin</b>, then install it.</li></ol>`
-  },
-  {
-    id:'claude-code',name:'Claude Code CLI',open:'claude-cli://open?q=',
-    connect:`<p>Run this in a terminal.</p>${copy('claude mcp add --transport http --scope user bricks-yard '+address)}`
-  },
-  {
-    id:'codex',name:'Codex',open:'codex://new?prompt=',
-    connect:`<p>Run this in a terminal.</p>${copy('codex mcp add bricks-yard --url '+address)}
-      <p>Or in <b>Settings</b>, <b>MCP servers</b>, add a <b>Streamable HTTP</b> server.</p>${copy(address)}`
-  }
-]
 const ideas=[
   ['My photo','Follow the reference image I’m attaching. '],
   ['Hill town','An Italian hill town with a stairway down to the sea, a small harbor café and boats.'],
   ['Space station','A modular lunar greenhouse with a research rover, glowing airlocks and two astronauts.'],
   ['Tree house','A forest hideaway with a canopy walkway, a creek and a tree house with a reading nook.']
 ]
-type Step='wish'|'connect'|'sent'
-interface PrivateCopy {handoff:string;link:string}
-// Like Trainset’s reusable dialog, keep an unfinished request in this tab only.
-let last:{id?:string;wish:string;sent:string;count:string;rule:string;app:App}|undefined
+type Step='wish'|'connect'
+// Keep an unfinished request in this tab only.
+let last:{id?:string;wish:string;count:string;rule:string;app:App}|undefined
 
-export function designWithAI(source?:Project,initial=2500){
+export function designWithAI(source?:Project,initial=2500,shot?:Shot){
   if(location.protocol==='file:'){
     openDialog('Design with AI',`<p>Export a project file and open it in Sets on the website. Then choose Modify with AI.</p>
       <div class="actions"><a class="primary" href="https://bricksyard.app/?design" ${web}>Open Bricks Yard ${icon('right',16)}</a></div>`)
@@ -53,13 +28,13 @@ export function designWithAI(source?:Project,initial=2500){
   const title=source?'What would you like to change?':'What would you like to build?'
   const desktop=matchMedia('(hover: hover)').matches
   const previous=last?.id===source?.id?last:undefined
-  let app=apps[0],linked:PrivateCopy|undefined
-  let sent=previous?.sent??''
+  let app=appOf(connectedApps()[0]??previous?.app??'claude')
+  let choosing=!connectedApps().length,busy=false
   openDialog(title,`<div id="agent-form">
     <section data-step="wish">
       <textarea id="wish" rows="4" maxlength="1200" aria-label="${title}" placeholder="${source?'Give the houses green shutters and add a flower stall.':'Describe the scene, its style and the details you want'}"></textarea>
       <div class="wish-ideas">
-        ${source?`<span class="source-name">${icon('brick',18)}<strong>${escape(source.name)}</strong> · ${number(quantity(source))} pieces</span>`:
+        ${source?`<span class="source-name">${icon('brick',18)}<strong>${escape(source.name)}</strong></span>`:
           ideas.map(([name],i)=>`<button type="button" data-idea="${i}">${name}</button>`).join('')}
         <button type="button" id="target-toggle" aria-expanded="false" aria-controls="wish-target"><span></span>${icon('down',14)}</button>
       </div>
@@ -72,66 +47,43 @@ export function designWithAI(source?:Project,initial=2500){
       <div class="agent-choice" role="group" aria-label="AI app">
         ${apps.map(a=>`<button type="button" data-app="${a.id}">${a.name}</button>`).join('')}
       </div>
-      ${source?'<button type="button" class="primary" id="prepare-copy">Create private copy</button>':''}
-      <a class="primary" data-go></a><button type="button" class="primary" id="connect-app"></button>
+      <button type="button" class="primary" id="go"></button>
+      <button type="button" id="other-app">Use another app</button>
     </section>
     <section data-step="connect" hidden>
       ${apps.map(a=>`<div data-connect="${a.id}">${a.connect}</div>`).join('')}
-      <div class="actions"><button type="button" class="soft" data-back>Back</button><a class="soft" data-go></a></div>
+      <div class="actions"><button type="button" class="soft" data-back>Back</button>
+        <button type="button" id="connected"></button><a class="primary" id="add" ${web}>Add to Claude</a></div>
     </section>
-    <section data-step="sent" hidden>
-      <p id="next"></p>
-      <p>Request missing? <button type="button" class="link" id="copy-wish">Copy your request</button></p>
-      <p>Bricks Yard missing? <button type="button" class="link" id="connect-again">Connect again</button></p>
-    </section>
-    <a id="follow-link" hidden ${web}>Open private preview ${icon('right',15)}</a>
     <p id="agent-status" role="status" hidden></p>
     <textarea id="prompt-text" hidden readonly aria-label="Text to copy"></textarea>
   </div>`,'design-dialog',desktop?'#wish':'content')
 
   const form=$('#agent-form'),wish=$<HTMLTextAreaElement>('#wish'),count=$<HTMLInputElement>('#wish-count')
-  const rule=$<UiSelectElement>('#wish-rule'),setup=$('#connect-app'),toggle=$('#target-toggle'),budget=$('#wish-target')
-  const prepare=form.querySelector<HTMLButtonElement>('#prepare-copy')
-  const status=$('#agent-status'),text=$<HTMLTextAreaElement>('#prompt-text'),follow=$<HTMLAnchorElement>('#follow-link')
+  const rule=$<UiSelectElement>('#wish-rule'),toggle=$('#target-toggle'),budget=$('#wish-target')
+  const go=$<HTMLButtonElement>('#go'),connected=$<HTMLButtonElement>('#connected'),add=$<HTMLAnchorElement>('#add')
   const every=<E extends HTMLElement>(selector:string)=>form.querySelectorAll<E>(selector)
   wish.value=previous?.wish??''
   count.value=previous?.count??String(source?.target??initial)
   rule.value=previous?.rule??(source?.limit?'at-most':'about')
-  function remember(){
-    last={id:source?.id,wish:wish.value,sent,count:count.value,rule:String(rule.value),app:app.id}
-  }
-  function request(){
+  const known=()=>connectedApps().includes(app.id)
+  const announce=announcer(form)
+  function request(code:string){
     const goal=rule.value==='exact'?'exactly':rule.value==='at-most'?'at most':'about'
     const size=goal+' '+count.valueAsNumber+(count.valueAsNumber===1?' piece':' pieces')
     const idea=wish.value.trim()
-    const intro=linked?'modify my private copy. Keep other details intact. '+(idea||'Ask me what I want to change.'):
+    const intro=source?'change my set. Keep everything else as it is. '+(idea||'Ask me what I want to change.'):
       idea?'design this brick set: '+idea:'design a brick set with me.'
     // Let an explicit count in the brief take precedence over the suggested size.
-    const sized=rule.value==='about'&&count.valueAsNumber===initial&&/\d[\d,.]*[\s-]*(pieces?|bricks?|parts?)\b/i.test(idea)
+    const sized=rule.value==='about'&&(source?count.valueAsNumber===source.target:
+      count.valueAsNumber===initial&&/\d[\d,.]*[\s-]*(pieces?|bricks?|parts?)\b/i.test(idea))
     return 'Use the Bricks Yard connector to '+intro+(sized?'':'\nUse '+size+'.')+
-      '\nSend me the preview link first, so I can follow along.'+
-      (linked?'\nMy one-time project value is '+linked.handoff:'')
+      '\nStart with get_status. My one-time project value is '+code
   }
-  function clear(){
-    status.hidden=true
-    text.hidden=true
-    text.value=''
-  }
-  function announce(message:string,warning=false){
-    status.hidden=false
-    status.textContent=message
-    status.classList.toggle('warning',warning)
-  }
-  function link(){
-    const valid=count.validity.valid&&(!source||linked)
+  function update(){
     const label=rule.value==='exact'?'Exactly ':rule.value==='at-most'?'At most ':''
     $('span',toggle).textContent=count.validity.valid?label+number(count.valueAsNumber)+(count.valueAsNumber===1?' piece':' pieces'):'Pieces'
-    for(const a of every<HTMLAnchorElement>('[data-go]')){
-      if(valid)a.href=app.open+encodeURIComponent(request())
-      else a.removeAttribute('href')
-      a.setAttribute('aria-disabled',String(!valid))
-    }
-    remember()
+    last={id:source?.id,wish:wish.value,count:count.value,rule:String(rule.value),app:app.id}
   }
   function targets(open:boolean){
     if(!open&&!count.reportValidity())return
@@ -144,127 +96,155 @@ export function designWithAI(source?:Project,initial=2500){
   $('#target-done').onclick=()=>targets(false)
   count.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();targets(false)}}
 
+  // An app that worked before is one press away. The others wait behind a link.
   function choose(id:App){
-    app=apps.find(a=>a.id===id)!
-    const connected=connectedApps().includes(id)
+    app=appOf(id)
     for(const b of every('[data-app]'))b.setAttribute('aria-pressed',String(b.dataset.app===id))
     for(const how of every('[data-connect]'))how.hidden=how.dataset.connect!==id
-    for(const a of every<HTMLAnchorElement>('[data-go]')){
-      a.textContent='Open in '+app.name
-      // Only a website needs another tab. A desktop app handles its own link.
-      a.target=app.open.startsWith('https:')?'_blank':''
-      a.rel='noopener noreferrer'
-    }
-    setup.textContent='Connect '+app.name
-    const needsCopy=!!source&&!linked
-    if(prepare)prepare.hidden=!needsCopy
-    $('[data-step=wish] [data-go]',form).hidden=needsCopy||!connected
-    setup.hidden=needsCopy||connected
-    clear()
-    link()
+    $('.agent-choice',form).hidden=!choosing
+    $('#other-app').hidden=choosing
+    label()
+    announce('')
+    update()
   }
-  // Give exactly one action the accent color. Once Add has been followed, the
-  // next action in this tab is Open, even if the owner already had a connector.
-  function emphasize(tried:boolean){
-    const add=$('[data-add]',form),go=$('.actions [data-go]',form)
-    const first=app.id==='claude'&&!tried
-    add.className=first?'primary':'soft'
-    go.className=first?'soft':'primary'
+  function label(){
+    go.innerHTML=busy?'Opening '+app.name+'…':known()?`Open in ${app.name} ${icon('open',17)}`:'Continue with '+app.name
+    // Until Claude has been asked, adding the connector comes first.
+    const adding=!!app.add&&!known()
+    add.hidden=!adding
+    if(app.add)add.href=app.add
+    connected.className=adding?'soft':'primary'
+    connected.textContent=busy?'Opening…':adding?'Already added':'Open in '+app.name
+    go.disabled=connected.disabled=busy
   }
   function show(step:Step){
-    clear()
+    announce('')
     for(const section of every('[data-step]'))section.hidden=section.dataset.step!==step
-    $('ui-dialog-title').textContent={wish:title,connect:'Connect '+app.name,sent:'Send it in '+app.name}[step]
+    $('ui-dialog-title').textContent=step==='wish'?title:'Connect '+app.name
     $('#modal-content').scrollTop=0
-    emphasize(false)
   }
-  function connect(){
-    if(!count.reportValidity())return
-    show('connect')
-    $(`[data-connect="${app.id}"] :is(a,button)`,form).focus()
-  }
-  wish.oninput=link
-  count.oninput=rule.onchange=()=>{
-    // A prepared copy is tied to a specific budget.
-    if(linked){linked=undefined;follow.hidden=true;choose(app.id)}
-    else link()
-  }
+  wish.oninput=update
+  count.oninput=rule.onchange=update
   for(const b of every('[data-idea]'))b.onclick=()=>{
     const idea=ideas[Number(b.dataset.idea)][1]
-    const own=wish.value.trim()&&wish.value!==sent&&!ideas.some(([,example])=>example.trim()===wish.value.trim())
+    const own=wish.value.trim()&&!ideas.some(([,example])=>example.trim()===wish.value.trim())
     const next=own?wish.value.trimEnd()+'\n'+idea:idea
     if(next.length<=wish.maxLength)wish.value=next
     else announce('There isn’t room for another example.',true)
     if(desktop)wish.focus()
-    link()
+    update()
   }
   for(const b of every('[data-app]'))b.onclick=()=>choose(b.dataset.app as App)
-  setup.onclick=$('#connect-again').onclick=connect
-  $('[data-add]',form).onclick=()=>emphasize(true)
-  $('[data-back]',form).onclick=()=>{
+  $('#other-app').onclick=()=>{
+    choosing=true
     choose(app.id)
-    show('wish')
-    if(desktop)wish.focus()
-    else $('[aria-pressed=true]',form).focus()
+    $('[aria-pressed=true]',form).focus()
   }
-  for(const a of every<HTMLAnchorElement>('[data-go]'))a.onclick=e=>{
-    if(!count.reportValidity()||!a.href){e.preventDefault();return}
+  // We can't look into someone's Claude account. Whoever went to add the connector
+  // once has it, and the live page offers this again if nothing arrives.
+  add.onclick=e=>{
+    addBeside(e,add)
     rememberApp(app.id)
-    sent=wish.value
-    remember()
-    $('#next').innerHTML=[
-      app.first,
-      /\b(drawing|sketch|photo|picture|image)s?\b/i.test(wish.value)&&'Attach your image.',
-      app.name+' then gives you a link to watch your set take shape here.'
-    ].filter(Boolean).join(' ')
-    show('sent')
-    $('#copy-wish').focus()
+    label()
   }
-  async function copyText(value:string){
-    try{
-      await navigator.clipboard.writeText(value)
-      announce('Copied')
-    }catch{
-      text.hidden=false
-      text.value=value
-      text.focus()
-      text.select()
-      announce('Copy the selected text.')
-    }
+  $('[data-back]',form).onclick=()=>{
+    show('wish')
+    choose(app.id)
+    if(desktop)wish.focus()
   }
-  for(const b of every('[data-copy]'))b.onclick=()=>copyText(b.dataset.copy!)
-  $('#copy-wish').onclick=()=>copyText(request())
+  copies(form,announce)
 
-  // Only an explicit copy shares this set. Neither the model nor a durable edit
+  // Opening the app is what shares this set. Neither the model nor a durable edit
   // credential goes into a browser launch URL.
-  if(prepare&&source)prepare.onclick=async()=>{
-    if(!count.reportValidity())return
-    prepare.disabled=count.disabled=rule.disabled=true
-    prepare.textContent='Creating private copy…'
+  async function launch(){
+    if(busy||!count.reportValidity())return
+    const target=app
+    const beside=online(target)?openBeside(target.name):undefined
+    busy=true
+    label()
+    announce('')
     try{
-      const body=JSON.stringify({source,target:count.valueAsNumber,policy:rule.value,handoff:true})
+      const body=JSON.stringify({source:source??blank('New set',count.valueAsNumber),target:count.valueAsNumber,policy:rule.value,handoff:true})
       const path=import.meta.env.DEV?'/connect/fork?cloud':'/connect/fork'
       const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body})
       if(!response.ok)throw Error()
-      const result=await response.json() as PrivateCopy
-      if(!result.handoff||!result.link)throw Error()
-      if(!dialogOpen()||!form.isConnected)return
-      linked=result
-      follow.href=result.link
-      follow.hidden=false
-      choose(app.id)
-      if(!setup.hidden)connect()
-      else $('[data-step=wish] [data-go]',form).focus()
+      const result=await response.json() as {handoff:string;link:string}
+      const address=new URL(result.link),draft=draftLink(address.hash)
+      if(!result.handoff||!draft)throw Error()
+      // Closing the dialog in the meantime calls it off.
+      if(!dialogOpen()||!form.isConnected){beside?.close();return}
+      const text=request(result.handoff)
+      rememberApp(target.id)
+      keepLaunch({draft:draft.id,app:target.id,request:text,opened:!!beside,covered:beside?.covered??0,
+        photo:/\b(drawing|sketch|photo|picture|image)s?\b/i.test(wish.value),
+        source:source?.id,shot,back:source?location.pathname+location.search:undefined})
+      beside?.go(target.open+encodeURIComponent(text))
+      closeDialog()
+      // The development site can show a draft of the public connector, too.
+      const cloud=import.meta.env.DEV&&address.hostname==='bricksyard.app'
+      location.assign('./'+(cloud?'?cloud':'')+address.hash)
     }catch{
-      announce('Couldn’t create a private copy. Try again in a moment.',true)
+      beside?.close()
+      announce('Couldn’t open '+target.name+'. Try again in a moment.',true)
     }finally{
-      prepare.disabled=count.disabled=rule.disabled=false
-      prepare.textContent='Create private copy'
+      busy=false
+      label()
     }
   }
-  choose(connectedApps()[0]??previous?.app??'claude')
+  go.onclick=()=>{
+    if(!count.reportValidity())return
+    if(known()){void launch();return}
+    show('connect')
+    $(app.add?'#add':`[data-connect="${app.id}"] :is(a,button)`,form).focus()
+  }
+  connected.onclick=()=>void launch()
+  choose(app.id)
   show('wish')
   if(!count.validity.valid)targets(true)
   // The dialog may already be open when coming from How it works or Sets.
   if(desktop)wish.focus()
+}
+
+// Claude's own page to add the connector goes beside this window as well, and the
+// dialog moves out of its way. If the browser blocks it, the link opens a tab.
+function addBeside(e:MouseEvent,add:HTMLAnchorElement){
+  if(e.metaKey||e.ctrlKey||e.shiftKey)return
+  const beside=openBeside('Claude')
+  if(!beside)return
+  e.preventDefault()
+  beside.go(add.href)
+  const dialog=add.closest<HTMLElement>('.design-dialog')!
+  const {left,right}=dialog.getBoundingClientRect()
+  const hidden=right+14-(innerWidth-beside.covered)
+  if(beside.covered&&hidden>0)dialog.style.translate=-Math.min(hidden,left-14)+'px'
+}
+// Also for the setup steps that the live page shows
+export function connectApp(id:App){
+  const {name,connect,add}=appOf(id)
+  openDialog('Connect '+name,`<div id="agent-form">${connect}
+    ${add?`<div class="actions"><span></span><a class="primary" id="add" href="${escape(add)}" ${web}>Add to Claude</a></div>`:''}
+    <p id="agent-status" role="status" hidden></p><textarea id="prompt-text" hidden readonly aria-label="Text to copy"></textarea></div>`,'design-dialog')
+  const form=$('#agent-form')
+  if(add)$<HTMLAnchorElement>('#add').onclick=e=>addBeside(e,e.currentTarget as HTMLAnchorElement)
+  copies(form,announcer(form))
+}
+type Announce=(message:string,warning?:boolean,copy?:string)=>void
+function announcer(form:HTMLElement):Announce{
+  const status=$('#agent-status',form),text=$<HTMLTextAreaElement>('#prompt-text',form)
+  return (message,warning=false,copy='')=>{
+    status.hidden=!message
+    status.textContent=message
+    status.classList.toggle('warning',warning)
+    text.hidden=!copy
+    text.value=copy
+    if(copy){text.focus();text.select()}
+  }
+}
+function copies(form:HTMLElement,announce:Announce){
+  for(const b of form.querySelectorAll<HTMLElement>('[data-copy]'))b.onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(b.dataset.copy!)
+      announce('Copied')
+    }catch{announce('Copy the selected text.',false,b.dataset.copy)}
+  }
 }

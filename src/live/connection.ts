@@ -9,12 +9,15 @@ export interface Listener {
   change:(draft:Design,signal:AbortSignal)=>Promise<void>
   ask:(ask:Ask)=>Promise<Answer>|Answer
   state:(state:State)=>void
+  joined?:(by:Design['by'])=>void
 }
 
 // One page can only follow its own draft. Reconnect with the revision of each
 // source file. On a replacement, cancel work on the old assembly immediately.
 export function follow(link:{id:string;key:string},listener:Listener) {
-  const origin=local()?'ws://127.0.0.1:5193':location.protocol.replace('http','ws')+'//'+location.host
+  // In development, a draft that a cloud chat works on lives on the public connector.
+  const cloud=import.meta.env?.DEV&&new URLSearchParams(location.search).has('cloud')
+  const origin=local()&&!cloud?'ws://127.0.0.1:5193':location.protocol.replace('http','ws')+'//'+location.host
   let socket:WebSocket|undefined,draft:Design|undefined,retries=0,stopped=false,timer=0,heartbeat=0,heard=0
   let busy=Promise.resolve(),failure='',controller:AbortController|undefined
   const send=(message:FromApp)=>{
@@ -32,6 +35,11 @@ export function follow(link:{id:string;key:string},listener:Listener) {
       send({type:'answer',id:msg.id,revision:msg.revision,answer})
       return
     }
+    if(msg.type==='joined'){
+      if(draft)Object.assign(draft,{joined:true,by:msg.by??draft.by})
+      listener.joined?.(msg.by)
+      return
+    }
     if(msg.type!=='draft'||msg.draft.id!==link.id)return
     listener.state('online')
     retries=0
@@ -47,7 +55,7 @@ export function follow(link:{id:string;key:string},listener:Listener) {
   const connect=()=>{
     if(stopped)return
     listener.state(retries?'offline':'connecting')
-    const ws=socket=new WebSocket(origin+'/connect/'+link.id)
+    const ws=socket=new WebSocket(origin+'/connect/'+link.id+(cloud?'?cloud':''))
     ws.onopen=()=>{
       if(socket!==ws)return
       send({type:'hello',key:link.key,visible:!document.hidden,have:indexOf(draft),seeded:!!draft?.seed})

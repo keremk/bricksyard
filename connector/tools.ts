@@ -3,7 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import card from 'virtual:card';
 import { z } from 'zod';
 import { shade, choices, parts } from '../src/catalog/parts.ts';
-import { budget, fileName, type Ask, type Policy } from '../src/live/design.ts';
+import { budget, fileName, type Ask, type Head, type Policy } from '../src/live/design.ts';
 import type { Project, V } from '../src/project/format.ts';
 import { guide,topics } from './guide.ts';
 import { catalog, nearby } from './catalog.ts';
@@ -89,7 +89,7 @@ const feature=z.strictObject({name,look:z.string().trim().min(1).max(200),build:
 const verdict=z.strictObject({feature:name,result:z.enum(['matched','substituted','missing']),note:z.string().trim().min(1).max(200).optional()});
 const stage=z.string().trim().min(1).max(80);
 const page={start:z.number().int().min(0).default(0),limit:z.number().int().min(1).max(200).default(80)};
-export async function create({env,rooms,site,address}:Caller,title:string,count:number,rule:Policy,seed?:Project,handoff=false) {
+export async function create({env,rooms,site,address}:Omit<Caller,'agent'>,title:string,count:number,rule:Policy,{seed,handoff=false,by}:{seed?:Project;handoff?:boolean;by?:Head['by']}={}) {
   if(!(await env.NEW.limit({key:address})).success)throw Error('Too many new projects. Try again in a minute.');
   if(!(await rooms.Meter.getByName('all').take(perDay.projects,perDay.share,address)))throw Error('Daily project limit reached. Open an existing project or try again tomorrow.');
   const id=token(16).replaceAll('_','-').toLowerCase();
@@ -98,7 +98,7 @@ export async function create({env,rooms,site,address}:Caller,title:string,count:
   const code=handoff?'once-'+token(24):undefined;
   const pass=code?{key:await digest(code),salt:token(24),until:Date.now()+30*60_000}:undefined;
   const tool=pass?await digest(pass.salt+code):token(24),app=await ownerKey(tool);
-  await rooms.Room.getByName(id).create(id,title,{tool:await digest(tool),app:await digest(app),linked:true,handoff:pass},count,rule,seed);
+  await rooms.Room.getByName(id).create(id,title,{tool:await digest(tool),app:await digest(app),linked:true,handoff:pass},count,rule,seed,by);
   const link=site+'/#draft='+id+'.'+app;
   return code?{handoff:id+'.'+code,link}:{project:id+'.'+tool,link};
 }
@@ -111,6 +111,7 @@ export function register(server: McpServer, { env, rooms, site, address, agent }
     const app = await ownerKey(secret);
     return { id, room: rooms.Room.getByName(id) as unknown as Calls, key: await digest(secret), link: `${site}/#draft=${id}.${app}` };
   };
+  const caller = () => appName(`${server.server.getClientVersion()?.name} ${agent}`);
   type Found = NonNullable<Awaited<ReturnType<typeof find>>>;
   async function using<T extends object>(
     value: string,
@@ -149,7 +150,7 @@ export function register(server: McpServer, { env, rooms, site, address, agent }
     },
     async({title,target,policy})=>{
       try{
-        const made=await create({env,rooms,site,address,agent:''},title,target,policy);
+        const made=await create({env,rooms,site,address},title,target,policy,{by:caller()});
         return say({tellOwner:invite(made.link),...made,
           next:'Before your next call, write tellOwner to the owner in the chat, with the whole link. They cannot see tool results, so without it they cannot follow along. Then read the workflow guide, clarify only missing decisions, propose a layout. Keep project private.',
           kept:'Online drafts expire '+keepDays+' days after the last edit. Finished models can be saved locally.'});
@@ -278,28 +279,33 @@ export function register(server: McpServer, { env, rooms, site, address, agent }
     const [,id,code]=once;
     if(!(await env.CALLS.limit({key:id+address})).success)return fail('Too many calls. Try again in a minute.');
     const room=rooms.Room.getByName(id);
-    const claim=await room.claim(await digest(code));
+    const claim=await room.claim(await digest(code),caller());
     if('refused' in claim)return fail(claim.refused);
     const tool=await digest(claim.salt+code);
     const state=await room.read(await digest(tool));
     if('refused' in state)return fail(state.refused);
     const link=site+'/#draft='+id+'.'+await ownerKey(tool);
-    return say({tellOwner:invite(link),...state,link,project:id+'.'+tool,
-      next:'Before your next call, write tellOwner to the owner in the chat, with the whole link. Use this private project for all further calls. The one-time code has been used. Share only the preview link.'});
+    // The website opened the live page before it handed over. Asking for it again is noise.
+    const watching=state.app!=='closed';
+    return say({...(watching?{}:{tellOwner:invite(link)}),...state,link,project:id+'.'+tool,
+      next:'Use this private project for all further calls. The one-time code has been used. '+
+        (watching?'The owner already has the live page open, so do not send the link before the set is finished. ':
+          'Before your next call, write tellOwner to the owner in the chat, with the whole link. ')+
+        (state.draft.seeded?'This is their existing set, and they watch each change land on it. Read kit, assemblies and revisions, find the bricks with inspect_bricks and look, then call write_assembly. No layout and no approval are needed, unless they ask for a different overall plan. Finish with check_build, look and finish_set.':
+          'The table is empty and the set has no name. Go on with the workflow guide, and send a title with propose_layout.')});
   });
 
   registerAppTool(server,'propose_layout',{
     title:'Show the 3D layout',description:'Send a revisable 3D composition to the live page. Give each landmark a colored mass. With a reference image, list the features to match and the bricks for each. Give each section a share of the pieces. Coordinates start at the back left. X/Z use studs, Y/height use plates. Confirm this revision in chat before calling start_build.',
-    inputSchema:z.strictObject({project,base,summary:z.string().trim().min(1).max(420),width:size,depth:size,
+    inputSchema:z.strictObject({project,base,title:name.optional().describe('Name for a set that has none yet'),summary:z.string().trim().min(1).max(420),width:size,depth:size,
       blocks:z.array(block).min(1).max(96),target:target.optional(),policy:policy.optional(),
       features:z.array(feature).max(40).optional().describe('What makes the reference recognizable: how it looks, and how you will build or substitute it. Kept until you send a new list.'),
       sections:z.array(z.strictObject({name:stage,pieces:z.number().int().min(1).max(10_000)})).max(40).optional().describe('Pieces per k.section name, for check_build to compare')}),
     annotations:change,_meta:{ui:{resourceUri:cardUri}}
-  },async({project,base,target,policy,...layout})=>{
+  },async({project,base,title,target,policy,...layout})=>{
     const outside=layout.blocks.find(b=>b.x+b.w>layout.width||b.z+b.d>layout.depth||b.y+b.h>500);
     if(outside)return fail(outside.name+' exceeds the display footprint or maximum height. Adjust it before showing the plan.');
-    const by=appName(`${server.server.getClientVersion()?.name} ${agent}`);
-    return using(project,({room,key})=>room.propose(key,layout,target,policy,base,by),async({draft,app},{link,room,key})=>{
+    return using(project,({room,key})=>room.propose(key,layout,target,policy,base,caller(),title),async({draft,app},{link,room,key})=>{
       const pictures:Content[]=[];
       const shares=draft.layout?.sections?.reduce((n,s)=>n+s.pieces,0);
       if(app==='open'){

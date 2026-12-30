@@ -17,6 +17,8 @@ export class Navigation {
   controls:OrbitControls
   homeDistance=80
   showcase?:HTMLElement
+  // Whether a view someone chose also survives a new window size
+  steady=false
   touched=false
   private framed=false
   private onChange:()=>void
@@ -104,6 +106,11 @@ export class Navigation {
     // The full-size camera still draws the same table and shadows behind the
     // start page. Aim the composition at the free area beside or below the copy.
     const frame=this.showcase?.getBoundingClientRect()
+    if(frame){
+      const canvas=this.controls.domElement!.getBoundingClientRect()
+      frame.x-=canvas.x
+      frame.y-=canvas.y
+    }
     const vertical=frame?Math.max(.15,frame.height/height):clamp(1-158/Math.max(1,height),.54,.816)
     const ky=Math.tan(camera.fov*rad/2)*(close?.62:vertical)
     const kx=Math.tan(camera.fov*rad/2)*camera.aspect*(frame?Math.max(.15,frame.width/width):close?.66:.88)

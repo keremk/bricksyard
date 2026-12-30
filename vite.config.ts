@@ -1,6 +1,19 @@
 // @ts-expect-error The same Vite plugin builds the single-file edition.
 import { box } from './tools/box.mjs'
 import { defineConfig } from 'vite';
+import type { IncomingMessage } from 'node:http';
+
+// Only this site's own pages may reach the public connector through this server,
+// and none of the browser's credentials go along.
+const site='https://bricksyard.app';
+function ours({headers}:IncomingMessage){
+  if(!/^http:\/\/(localhost|127\.0\.0\.1):5191$/.test(headers.origin??''))return false;
+  delete headers.cookie;
+  delete headers.authorization;
+  delete headers.referer;
+  headers.origin=site;
+  return true;
+}
 
 export default defineConfig({
   base: './', plugins:[box()],
@@ -14,14 +27,16 @@ export default defineConfig({
       // A copy meant for a cloud chat must live on the same connector as the
       // chat. Keep the local MCP endpoint available for development and tests.
       '^/connect/fork[?]cloud$':{
-        target:'https://bricksyard.app',changeOrigin:true,rewrite:()=>'/connect/fork',
+        target:site,changeOrigin:true,rewrite:()=>'/connect/fork',
         bypass(req){
-          if(req.method!=='POST'||!/^http:\/\/(localhost|127\.0\.0\.1):5191$/.test(req.headers.origin??'')||
-            req.headers['content-type']!=='application/json')return false
-          delete req.headers.cookie
-          delete req.headers.authorization
-          delete req.headers.referer
-          req.headers.origin='https://bricksyard.app'
+          if(req.method!=='POST'||req.headers['content-type']!=='application/json'||!ours(req))return false
+        }
+      },
+      // The live page of such a copy
+      '^/connect/[a-z0-9-]{3,64}[?]cloud$':{
+        target:site,changeOrigin:true,ws:true,rewrite:path=>path.replace('?cloud',''),
+        bypass(req){
+          if(req.headers.upgrade?.toLowerCase()!=='websocket'||!ours(req))return false
         }
       },
       '/connect/brick-quote':'http://127.0.0.1:5193',

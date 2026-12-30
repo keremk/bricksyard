@@ -155,7 +155,7 @@ export function home(stage:Stage,store:Projects,params:URLSearchParams){
   $('#how').onclick=()=>{
     openDialog('How it works',`<div class="intro-steps">
       <section>${icon('idea',23)}<div><h3>Start with anything</h3><p>A photo, a sketch, a few words or all three. Pick your AI app, connect Bricks Yard once and send your idea there.</p></div></section>
-      <section>${icon('cube',23)}<div><h3>Play with the layout</h3><p>You get a rough version in a private 3D preview first. Push it, shrink it, add a tower. Approve it when it feels right, and leave the tab open.</p></div></section>
+      <section>${icon('cube',23)}<div><h3>Play with the layout</h3><p>You get a rough version in 3D first. Push it, shrink it, add a tower. Approve it when it feels right, and leave the window open.</p></div></section>
       <section>${icon('brick',23)}<div><h3>Watch it come alive</h3><p>Your set grows on screen, section by section, while your agent checks the pieces and how they connect. Change anything you like afterwards.</p></div></section>
       <section>${icon('book',23)}<div><h3>Build it for real</h3><p>Compare prices, swap any brick you can’t get and place your order. Then clear the table and follow the steps.</p></div></section>
       <small>Saved sets stay in this browser. Live drafts expire after 30 days without changes. This independent project is unaffiliated with the LEGO Group.</small>

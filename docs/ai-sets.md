@@ -4,17 +4,17 @@ Open [Design with AI](https://bricksyard.app/?design) and describe the set. Sele
 
 > Build a harbor village in exactly 2,500 pieces. Give it three terraces, boats, a bell tower and a café with striped awnings. Leave room for ten people. Show me the view from the water.
 
-**Claude Code** opens a cloud session in a new tab. On first use, choose **Connect Claude Code** → **Add to Claude**, confirm **Add** in Claude, then come back and choose **Open in Claude Code**. If the connector is already on your account, go straight to **Open in Claude Code**. Pick **No repository**, attach any images in Claude, and send the request.
+**Claude Code** opens a cloud session in its own window, with your request filled in. The first window moves on to the live page, where the set takes shape. Attach any images in Claude and press send. You don’t need a repository. On first use, choose **Continue with Claude Code** → **Add to Claude**, confirm **Add** in Claude, then choose **Open in Claude Code**. If the connector is already on your account, choose **Already added**.
 
-**ChatGPT**, **Claude Code CLI** and **Codex** have their own connection steps. The browser remembers which apps you opened and selects the last one next time. If the new conversation is empty, use **Copy your request**. If the connector is missing, choose **Connect again**. The address for all four is `https://bricksyard.app/mcp`.
+**ChatGPT**, **Claude Code CLI** and **Codex** have their own connection steps. The browser remembers which apps you connected and offers the last one next time. **Use another app** shows the others. If nothing arrives after a while, the live page offers to copy your request or connect Bricks Yard again. If your browser blocks the new window, choose **Open Claude Code** on the live page. The address for all four is `https://bricksyard.app/mcp`.
 
 ## What to expect
 
-1. **Open the private preview.** The agent sends a viewing link as soon as it starts, and repeats it with the layout and the finished set. Leave the tab open while it works. That browser renders the model and supplies checks and pictures.
+1. **Keep the live page open.** It opens by itself when you start on the website. If you start in your AI app instead, the agent sends a link to it. That browser renders the model and supplies checks and pictures.
 2. **Agree on the arrangement.** A simple 3D sketch shows the sizes, positions and colors of major volumes. Move the tower, change the target or adjust the footprint in chat. Approve the version you want. If you attached a photo, the agent also lists the details it will match and what it will use where the catalog has no such brick. The sketch has no shopping list.
-3. **Watch the build, or leave.** Your approval is the only thing the agent waits for. Keep the preview open and the computer awake, and see [Building while you are away](#building-while-you-are-away). The agent writes named construction sections. The preview rebuilds from catalog parts after each change. If a section breaks, the last good model stays visible and the agent gets a list of the errors to fix.
+3. **Watch the build, or leave.** Your approval is the only thing the agent waits for. Keep the live page open and the computer awake, and see [Building while you are away](#building-while-you-are-away). The agent writes named construction sections. The live page rebuilds the set from catalog parts after each change, and new bricks light up for a moment. If a section breaks, the last good model stays visible and the agent gets a list of the errors to fix.
 4. **Take the set home.** Choose **Open set** on the finished page. Choose **Instructions** to build by section or **Parts list** to check the required elements. Change it with **Modify with AI**, or adjust the bricks yourself. Keep a project file or an interactive HTML copy as a backup.
-5. **Come back for changes.** Choose **Modify with AI** on the latest local copy to include any manual edits. Creating a private copy sends just this model to the connector. Share the generated prompt with your own agent. The original remains in **Sets**.
+5. **Come back for changes.** Choose **Modify with AI** in the editor. The live page shows your set as it is, manual edits included, and every change appears on it. Changes need no layout and no approval. If the agent plans something large, it can still propose a layout, which is drawn see-through over your set. The result is saved as a set of its own and the original remains in **Sets**.
 
 | Proposal sent through MCP | Final set from the same project |
 | --- | --- |
@@ -22,7 +22,7 @@ Open [Design with AI](https://bricksyard.app/?design) and describe the set. Sele
 
 ## What the connector does
 
-The [optional plugin](../plugin/README.md) contains the guide and manifests. The MCP server works directly with compatible clients. The website hands the prompt to the selected client only on request. The person using the site controls their connection and any conversation or reference images. The website has no embedded model key, agent runtime or software installer.
+The [optional plugin](../plugin/README.md) contains the guide and manifests. The MCP server works directly with compatible clients. The website hands the prompt to the selected client only on request, and sends just that one set to the connector. The person using the site controls their connection and any conversation or reference images. The website has no embedded model key, agent runtime or software installer.
 
 | Stage | Tools | Result |
 | --- | --- | --- |
@@ -75,8 +75,8 @@ For contributors: approvals can be remembered by tool name, so a new or renamed 
 
 ### Privacy and storage
 
-- The launch link includes your request. Keep it private, and attach photos in the conversation. Only the app choices are saved in browser preferences.
-- A draft has a separate editing credential and viewing link. Both are private. **Modify with AI** puts a one-time code in the request. It expires after 30 minutes. The first `get_status` exchanges it for the editing credential. Only the preview link is meant for sharing with the owner. If the code expires before use, create a new private copy.
+- The launch link includes your request. Keep it private, and attach photos in the conversation. Only the app choices are saved in browser preferences. The tab keeps your request until the agent has picked it up or the tab is closed.
+- Opening an app creates an online draft. It has a separate editing credential and viewing link. Both are private. The request contains a one-time code. It expires after 30 minutes. The first `get_status` exchanges it for the editing credential. Only the viewing link is meant for sharing with the owner. If the code expires before use, start again from **Modify with AI** or **Design with AI**.
 - Cloudflare stores the draft, its layout, optional form replies, any initial model and bounded assembly history. An inactive draft expires 30 days after its last change. Local browser projects and downloaded files are independent. Ownership quantities remain in that browser.
 - One Cloudflare Durable Object coordinates a project's revisions and browser connections. A second object counts new projects using daily address hashes. The pilot allows up to 300 new projects across the service per UTC day, up to 100 from one address and 600 project calls per draft per day. See [limits](../connector/limits.ts).
 - Assembly code runs in a short-lived worker inside a sandboxed frame with an opaque origin and network access disabled. The website revalidates the returned model using its own catalog and placement checks. The main page and Cloudflare Worker never import the agent's construction modules. `look` returns a rendered view of the model, with the owner's camera restored afterward.
@@ -84,7 +84,7 @@ For contributors: approvals can be remembered by tool name, so a new or renamed 
 
 ## Reproducing Porto Lume
 
-Run `pnpm dev` on port 5191 and `pnpm dev:connector` on 5193 in separate terminals. Use a configured local development environment with the locked dependencies and an existing Chrome browser. The browser test uses a separate temporary profile. It intercepts the Claude and ChatGPT launch links and keeps test copies on the local connector. In the interactive development site, choosing **Create private copy** uses the public connector so your cloud chat can reach the copy.
+Run `pnpm dev` on port 5191 and `pnpm dev:connector` on 5193 in separate terminals. Use a configured local development environment with the locked dependencies and an existing Chrome browser. The browser test uses a separate temporary profile. It intercepts the Claude and ChatGPT launch links and keeps test copies on the local connector. In the interactive development site, opening an app creates the draft on the public connector so your cloud chat can reach it, and the live page follows it there.
 
 ```sh
 pnpm test
@@ -94,7 +94,7 @@ pnpm check:live
 pnpm check:live --village --edit-village
 ```
 
-The replay opens the [original composition](../examples/porto-lume/layout.json), writes a shared module and 14 construction modules, and runs the same checks as a real agent. It inspects the model from multiple angles, obtains the component totals over several requests, finishes the model and downloads it through the live page. The editor test changes one window through a new private copy and reopens its interactive guide with the network disabled. No purchase or external agent configuration is required.
+The replay opens the [original composition](../examples/porto-lume/layout.json), writes a shared module and 14 construction modules, and runs the same checks as a real agent. It inspects the model from multiple angles, obtains the component totals over several requests, finishes the model and downloads it through the live page. The editor test changes one window through **Modify with AI** and reopens its interactive guide with the network disabled. No purchase or external agent configuration is required.
 
 `pnpm sample:village` repeats the original build and regenerates the packed placements and [sample files](../output/porto-lume/README.md). `pnpm build` then produces the portable HTML. The static example loads the verified placements directly. Visiting the home page does not create an online draft.
 

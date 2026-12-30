@@ -82,7 +82,7 @@ export function help(){
     <h3>Reuse a design</h3>
     <p>Choose <strong>Repeat selection</strong> in the selection toolbar to lay a floor, build a wall or copy a group in rows. For straight walls with a matching half-length brick, choose <strong>Stagger joints</strong> to bind one layer to the next.</p>
     <p>Shift-click more parts or press + in the selection panel. Include the supporting bricks. Copy the selection, open another set and paste it there. Choose <strong>Save as set</strong> to keep it as a set of its own. Every part remains editable.</p>
-    <p>Use <strong>Design with AI</strong> to describe a new set in your AI app. <strong>Modify with AI</strong> hands off a private copy that includes your edits. Your agent shares a preview link in chat. Keep it open during checks. Live drafts expire after 30 days without changes. To keep a backup, choose <strong>Export</strong>, then <strong>Project file</strong>.</p>
+    <p>Use <strong>Design with AI</strong> to describe a new set in your AI app. <strong>Modify with AI</strong> changes a copy that includes your edits. Your AI app opens beside this window, and the bricks change here while it works. Keep this window open until the set is finished. Live drafts expire after 30 days without changes. To keep a backup, choose <strong>Export</strong>, then <strong>Project file</strong>.</p>
     <p>To work with an assistant that can’t connect, give it the design kit. Then choose <strong>Open file</strong> in <strong>Sets</strong> to preview the design it returns.</p>
     <button type="button" class="element" data-action="assist">Open the design kit ${icon('right',13)}</button>
     <div class="keys">${shortcuts.map(([a,b])=>`<div><span>${a}</span><kbd>${b}</kbd></div>`).join('')}</div>

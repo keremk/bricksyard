@@ -9,9 +9,9 @@ Describe your idea in Claude Code, ChatGPT or Codex. Attach a photo or sketch in
 ## Design in conversation
 
 1. Choose **Dream up a set**, then describe it or start with a photo. Tap the piece count to choose **About**, **Exactly** or **At most**.
-2. Choose an app. **Claude Code** opens in the cloud. The first time, choose **Connect Claude Code**, then **Add to Claude**. Choose **Add** in Claude and return to **Open in Claude Code**. Pick **No repository**, attach any reference images and send the request. You can also choose **ChatGPT**, **Claude Code CLI** or **Codex**.
-3. Keep the private preview open. Refine the layout in chat. After approval, the agent writes construction sections, checks connections, inspects views, corrects errors and finishes the model.
-4. Choose **Open set** when it is finished. **Modify with AI** is the quickest way to change it and works on a private copy, including your manual changes. You can also edit any brick yourself. Use **Buy bricks** to compare stores and order the parts. **Instructions** and **Parts list** follow the same edits.
+2. Choose an app. **Claude Code** opens in its own window next to this one, with your request filled in. Attach any reference images and press send. You don’t need a repository. The first time, choose **Add to Claude**, then **Add** in Claude. After that the site remembers your app. You can also choose **ChatGPT**, **Claude Code CLI** or **Codex**.
+3. Watch the set take shape in the first window, and keep it open. Refine the layout in chat. After approval, the agent writes construction sections, checks connections, inspects views, corrects errors and finishes the model.
+4. Choose **Open set** when it is finished. **Modify with AI** is the quickest way to change it. Your set stays on screen, with your manual changes, and the new bricks appear on it. The result is saved as a set of its own. You can also edit any brick yourself. Use **Buy bricks** to compare stores and order the parts. **Instructions** and **Parts list** follow the same edits.
 
 Ready-made sets open the same way. Your first change to one saves a copy in **Sets**, so the original stays as it is and later releases never touch your work.
 
@@ -147,7 +147,7 @@ Both projects use Vite, TypeScript, Three.js 0.180, UI SDK and native Node tests
 
 | Responsibility | Files |
 | --- | --- |
-| Design handoff, private preview and deterministic workshop | [home](src/start/home.ts), [design](src/start/design.ts), [live page](src/live/page.ts), [sandbox](src/box/worker.ts), [construction kit](src/build/kit.ts) |
+| Design handoff, live page and deterministic workshop | [home](src/start/home.ts), [design](src/start/design.ts), [second window](src/start/launch.ts), [live page](src/live/page.ts), [sandbox](src/box/worker.ts), [construction kit](src/build/kit.ts) |
 | MCP service, revisions, checks and agent instructions | [tools](connector/tools.ts), [rooms](connector/room.ts), [reports](src/live/check.ts), [guide](connector/guide.ts) |
 | Reproducible sample | [Porto Lume modules](examples/porto-lume), [replay](tools/check-live.mjs), [packing](tools/pack-village.mjs) |
 | Versioned project, undo history, browser storage and interchange | [format](src/project/format.ts), [draft](src/project/draft.ts), [store](src/project/store.ts), [transfer](src/project/transfer.ts), [LDraw](src/project/ldraw.ts) |
