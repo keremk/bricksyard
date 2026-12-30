@@ -39,7 +39,7 @@ Opening a set loads a new page. A visitor who opens several pages before choosin
 | Property | Values |
 | --- | --- |
 | `section` | `home`, `build` (the editor), `instructions`, `buy`, `live` (a set an AI app works on), `privacy` |
-| `set` | `porto-lume`, `alderwick`, `arnavutkoy`, or `own` for a set someone made or changed |
+| `set` | `porto-lume`, `alderwick`, `arnavutkoy`, `bangkok-tuk-tuk`, or `own` for a set someone made or changed |
 
 Instructions and Buy bricks open inside the editor, and each counts as a page view. The first change to a ready-made set makes a copy, so its `set` is `own` from the next page view on.
 

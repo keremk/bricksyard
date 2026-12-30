@@ -18,7 +18,8 @@ import './home.css'
 const showcase=[
   {set:'alderwick',question:['a castle had','a market day?']},
   {set:'porto-lume',question:['a harbor smelled','of lemons?']},
-  {set:'arnavutkoy',question:['your street fit','on a shelf?']}
+  {set:'arnavutkoy',question:['your street fit','on a shelf?']},
+  {set:'bangkok-tuk-tuk',question:['your ride home','wore flowers?']}
 ].map(({set,question})=>({sample:sampleOf(set)!,question}))
 // Seconds each set stays on screen, and the milliseconds it takes to fade out.
 const turn=6,fade=300

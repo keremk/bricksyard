@@ -1,6 +1,7 @@
 import type { Project } from '../project/format.ts'
 import { alderwick } from './alderwick.ts'
 import { arnavutkoy } from './arnavutkoy.ts'
+import { tukTuk } from './bangkok-tuk-tuk.ts'
 import { porto } from './porto.ts'
 
 // The sets that come with the app. They are never stored: the first change to
@@ -12,7 +13,8 @@ const ready=(id:string,name:string,label:string,build:()=>Project)=>
 export const samples=[
   ready('porto-lume','Italian Coastal Village','Porto Lume',porto),
   ready('alderwick','Medieval Castle','Alderwick',alderwick),
-  ready('arnavutkoy','Istanbul Waterfront Houses','Arnavutköy',arnavutkoy)
+  ready('arnavutkoy','Istanbul Waterfront Houses','Arnavutköy',arnavutkoy),
+  ready('bangkok-tuk-tuk','Bangkok Tuk Tuk','Thai street',tukTuk)
 ]
 export const starter=samples[1]
 export const isSample=({id}:Pick<Project,'id'>)=>id.startsWith(prefix)

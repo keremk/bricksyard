@@ -16,6 +16,7 @@ import { Survey } from '../src/box/survey.ts'
 import { checkSyntax } from '../connector/syntax.ts'
 import { porto } from '../src/sets/porto.ts'
 import { arnavutkoy } from '../src/sets/arnavutkoy.ts'
+import { tukTuk } from '../src/sets/bangkok-tuk-tuk.ts'
 
 test('the 2,500-piece village is the output of ordinary workshop modules, with no preview-only geometry',async()=>{
   const path=new URL('../examples/porto-lume/',import.meta.url)
@@ -59,6 +60,19 @@ test('the Istanbul houses ship as one sound, buildable set',()=>{
   assert.equal(audit.sections.length,16)
   assert.equal(shopping(model).count,4321)
   assert.deepEqual(model.shots.map(s=>s.name),['Like the photo','Waterfront','Pink house','White house','Garden side','Fishing boat'])
+})
+
+test('the Bangkok tuk tuk ships as one sound, buildable set',()=>{
+  const p=tukTuk(),model=parse(p)
+  assert.deepEqual(model.pieces,p.pieces)
+  assert.notEqual(p.id,tukTuk().id)
+  const audit=report(model,'about')
+  assert.deepEqual(audit.notes,[])
+  assert.deepEqual([audit.width,audit.depth,audit.height],[40,24,59])
+  assert.deepEqual([audit.count,audit.positions,audit.groups,audit.weak,audit.steps],[1174,1174,1,0,101])
+  assert.equal(audit.sections.length,10)
+  assert.equal(shopping(model).count,1174)
+  assert.deepEqual(model.shots.map(s=>s.name),['Side of the tuk tuk','Rider and passengers','Back with the flag'])
 })
 
 test('the village inventory, order files, component searches and step-by-step insertion order agree',()=>{

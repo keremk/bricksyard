@@ -382,18 +382,18 @@ async function turns(){
     const area=await p.locator('#start-frame').boundingBox()
     return [area.x+area.width/2,area.y+area.height/2]
   }
-  const castle='Medieval Castle',village='Italian Coastal Village',houses='Istanbul Waterfront Houses'
+  const castle='Medieval Castle',village='Italian Coastal Village',houses='Istanbul Waterfront Houses',ride='Bangkok Tuk Tuk'
   const cases={
     'left alone':[village,async()=>{}],
     'a link to one set':[houses,async()=>{},'?show=arnavutkoy'],
     'reduced motion':[castle,async()=>{},'','reduce'],
     'an open dialog':[castle,p=>p.locator('#how').click()],
     'next':[village,p=>p.locator('#next-sample').click()],
-    'previous':[houses,p=>p.locator('#previous-sample').click()],
+    'previous':[ride,p=>p.locator('#previous-sample').click()],
     ...(mobile?{
       'one finger':[castle,async p=>p.touchscreen.tap(...await middle(p))],
     }:{
-      'an arrow key':[houses,p=>p.keyboard.press('ArrowLeft')],
+      'an arrow key':[ride,p=>p.keyboard.press('ArrowLeft')],
       'rotating':[castle,async p=>{
         const [x,y]=await middle(p)
         await p.mouse.move(x,y)
@@ -457,7 +457,7 @@ async function landing(){
   assert.equal(await theme(),'dark')
   await screenshot('dark')
   await click('#previous-sample')
-  assert.equal(await text('#question'),'What if your street fit on a shelf?')
+  assert.equal(await text('#question'),'What if your ride home wore flowers?')
   await click('#next-sample')
   await click('#next-sample')
   assert.equal(await text('#sample-name'),'Italian Coastal Village')

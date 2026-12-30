@@ -2,7 +2,7 @@
 
 Describe your idea in Claude Code, ChatGPT or Codex. Attach a photo or sketch in the conversation, set a target and review a rough 3D layout. Once you approve it, your agent builds the model from catalog parts. Watch in the browser, make a final adjustment if you like, and follow the instructions in real bricks.
 
-[Open Bricks Yard](https://bricksyard.app/) · [Design with AI](https://bricksyard.app/?design) · [Italian Coastal Village](https://bricksyard.app/?sample=porto-lume) · [Village at dusk](https://bricksyard.app/?sample=porto-lume&light=dusk) · [Alderwick Castle](https://bricksyard.app/?sample=alderwick) · [Istanbul Waterfront Houses](https://bricksyard.app/?sample=arnavutkoy)
+[Open Bricks Yard](https://bricksyard.app/) · [Design with AI](https://bricksyard.app/?design) · [Italian Coastal Village](https://bricksyard.app/?sample=porto-lume) · [Village at dusk](https://bricksyard.app/?sample=porto-lume&light=dusk) · [Alderwick Castle](https://bricksyard.app/?sample=alderwick) · [Istanbul Waterfront Houses](https://bricksyard.app/?sample=arnavutkoy) · [Bangkok Tuk Tuk](https://bricksyard.app/?sample=bangkok-tuk-tuk)
 
 ![Bricks Yard asking what if a harbor smelled of lemons, next to the live Porto Lume model](docs/images/porto-home.png)
 
@@ -106,6 +106,21 @@ Two timber houses on the Bosphorus, designed in a conversation from photos of th
 | US parts estimate on December 27, 2026 | $861.64 before tax, shipping and fees |
 
 It is one connected assembly with a valid insertion order and has not been built in real bricks. Run `node tools/pack-set.mjs <project.brickyard.json> arnavutkoy` to repack it from a downloaded project.
+
+## Bangkok Tuk Tuk
+
+A pedal tuk tuk on a Thai street, with a rider in a sun hat, two passengers under a yellow canopy and a garland of flowers.
+
+| What the checks counted | Result |
+| --- | --- |
+| Real components | 1,174 |
+| Editable placements | 1,174 |
+| Distinct LEGO element numbers | 167 |
+| Footprint | 40 × 24 studs, approximately 32 × 19.2 cm |
+| Interactive instructions | 10 named sections, 101 steps |
+| US parts estimate on December 27, 2026 | $158.92 before tax, shipping and fees |
+
+It is one connected assembly with a valid insertion order and has not been built in real bricks. Run `node tools/pack-set.mjs <project.brickyard.json> bangkok-tuk-tuk` to repack it from a downloaded project.
 
 ## Prepare an order
 

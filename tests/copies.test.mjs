@@ -14,7 +14,8 @@ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
 const shelf=(...models)=>({list:()=>models.map(model=>({model,saved:0})),find:id=>models.find(m=>m.id===id)})
 
 test('ready-made sets have their own lasting ids and addresses',()=>{
-  assert.equal(new Set(samples.map(s=>s.key)).size,3)
+  assert.equal(samples.length,4)
+  assert.equal(new Set(samples.map(s=>s.key)).size,samples.length)
   for(const s of samples){
     const model=s.make()
     assert.ok(isSample(model)&&model.pieces.length)
