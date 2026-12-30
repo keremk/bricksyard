@@ -33,7 +33,7 @@ const dest='output/alderwick'
 await mkdir(dest,{recursive:true})
 const list=`# Alderwick Castle
 
-Open \`alderwick.brickyard.json\` from Brickyard’s project menu. Each import creates an editable copy. The set has **${bill.count.toLocaleString('en-US')} physical pieces**, ${placements.length.toLocaleString('en-US')} placements, ${model.stages.length} stages and ${steps.length} steps. It fits on a ${world.width} × ${world.depth} stud base.
+Open \`alderwick.brickyard.json\` with **Open file** in My sets. Each import creates an editable copy. The set has **${bill.count.toLocaleString('en-US')} physical pieces**, ${placements.length.toLocaleString('en-US')} placements, ${model.stages.length} stages and ${steps.length} steps. It fits on a ${world.width} × ${world.depth} stud base.
 
 Choose **Buy bricks** in the guide to see every part on the model, try a replacement and download the Pick a Brick CSV. Check quantities and stock on LEGO.com. The online editor also compares regional LEGO and Brick Service prices part by part. You order and pay on each store’s own site.
 

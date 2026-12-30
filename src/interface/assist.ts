@@ -14,7 +14,8 @@ export interface Proposal {
   target:number
   materials:Molds
   open:(model:Project)=>void
-  insert:(model:Project)=>void
+  // Without a build on the table, a design can only become a new set.
+  insert?:(model:Project)=>void
   blocked:(model:Project)=>string
   data?:unknown
   hash?:string
@@ -58,7 +59,7 @@ export async function assist(options:Proposal) {
       ${reason?`<p class="notice">Can’t insert into this set. ${escape(reason)}</p>`:''}
       <div class="actions">
         <button class="soft" type="button" id="proposal-back">Back</button><div class="spacer"></div>
-        <button class="outline" type="button" id="insert-proposal" ${reason?'disabled':''}>Insert</button>
+        ${options.insert?`<button class="outline" type="button" id="insert-proposal" ${reason?'disabled':''}>Insert</button>`:''}
         <button class="primary" type="button" id="accept-proposal">Open as new set</button>
       </div>`,'examine proposal')
     const host=$('#preview-part')
@@ -70,11 +71,12 @@ export async function assist(options:Proposal) {
     })
     observer.observe($('#dialog'),{childList:true,attributes:true,subtree:true})
     $('#proposal-back').onclick=()=>form()
-    $('#insert-proposal').onclick=()=>{
+    const {insert}=options
+    if(insert)$('#insert-proposal').onclick=()=>{
       if(reason)return
       dispose()
       closeDialog()
-      options.insert(model)
+      insert(model)
     }
     $('#accept-proposal').onclick=()=>{
       dispose()

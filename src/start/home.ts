@@ -1,7 +1,7 @@
 import type { Stage } from '../render/stage.ts'
 import { Projects } from '../project/store.ts'
 import { exportProject,parse } from '../project/transfer.ts'
-import { blank,type Project } from '../project/format.ts'
+import { blank,designFormat,type Project } from '../project/format.ts'
 import { quantity } from '../project/draft.ts'
 import { isSample,samples,setLink } from '../sets/samples.ts'
 import { asset } from '../assets.ts'
@@ -129,9 +129,12 @@ export function home(stage:Stage,store:Projects,params:URLSearchParams){
     if(!file)return
     try{
       if(file.size>5_000_000)throw Error('Choose a project file smaller than 5 MB.')
-      const p=parse(JSON.parse(await file.text()))
-      await openSaved(p)
-    }catch{openDialog('Couldn’t open this file','<p>Choose a project JSON file downloaded from Bricks Yard.</p><div class="actions"><button data-action="import" class="outline">Choose a file</button></div>')}
+      const data=JSON.parse(await file.text())
+      if(data?.format===designFormat){
+        const {assist}=await import('../interface/assist.ts')
+        await assist({materials:stage.molds,target:2500,data,blocked:()=>'',open:p=>void openSaved(p)})
+      }else await openSaved(parse(data))
+    }catch{openDialog('Couldn’t open this file','<p>Choose a project file from Bricks Yard or a design file from your AI assistant.</p><div class="actions"><button data-action="import" class="outline">Choose a file</button></div>')}
   }
   $('#dialog').addEventListener('click',e=>{
     const d=(e.target as HTMLElement).closest<HTMLElement>('button')?.dataset

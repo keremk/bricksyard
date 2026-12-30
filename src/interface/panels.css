@@ -101,6 +101,7 @@ ui-dialog-title{font-size:21px;font-weight:660;letter-spacing:-.04em;overflow-wr
 }
 @media(max-width:366px){.set-options small{display:none}.project strong{font-size:13px}.project small{font-size:10.5px}}
 .help{width:min(510px,calc(100vw - 28px))}
+.help .element{margin:-6px 0 15px}
 .keys{display:grid}
 .keys div{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
 .modal.order{width:min(935px,calc(100vw - 45px));height:min(740px,calc(100dvh - 60px))}
@@ -346,6 +347,20 @@ progress::-webkit-progress-value{background:var(--accent);border-radius:5px}
 .raise-deck ui-slider{flex:1}
 .raise-deck output{width:28px;text-align:right}
 @media(max-width:480px){.spin-help{display:none}.components a,.components small{font-size:11.5px}.assembly-cost{font-size:12px}.examine .actions button{padding:0 12px}}
+
+.modal.export-files{width:min(520px,calc(100vw - 28px))}
+.export-files h3{margin:18px 0 7px;font-size:13px;color:var(--secondary);font-weight:600}
+.export-files h3:first-child{margin-top:0}
+.export-group{border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.export-file{width:100%;gap:13px;padding:11px 13px;justify-content:flex-start;text-align:left;font-weight:500}
+.export-file+.export-file{border-top:1px solid var(--line)}
+.export-file:hover:not(:disabled){background:var(--soft)}
+.export-file:focus-visible{outline-offset:-2px;border-radius:10px}
+.export-file span{flex:1;min-width:0}
+.export-file strong{display:block;letter-spacing:-.016em}
+.export-file small{display:block;color:var(--secondary);font-size:12.5px;font-weight:450;margin-top:2px;line-height:1.4}
+.export-file>svg:first-child{color:var(--secondary)}
+.export-file>svg:last-child{color:var(--muted)}
 
 .modal.build-checks{width:min(490px,calc(100vw - 28px))}
 .summary-check,.summary-check div{display:flex;align-items:center;gap:14px}

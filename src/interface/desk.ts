@@ -1,6 +1,5 @@
 import { item,shade } from '../catalog/parts.ts'
 import { collect,position } from '../build/selection.ts'
-import { placementList } from '../build/locations.ts'
 import { ldraw } from '../project/ldraw.ts'
 import { Draft,quantity,area } from '../project/draft.ts'
 import { blank,newId,designFormat,type Project } from '../project/format.ts'
@@ -22,6 +21,7 @@ import { palette } from './palette.ts'
 import { Layers } from './layers.ts'
 import { checks } from './checks.ts'
 import { examine } from './examine.ts'
+import { exportFiles } from './exports.ts'
 import { icon } from './icons.ts'
 import { cube } from './cube.ts'
 import { $,closeDialog,dialogOpen,divider,escape,keyboardTaken,money,movesSlider,number,openDialog,row,tips,type UiCheckboxElement,type UiMenuElement,type UiPopoverElement,type UiSelectElement } from './controls.ts'
@@ -192,8 +192,8 @@ export class Desk {
       $('#status').title='Your first change saves a copy in My sets'
       return
     }
-    $('#status').innerHTML=this.store.canSave?`${icon('cloud',18)}<span>Saved</span>`:`${icon('save',17)}<span>Download to save</span>`
-    $('#status').title=this.store.canSave?'Saved in this browser':'Local storage unavailable. Download a project file to keep a copy.'
+    $('#status').innerHTML=this.store.canSave?`${icon('cloud',18)}<span>Saved</span>`:`${icon('save',17)}<span>Export to save</span>`
+    $('#status').title=this.store.canSave?'Saved in this browser':'Local storage unavailable. Export a project file to keep a copy.'
   }
   private save(p:Project) {
     $('#status').textContent='Saving…'
@@ -296,7 +296,7 @@ export class Desk {
     const fill=(host:HTMLElement,body:()=>string)=>host.addEventListener('openchange',e=>{
       if((e as CustomEvent<{value:boolean}>).detail.value)host.firstElementChild!.innerHTML=body()
     })
-    fill(this.files,()=>projectMenu(!!this.editor.clipboard))
+    fill(this.files,()=>projectMenu(!$('#quick-sets').checkVisibility(),!!this.editor.clipboard))
     fill(this.views,()=>this.viewOptions())
     fill(this.filter,()=>this.lib.options())
     fill(this.paints,()=>this.paintOptions())
@@ -404,10 +404,8 @@ export class Desk {
       if(shot)stage.nav.go(shot)
       return
     }
-    const sample=sampleOf(key)
-    if(sample)return this.open(sample.make())
     switch(key){
-      case 'landing':if(location.protocol==='file:')this.files.open=true;else location.assign('./');break
+      case 'landing':if(location.protocol==='file:')this.action('open',el);else location.assign('./');break
       case 'design':designWithAI();break
       case 'modify':designWithAI(d.count?model:undefined,model.target);break
       case 'home':stage.fit();break
@@ -499,6 +497,7 @@ export class Desk {
       case 'copy-set':this.open({...model,id:newId(),name:model.name.slice(0,73)+' copy',revision:0});break
       case 'sets':case 'open':projects(this.store,model,stage.molds);break
       case 'import':closeDialog();$('#file').click();break
+      case 'exports':exportFiles(model);break
       case 'export':exportProject(model);break
       case 'portable':{
         if(!model.pieces.length){this.notify('Add a brick to start your guide.');return}
@@ -513,7 +512,6 @@ export class Desk {
         break
       }
       case 'ldraw':download(ldraw(model),filename(model)+'.ldr');break
-      case 'plan':download(placementList(model),filename(model)+'-placements.csv','text/csv');break
       case 'booklet':printGuide(model,stage.molds,this.notify,this.guide?this.guide.index+1:0);break
       case 'photo':{
         if(this.savingPhoto)break

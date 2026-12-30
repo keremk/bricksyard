@@ -6,17 +6,14 @@ import { baseControls,setupBase } from './base.ts'
 import type { Molds } from '../render/molds.ts'
 import { $,check,closeDialog,divider,escape,number,openDialog,row,type UiCheckboxElement } from './controls.ts'
 import { icon } from './icons.ts'
-import { samples } from '../sets/samples.ts'
 
-export function projectMenu(copy=false) {
-  return row('new','New set','newFile','<kbd>⌘ N</kbd>')+row('open','My sets','folder')+
-    row('design','Design with AI','idea')+row('modify','Modify this set with AI','tools')+
-    row('settings','Set details','tune')+row('stages','Build stages','build')+row('checks','Build checks','checkList')+row('copy-set','Duplicate set','copy')+
-    (copy?row('paste','Paste selection','add','<kbd>⌘ V</kbd>'):'')+divider+
-    row('export','Download project','export')+row('import','Open project file','upload')+row('portable','Save interactive guide','book')+row('ldraw','Export LDraw model','cube')+
-    row('booklet','Printable guide','book')+row('plan','Build plan CSV','list')+row('photo','Save image','photo')+
-    divider+samples.map(s=>row(s.key,s.name,s.id==='alderwick'?'castle':s.id==='porto-lume'?'addScenery':'home')).join('')+
-    row('assist','Import a design file','upload')+row('help','Help & shortcuts','help','<kbd>?</kbd>')
+// Only what concerns the open set. My sets joins when its button doesn't fit in
+// the top bar, and Paste when something is copied.
+export function projectMenu(sets=false,copy=false) {
+  return (sets?row('open','My sets','folder')+divider:'')+
+    row('settings','Set details','tune')+row('stages','Build stages','build')+row('checks','Build checks','checkList')+divider+
+    row('copy-set','Duplicate','copy')+(copy?row('paste','Paste selection','add','<kbd>⌘ V</kbd>'):'')+row('exports','Export…','export')+divider+
+    row('help','Help & shortcuts','help','<kbd>?</kbd>')
 }
 export function settings(p:Project|undefined,save:(name:string,target:number,limit:boolean,pieces:Piece[])=>string,group=false,molds?:Molds) {
   const count=p?quantity(p):0
@@ -80,13 +77,14 @@ export function help(){
     <p>Choose <strong>Build stages</strong> in the project menu to name each section of your instructions. Add a stage before you start the next section, or select bricks and move them into a stage. Keep supporting parts in the same or an earlier stage.</p>
     <p>Open <strong>Instructions</strong> and choose a numbered bag or tap a brick on the model. Tap the bag icon to gather the pieces. The guide places covered parts before a roof or overhang. Earlier layers appear pale.</p>
     <p><strong>Play step</strong> shows each part landing on its studs. Turn on <strong>One at a time</strong> for an exact row, column and height. <strong>View part</strong> shows the shape, ID and cost for this step, bag and set. Open the assembly guide for a window, figure or hinge.</p>
-    <p>Check off completed steps or whole bags. Sorting a bag and building it are tracked separately in this browser. <strong>Save interactive guide</strong> creates an offline HTML copy that others can open and edit.</p>
+    <p>Check off completed steps or whole bags. Sorting a bag and building it are tracked separately in this browser. To share the guide, choose <strong>Export</strong> in the project menu, then <strong>Interactive guide</strong>. It saves an offline HTML copy that others can open and edit.</p>
     <p>Choose the pencil next to <strong>Play step</strong> or <strong>Isolate</strong> to select those parts in the editor. Save the selection as a new set or recolor just that group. Include its supporting parts if the selection can’t stand on its own.</p>
     <h3>Reuse a design</h3>
     <p>Choose <strong>Repeat selection</strong> in the selection toolbar to lay a floor, build a wall or copy a group in rows. For straight walls with a matching half-length brick, choose <strong>Stagger joints</strong> to bind one layer to the next.</p>
     <p>Shift-click more parts or press + in the selection panel. Include the supporting bricks. Copy and paste in any open set, or choose <strong>Save as set</strong> to keep your design. Later, open <strong>My sets</strong> and choose <strong>Insert</strong> to reuse it. Every part remains editable.</p>
-    <p>Use <strong>Design with AI</strong> to describe a new set in your AI app. <strong>Modify with AI</strong> hands off a private copy that includes your edits. Your agent shares a preview link in chat. Keep it open during checks. Live drafts expire after 30 days without changes. Save a local project file to keep a backup.</p>
-    <p><strong>Import a design file</strong> opens the offline design kit and the small harbor beacon example. Check the preview before inserting it.</p>
+    <p>Use <strong>Design with AI</strong> to describe a new set in your AI app. <strong>Modify with AI</strong> hands off a private copy that includes your edits. Your agent shares a preview link in chat. Keep it open during checks. Live drafts expire after 30 days without changes. To keep a backup, choose <strong>Export</strong>, then <strong>Project file</strong>.</p>
+    <p>To work with an assistant that can’t connect, give it the design kit. Then choose <strong>Open file</strong> in <strong>My sets</strong> to preview the design it returns.</p>
+    <button type="button" class="element" data-action="assist">Open the design kit ${icon('right',13)}</button>
     <div class="keys">${shortcuts.map(([a,b])=>`<div><span>${a}</span><kbd>${b}</kbd></div>`).join('')}</div>
     <p>On Windows and Linux, use Ctrl in place of ⌘.</p>
     <h3>Before you order</h3>

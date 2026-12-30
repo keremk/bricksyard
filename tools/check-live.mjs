@@ -51,6 +51,7 @@ const pick=async(selector,value)=>{
   await click('ui-select-item[value="'+value+'"]:visible')
 }
 const menu=async value=>{await click('#title');await click('ui-menu-item[value="'+value+'"]')}
+const exporting=async key=>{await menu('exports');await click('.export-files [data-action='+key+']')}
 const ready=()=>see('#workbench[data-ready=true]')
 const screenshot=async(name,force=false)=>{
   if(!force&&!show)return
@@ -64,7 +65,7 @@ async function download(trigger){
   assert.ok(file.suggestedFilename().endsWith('.brickyard.json'))
   return parse(await json(await file.path()),false)
 }
-const exportSet=()=>download(()=>menu('export'))
+const exportSet=()=>download(()=>exporting('export'))
 async function preview(link){
   // Never send the owner URL to another service or print it in the console.
   const parts=new URL(link)
@@ -667,7 +668,7 @@ async function editVillage(model,layout){
   await click('#live-open')
   await see('#modify')
   const downloading=page.waitForEvent('download')
-  await menu('portable')
+  await exporting('portable')
   const file=await downloading
   const path=resolve(output,'private-test.html')
   await file.saveAs(path)

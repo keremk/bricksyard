@@ -9,7 +9,6 @@ import assert from 'node:assert/strict'
 import { plan } from '../src/build/guide.ts'
 import { base } from '../src/build/base.ts'
 import { replaceColor } from '../src/build/palette.ts'
-import { placementList } from '../src/build/locations.ts'
 import { parse } from '../src/project/transfer.ts'
 import { shopping,pickFiles,checklist } from '../src/build/shopping.ts'
 import { rows } from '../src/build/inventory.ts'
@@ -44,6 +43,15 @@ const fill=async (selector,value)=>page.locator(selector).fill(String(value))
 const text=async selector=>(await page.locator(selector).first().innerText()).replace(/\s+/g,' ').trim()
 const choice=async key=>click('ui-menu-item[value="'+key+'"]:visible')
 const menu=async key=>{await click('#title');await choice(key)}
+const exporting=async key=>{await menu('exports');await click('.export-files [data-action='+key+']')}
+// My sets is in the top bar, or first in the project menu when the bar is full.
+const collection=async()=>{
+  if(await page.locator('#quick-sets').isVisible())await click('#quick-sets')
+  else await menu('open')
+  await visible('.project-list')
+}
+const newSet=async()=>{await collection();await click('.collection-tools [data-action=new]')}
+const designKit=async()=>{await menu('help');await click('#modal-content [data-action=assist]')}
 const view=async key=>{await act('views');await choice(key)}
 // Shared selects and sliders, used just as an owner would: open the list, or step with the keys.
 const value=selector=>page.locator(selector).evaluate(el=>String(el.value))
@@ -766,11 +774,11 @@ async function capture(trigger,suffix){
   return data
 }
 async function exportModel(){
-  const data=await capture(()=>menu('export'),'.brickyard.json')
+  const data=await capture(()=>exporting('export'),'.brickyard.json')
   return parse(JSON.parse(data.toString('utf8')),false)
 }
 async function newProject(name,target=500,hard=false) {
-  await menu('new')
+  await newSet()
   await fill('#set-name',name)
   await fill('#target',target)
   if(hard)await click('#limit')
@@ -801,12 +809,11 @@ async function castle(){
   assert.equal(await text('#name'),model.name)
   assert.equal(await page.locator('.part').count(),165)
   await screenshot('castle')
-  await picture(await capture(()=>menu('photo'),'.png'))
+  await picture(await capture(()=>exporting('photo'),'.png'))
   const saved=await exportModel()
   assert.deepEqual(saved.pieces,model.pieces)
-  const exchange=await capture(()=>menu('ldraw'),'.ldr')
+  const exchange=await capture(()=>exporting('ldraw'),'.ldr')
   assert.equal(exchange.toString(),ldraw(model))
-  assert.equal((await capture(()=>menu('plan'),'-placements.csv')).toString(),placementList(model))
   step('original set, project download, LDraw and full-color image')
   await act('bridge')
   assert.match(await text('#bridge'),/Lower/)
@@ -922,7 +929,7 @@ async function castle(){
   await click('#next-kit')
   await pick('#jump',16)
   await slide('#scrub',instructions.steps.length-Number(await value('#jump')))
-  await menu('booklet')
+  await exporting('booklet')
   assert.equal(await page.inputValue('#first-step'),String(instructions.steps.length))
   assert.equal(await page.inputValue('#last-step'),String(instructions.steps.length))
   const pageFile=await capture(()=>click('#book-form [type=submit]'),'.html')
@@ -997,6 +1004,56 @@ async function castle(){
 }
 
 // Ready-made sets stay as they are. The first change continues in a copy of the owner's own.
+async function exporter(){
+  const c=await start()
+  const rows=async()=>{
+    await click('#title')
+    await visible('#files ui-menu-item')
+    const values=await page.locator('#files ui-menu-item').evaluateAll(list=>list.map(el=>el.getAttribute('value')))
+    await press('Escape')
+    await page.locator('#files ui-menu-item').first().waitFor({state:'hidden'})
+    return values
+  }
+  const six=['settings','stages','checks','copy-set','exports','help']
+  assert.deepEqual(await rows(),six)
+  await click('#title');await screenshot('project-menu');await press('Escape')
+  // Whatever the bar has no room for stays one step away.
+  await page.setViewportSize({width:1024,height:820})
+  await settle(55)
+  assert.equal(await page.locator('#quick-sets').isVisible(),false)
+  assert.deepEqual(await rows(),['open',...six])
+  await page.setViewportSize({width:1420,height:912})
+  await menu('exports')
+  assert.equal(await text('ui-dialog-title'),'Export Alderwick Castle')
+  assert.deepEqual(await page.locator('.export-file strong').allInnerTexts(),
+    ['Interactive guide','Printable guide','Picture','Project file','LDraw model'])
+  await screenshot('export')
+  await capture(()=>click('.export-files [data-action=export]'),'.brickyard.json')
+  await page.locator('ui-dialog-content').waitFor({state:'hidden'})
+  await newProject('Bare table')
+  await menu('exports')
+  assert.deepEqual(await page.locator('.export-file:disabled strong').allInnerTexts(),['Interactive guide','Printable guide'])
+  await close()
+  await click('.part[data-id="300121"]')
+  await page.mouse.click(737,452)
+  await press('Escape')
+  await page.mouse.click(737,452)
+  await press('Control+c')
+  await press('Escape')
+  assert.deepEqual(await rows(),[...six.slice(0,4),'paste',...six.slice(4)])
+  step('six rows for the open set, My sets on a narrow bar, and every export in one window')
+  await page.goto(url)
+  await visible('#my-sets')
+  await page.setInputFiles('#home-file',{name:'beacon.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(beacon()))})
+  await visible('#accept-proposal')
+  assert.equal(await page.locator('#insert-proposal').count(),0,'The home page has no build to insert into')
+  await click('#accept-proposal')
+  await visible('#title')
+  await expectCount(24)
+  assert.equal(await text('#name'),'Harbor beacon')
+  step('a design file opens from the home page')
+  await c.close()
+}
 async function copies(){
   const c=await start()
   const query=()=>new URL(page.url()).searchParams
@@ -1025,7 +1082,7 @@ async function copies(){
   await page.reload()
   await visible('#workbench[data-ready=true]')
   assert.equal(await text('#name'),'My Alderwick Castle')
-  await menu('sample-alderwick')
+  await collection();await click('.project button[title="Open Alderwick Castle"]')
   await page.waitForFunction(()=>document.querySelector('#name').textContent==='Alderwick Castle')
   assert.deepEqual((await exportModel()).pieces,alderwick().pieces)
   assert.match(await text('#toast'),/My Alderwick Castle/)
@@ -1212,7 +1269,7 @@ async function colors(){
 
 async function bases(){
   const c=await start()
-  await menu('new')
+  await newSet()
   await fill('#set-name','Tidal pool')
   await fill('#target',1)
   await click('#limit')
@@ -1286,7 +1343,14 @@ async function mobile(){
   await screenshot('mobile-parts')
   await close()
   await tap('#title')
-  await tap('ui-menu-item[value=new]')
+  await tap('ui-menu-item[value=exports]')
+  await visible('.export-file')
+  assert.ok(await page.locator('#modal-content').evaluate(el=>el.scrollWidth<=el.clientWidth))
+  await screenshot('mobile-export')
+  await close()
+  await tap('#title')
+  await tap('ui-menu-item[value=open]')
+  await tap('.collection-tools [data-action=new]')
   await tap('#start-base')
   await tap('[data-base-color="1"]')
   await visible('#base-review img')
@@ -1353,7 +1417,7 @@ async function repeat(){
   await expectCount(32)
   const p=await exportModel()
   assert.equal(p.pieces.filter(q=>q.item==='300321').length,4)
-  await menu('booklet')
+  await exporting('booklet')
   await fill('#first-step',2)
   await fill('#last-step',1)
   await click('#book-form [type=submit]')
@@ -1396,7 +1460,7 @@ async function stages(){
   await visible('#workbench[data-ready=true]')
   await expectCount(2500)
   await screenshot('village-dusk')
-  await menu('open')
+  await collection()
   assert.equal(await page.locator('.project').count(),4,'One own set and three ready-made ones')
   await click('.project button:has-text("Launch pad")')
   await expectCount(2)
@@ -1456,7 +1520,7 @@ async function stages(){
 async function proposals(){
   const c=await start()
   await newProject('My harbor',300,true)
-  await menu('assist')
+  await designKit()
   await fill('#idea','A rotating observatory')
   await fill('#kit-target',120)
   const kit=JSON.parse((await capture(()=>click('#design-kit [type=submit]'),'design-kit.json')).toString())
@@ -1502,7 +1566,7 @@ async function proposals(){
   assert.equal(await text('#name'),'Harbor beacon')
   const saved=await exportModel()
   assert.deepEqual(saved.pieces,create(beacon()).pieces)
-  const packageFile=await capture(()=>menu('portable'),'-interactive.html')
+  const packageFile=await capture(()=>exporting('portable'),'-interactive.html')
   assert.ok(!packageFile.toString().includes('My harbor'))
   await writeFile(resolve(output,'harbor.html'),packageFile)
   await click('#theme');await screenshot('beacon')
@@ -1533,7 +1597,7 @@ async function proposals(){
   await act('next')
   assert.match(await text('#guide'),/Striped tower/)
   await click('#bar [data-action=guide]')
-  await menu('open')
+  await collection()
   assert.equal(await page.locator('.project').count(),4)
   await close()
   await click('#bar [data-action=guide]')
@@ -1544,7 +1608,7 @@ async function proposals(){
 }
 async function portable(){
   const c=await start({offline:true},file)
-  await menu('assist')
+  await designKit()
   await click('#try-beacon')
   await visible('#preview-part canvas')
   await close()
@@ -1642,7 +1706,7 @@ try {
   assert.ok(new URL(url).hostname==='127.0.0.1'||new URL(url).hostname==='localhost')
   browser=await chromium.launch({channel:process.env.CHROME_CHANNEL??'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
   console.log('Checking '+url)
-  for(const test of [orbit,castle,buyParts,buyStores,buyReplace,buyFailures,copies,editor,bases,colors,stages,repeat,mobile,proposals,portable,roundTower,capacity]){
+  for(const test of [orbit,castle,buyParts,buyStores,buyReplace,buyFailures,exporter,copies,editor,bases,colors,stages,repeat,mobile,proposals,portable,roundTower,capacity]){
     if(!process.env.ONLY||process.env.ONLY.split(',').includes(test.name))await test()
   }
   assert.deepEqual(issues,[])
