@@ -12,6 +12,8 @@ import { icon } from './icons.ts'
 import { map } from './map.ts'
 import type { Project } from '../project/format.ts'
 import { pref } from '../project/store.ts'
+import { quantity } from '../project/draft.ts'
+import { track } from '../analytics/analytics.ts'
 import type { Stage } from '../render/stage.ts'
 
 export class Guide {
@@ -24,6 +26,8 @@ export class Guide {
   private board:Board
   private images=new Map<number,string>()
   private built:Built
+  private progress:number
+  private total:number
   private world:Grid
   private isolated=false
   private follow=true
@@ -39,6 +43,8 @@ export class Guide {
     this.guide=organize(model)
     this.board=new Board(model.pieces)
     this.built=new Built(model,pref.get('built.'+model.id))
+    this.progress=this.built.count
+    this.total=quantity(model)
     this.world=grid(model)
     this.key='guide.'+model.id
     let start=0,inner=0
@@ -73,7 +79,12 @@ export class Guide {
   }
   get demonstrating(){return !!this.player?.running}
   stopPlayback(){this.player?.stop()}
-  private record=()=>pref.set('built.'+this.model.id,this.built.save())
+  private record=()=>{
+    pref.set('built.'+this.model.id,this.built.save())
+    // How far along the set is, in quarters
+    if(this.built.count>this.progress)track('steps_built',{share:Math.floor(4*this.built.count/this.total)*25+'%'},true)
+    this.progress=this.built.count
+  }
   overview(at?:number){
     this.player?.close()
     this.player=undefined

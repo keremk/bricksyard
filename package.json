@@ -20,6 +20,8 @@
     "connector": "node connector/index.mjs",
     "booklet": "node tools/booklet.mjs",
     "check:browser": "node tools/browser-check.mjs",
+    "check:analytics": "node tools/analytics-check.mjs",
+    "analytics:dashboard": "node tools/analytics-dashboard.mjs",
     "check:live": "node tools/check-live.mjs",
     "check:site": "node tools/verify-site.mjs",
     "sample:village": "node tools/check-live.mjs --village && node tools/pack-village.mjs",
@@ -33,6 +35,7 @@
   "dependencies": {
     "@ui-sdk/core": "0.1.0-beta.26",
     "@ui-sdk/web": "0.1.0-beta.26",
+    "posthog-js": "1.458.0",
     "three": "0.180.0",
     "zod": "4.6.6"
   },

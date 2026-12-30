@@ -11,8 +11,9 @@ minimumReleaseAgeIgnoreMissingTime: false
 trustLockfile: false
 # Only the registry may supply the packages that our packages depend on.
 blockExoticSubdeps: true
-# No package may run code while it installs. Both of these work without it.
+# No package may run code while it installs. All of these work without it.
 allowBuilds:
+  core-js: false
   esbuild: false
   workerd: false
 saveExact: true

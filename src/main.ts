@@ -15,6 +15,10 @@ import { home,homeShell } from './start/home.ts'
 
 async function start(){
   const params=new URLSearchParams(location.search)
+  if(params.has('privacy')){
+    const {privacy}=await import('./analytics/privacy.ts')
+    return privacy()
+  }
   const link=draftLink()
   const included=embeddedProject()
   const front=!link&&!included&&location.protocol!=='file:'&&!location.hash.startsWith('#design=')&&

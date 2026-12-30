@@ -154,6 +154,7 @@ Both projects use Vite, TypeScript, Three.js 0.180, UI SDK and native Node tests
 | Parts, colors, assemblies and component transforms | [catalog](src/catalog/parts.ts), [prices](src/catalog/stock.ts), [layout](src/parts/layout.ts) |
 | Connections, grouping, stages, instructions and purchasing | [build](src/build), [castle authoring](src/sets/alderwick.ts) |
 | Interaction, camera, environment, finished surfaces and shaders | [desk](src/interface/desk.ts), [builder](src/interface/builder.ts), [render](src/render), [shaders](src/shaders) |
+| Visit counts, consent banner and privacy notice | [analytics](src/analytics), [events and dashboard](docs/analytics.md) |
 | Optional design exchange and offline packaging | [connector](connector/tools.mjs), [design parser](src/build/design.ts), [portable guide](src/project/portable.ts), [build tool](tools/offline.mjs) |
 
 ## Verification and sources
@@ -163,12 +164,13 @@ pnpm test
 pnpm build
 pnpm sample
 pnpm check:browser
+pnpm check:analytics
 pnpm check:live
 pnpm check:live --mobile
 pnpm sample:village
 ```
 
-The browser check uses an isolated profile in an existing Chrome browser and a temporary loopback preview on port 5192. The live test and village replay need the two local servers above. Run `pnpm check:live --village --edit-village` to test a complete rebuild, change one window and verify an offline export. See the [independent geometry and catalog checks](docs/build-checks.md).
+The browser check uses an isolated profile in an existing Chrome browser and a temporary loopback preview on port 5192. The live test and village replay need the two local servers above. Run `pnpm check:live --village --edit-village` to test a complete rebuild, change one window and verify an offline export. See the [independent geometry and catalog checks](docs/build-checks.md). `pnpm check:analytics` reads what the site would send to PostHog, without sending it. See [what is counted](docs/analytics.md).
 
 - [Supplier and fulfillment research](docs/sourcing/README.md) and [illustrated supplier report](output/pdf/creator-sourcing.pdf)
 - [Seven US inventory checks](docs/sourcing/retail-summary.csv), [48 retail observations](docs/sourcing/us-elements.csv) and [49 comparable inventories](docs/sourcing/references.csv)

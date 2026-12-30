@@ -19,6 +19,7 @@ import { orderView } from './buy-order.ts'
 import { partsView } from './buy-parts.ts'
 import { amount,storesView } from './buy-stores.ts'
 import { replacements } from './replacements.ts'
+import { track } from '../analytics/analytics.ts'
 
 export type Store='lego'|'service'
 export type Step='parts'|'stores'|'order'
@@ -250,6 +251,8 @@ export class Buying {
     await Promise.all([lego,service])
     if(!live())return
     this.busy=false
+    const silent=(['lego','service'] as const).filter(s=>this.errors[s]||kept.includes(s))
+    track('prices_checked',{country:market.split('-').at(-1)||'other',failed:silent.join(' and ')||'none'})
     if(this.step==='order')this.step=this.steps.includes('stores')?'stores':'order'
     if(this.step!=='parts')void this.plan()
     this.draw()
@@ -346,6 +349,7 @@ export class Buying {
   }
   downloaded(store:Store,n:number,lines:Line[]){
     this.files.saved[store].add(n)
+    track('order_downloaded',{store},true)
     if(store==='lego')this.remember({picked:this.basket?.key,lines:lines.map(l=>[l.part.id,l.need])})
     this.draw()
   }
@@ -514,6 +518,7 @@ export class Buying {
           const earlier=this.swapped(id),ids=uses(this.bench.project(),id)
           const error=this.bench.replace(id,to)
           if(error)return error
+          track('part_replaced',{})
           // A second swap still knows the part the piece started with.
           for(const s of earlier)for(const n of s.ids)ids.delete(n)
           const made=[...earlier.map(s=>({...s,to})),...ids.size?[{from:line.part,to,ids}]:[]]

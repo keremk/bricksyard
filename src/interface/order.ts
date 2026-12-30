@@ -9,6 +9,7 @@ import { download,filename } from '../project/transfer.ts'
 import { $,check,closeDialog,escape,money,number,openDialog,picker,search,picture,pieceQuantity,type UiCheckboxElement,type UiSelectElement } from './controls.ts'
 import { icon } from './icons.ts'
 import { uses } from './uses.ts'
+import { track } from '../analytics/analytics.ts'
 
 const key=(p:Project)=>'owned.'+p.id
 function load(p:Project){
@@ -218,7 +219,10 @@ export function orders(p:Project,onChange:()=>void,locate:(id:number)=>void,shop
     const target=(e.target as Element).closest<HTMLElement>('[data-locate]')
     if(target){closeDialog();locate(Number(target.dataset.locate))}
   }
-  $('#checklist').onclick=()=>download(checklist(current),code+'-checklist.csv','text/csv')
+  $('#checklist').onclick=()=>{
+    download(checklist(current),code+'-checklist.csv','text/csv')
+    track('set_exported',{file:'checklist'})
+  }
   term.oninput=draw
   missing.onchange=draw
   inventory()

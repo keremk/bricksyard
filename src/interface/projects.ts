@@ -6,6 +6,7 @@ import { baseControls,setupBase } from './base.ts'
 import type { Molds } from '../render/molds.ts'
 import { $,check,closeDialog,divider,escape,number,openDialog,row,type UiCheckboxElement } from './controls.ts'
 import { icon } from './icons.ts'
+import { privacyLinks } from '../analytics/analytics.ts'
 
 // Only what concerns the open set. Sets joins on phones, where the path to it
 // doesn't fit in the top bar, and Paste when something is copied.
@@ -95,5 +96,6 @@ export function help(){
     <p>Prices last 15 minutes and don’t reserve stock. Check them again after you change parts. You order and pay on the store’s own site. Bricks Yard never asks for your address or card.</p>
     <p>The editor checks grid alignment, collisions and vertical stud support. It does not simulate weight, clutch strength, or every possible assembly sequence. Test complex structures and hinges in real bricks. Minifigure prints are illustrative. Export the LDraw model for fit review. Use the parts list for the exact order IDs.</p>
     <p>Bricks Yard is independent of the LEGO Group. The library uses selected shape and color listings from LEGO Pick a Brick and Rebrickable. Library estimates use US prices. Buy bricks checks regional prices. Review stock and quantities at the store.</p>
-    <p>Shaped geometry is adapted from the LDraw.org Parts Library. <a target="_blank" rel="noopener" href="${asset('ldraw-credits.txt')}">LDraw authors & licenses</a> · <a target="_blank" rel="noopener" href="${asset('third-party.txt')}">Software credits</a></p>`,'help')
+    <p>Shaped geometry is adapted from the LDraw.org Parts Library. <a target="_blank" rel="noopener" href="${asset('ldraw-credits.txt')}">LDraw authors & licenses</a> · <a target="_blank" rel="noopener" href="${asset('third-party.txt')}">Software credits</a></p>
+    ${privacyLinks()}`,'help')
 }

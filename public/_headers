@@ -1,7 +1,7 @@
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
-  Content-Security-Policy: default-src 'self'; connect-src 'self' wss://bricksyard.app; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; connect-src 'self' wss://bricksyard.app https://eu.i.posthog.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'
   Permissions-Policy: microphone=(), camera=(), geolocation=()
 
 # Assembly files run inside an opaque sandbox with no access to the site or the network.

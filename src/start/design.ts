@@ -5,6 +5,7 @@ import { connectedApps,rememberApp,type App } from '../project/connected.ts'
 import { $,closeDialog,escape,openDialog,dialogOpen,number,picker,type UiSelectElement } from '../interface/controls.ts'
 import { icon } from '../interface/icons.ts'
 import { draftLink } from '../live/connection.ts'
+import { track } from '../analytics/analytics.ts'
 import { apps,appOf,online,web } from './apps.ts'
 import { keepLaunch,openBeside } from './launch.ts'
 import './design.css'
@@ -25,6 +26,8 @@ export function designWithAI(source?:Project,initial=2500,shot?:Shot){
       <div class="actions"><a class="primary" href="https://bricksyard.app/?design" ${web}>Open Bricks Yard ${icon('right',16)}</a></div>`)
     return
   }
+  const kind=source?'change':'new'
+  track('design_opened',{kind})
   const title=source?'What would you like to change?':'What would you like to build?'
   const desktop=matchMedia('(hover: hover)').matches
   const previous=last?.id===source?.id?last:undefined
@@ -122,6 +125,7 @@ export function designWithAI(source?:Project,initial=2500,shot?:Shot){
     for(const section of every('[data-step]'))section.hidden=section.dataset.step!==step
     $('ui-dialog-title').textContent=step==='wish'?title:'Connect '+app.name
     $('#modal-content').scrollTop=0
+    if(step==='connect')track('connect_opened',{app:app.id})
   }
   wish.oninput=update
   count.oninput=rule.onchange=update
@@ -179,6 +183,7 @@ export function designWithAI(source?:Project,initial=2500,shot?:Shot){
         photo:/\b(drawing|sketch|photo|picture|image)s?\b/i.test(wish.value),
         source:source?.id,shot,back:source?location.pathname+location.search:undefined})
       beside?.go(target.open+encodeURIComponent(text))
+      track('design_sent',{app:target.id,kind})
       closeDialog()
       // The development site can show a draft of the public connector, too.
       const cloud=import.meta.env.DEV&&address.hostname==='bricksyard.app'
@@ -221,6 +226,7 @@ function addBeside(e:MouseEvent,add:HTMLAnchorElement){
 // Also for the setup steps that the live page shows
 export function connectApp(id:App){
   const {name,connect,add}=appOf(id)
+  track('connect_opened',{app:id})
   openDialog('Connect '+name,`<div id="agent-form">${connect}
     ${add?`<div class="actions"><span></span><a class="primary" id="add" href="${escape(add)}" ${web}>Add to Claude</a></div>`:''}
     <p id="agent-status" role="status" hidden></p><textarea id="prompt-text" hidden readonly aria-label="Text to copy"></textarea></div>`,'design-dialog')

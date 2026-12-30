@@ -8,6 +8,7 @@ __pycache__/
 .cloudflare/
 .wrangler/
 .deploy.vars
+.publish.vars
 .dev.vars*
 .env*
 connector/dist/

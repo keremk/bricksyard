@@ -4,6 +4,7 @@ import { download,filename } from '../project/transfer.ts'
 import { plan } from '../build/guide.ts'
 import { booklet } from '../booklet/booklet.ts'
 import { $,closeDialog,dialogOpen,number,openDialog,picker,type Choice,type UiSelectElement } from './controls.ts'
+import { track } from '../analytics/analytics.ts'
 
 export function printGuide(model:Project,molds:Molds,notify:(message:string)=>void,at=0) {
   const {steps}=plan(model)
@@ -71,6 +72,7 @@ export function printGuide(model:Project,molds:Molds,notify:(message:string)=>vo
       })
       if(!active())return
       download(data,filename(model)+'-guide-'+start+'-'+end+'.html','text/html;charset=utf-8')
+      track('set_exported',{file:'booklet'})
       closeDialog()
       notify('Guide saved. Open it in your browser to print.')
     }catch(e){

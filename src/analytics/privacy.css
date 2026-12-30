@@ -1,0 +1,15 @@
+/* The portable file keeps all styles in one sheet, so these apply to the notice only. */
+body:has(#privacy){overflow:auto;background:var(--panel)}
+#app:has(#privacy){display:block;height:auto}
+#privacy #bar{position:sticky;top:0}
+#privacy .brand{display:flex;align-items:center;color:inherit;text-decoration:none}
+#privacy article{max-width:700px;margin:0 auto;padding:clamp(28px,5vw,60px) 22px 60px;font-size:16px;font-weight:450;line-height:1.6;user-select:text}
+#privacy h1{font-size:clamp(32px,5vw,46px);line-height:1.1;letter-spacing:-.045em}
+#privacy h2{margin:36px 0 4px;font-size:20px}
+#privacy p{margin:11px 0;color:color-mix(in srgb,var(--ink) 86%,var(--panel));text-wrap:pretty}
+#privacy h1+p{color:var(--secondary)}
+#privacy b{color:var(--ink)}
+#privacy .privacy-links{margin-top:30px}
+#privacy .privacy-links button{color:var(--emphasis)}
+/* The text makes room while the banner is open. */
+@media(min-width:761px) and (max-width:1480px){:root:has(#analytics-banner) #privacy article{margin-right:384px}}

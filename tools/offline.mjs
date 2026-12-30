@@ -3,6 +3,7 @@ import { box } from './box.mjs'
 // and produce an independent file:// copy that never needs a local server.
 import { build } from 'vite'
 import { mkdir,readFile,writeFile } from 'node:fs/promises'
+import { dirname,resolve } from 'node:path'
 import assert from 'node:assert/strict'
 import { sheets,pageSize } from '../src/catalog/pictures.ts'
 import { portablePage,attachModel } from '../src/project/portable.ts'
@@ -10,8 +11,14 @@ import { alderwick } from '../src/sets/alderwick.ts'
 import { porto } from '../src/sets/porto.ts'
 import { towerStudy } from './tower.mjs'
 
+// The portable file and the guides made from it send and ask nothing for analytics.
+const quiet={
+  name:'offline-analytics',enforce:'pre',
+  resolveId:(source,importer)=>importer&&resolve(dirname(importer),source)===resolve('src/analytics/analytics.ts')?
+    resolve('src/analytics/analytics-offline.ts'):null
+}
 const { output }=await build({
-  configFile:false,plugins:[box({embed:true})],publicDir:false,logLevel:'error',base:'./',
+  configFile:false,plugins:[box({embed:true}),quiet],publicDir:false,logLevel:'error',base:'./',
   build:{write:false,assetsInlineLimit:Number.MAX_SAFE_INTEGER,modulePreload:false,cssCodeSplit:false,
     rollupOptions:{input:'src/main.ts',output:{inlineDynamicImports:true}}}
 })
@@ -20,6 +27,7 @@ const css=output.filter(x=>x.fileName.endsWith('.css'))
 assert.equal(chunks.length,1)
 assert.equal(chunks[0].imports.length,0)
 assert.equal(css.length,1)
+assert.ok(!chunks[0].code.includes('i.posthog.com'),'The portable file must not contain the analytics.')
 assert.equal(output.length,2,'A new resource needs to be embedded in the portable file.')
 const types={webp:'image/webp',svg:'image/svg+xml',bin:'application/octet-stream',txt:'text/plain;charset=utf-8'}
 const names=['mark.svg','molds.bin','inspect.bin','ldraw-credits.txt','third-party.txt',

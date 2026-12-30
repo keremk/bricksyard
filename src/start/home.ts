@@ -11,6 +11,7 @@ import { settings } from '../interface/projects.ts'
 import { icon } from '../interface/icons.ts'
 import { themeButton,themes } from '../interface/theme.ts'
 import { designWithAI } from './design.ts'
+import { privacyLinks,track,trackPage,type Events } from '../analytics/analytics.ts'
 import './home.css'
 
 // The front page asks a question about each ready-made set, in this order.
@@ -62,6 +63,7 @@ export const homeShell=`<section class="start" id="start">
 
 export function home(stage:Stage,store:Projects,params:URLSearchParams){
   document.title='Bricks Yard · Design your own brick set'
+  trackPage('home')
   let index=Math.max(0,showcase.findIndex(s=>s.sample.id===params.get('show')))
   const show=()=>{
     const {sample,question:[wish,twist]}=showcase[index],model=sample.make()
@@ -80,12 +82,13 @@ export function home(stage:Stage,store:Projects,params:URLSearchParams){
       p.limit=limit
       p.pieces=pieces
       if(pieces.length)p.stages.unshift('Base')
-      void openSaved(p)
+      void openSaved(p,'by_hand')
       return ''
     },false,stage.molds)
   }
-  async function openSaved(p:Project){
+  async function openSaved(p:Project,how:Events['set_created']['how']){
     await store.keep(p)
+    track('set_created',{how})
     if(!store.canSave){
       // A file download still works if browser storage is disabled.
       exportProject(p)
@@ -160,6 +163,7 @@ export function home(stage:Stage,store:Projects,params:URLSearchParams){
       <section>${icon('book',23)}<div><h3>Build it for real</h3><p>Compare prices, swap any brick you can’t get and place your order. Then clear the table and follow the steps.</p></div></section>
       <small>Saved sets stay in this browser. Live drafts expire after 30 days without changes. This independent project is unaffiliated with the LEGO Group.</small>
       <div class="actions"><button id="begin-design" class="primary">Dream up a set ${icon('right',16)}</button></div>
+      ${privacyLinks()}
     </div>`,'intro')
     $('#begin-design').onclick=create
   }
@@ -173,8 +177,8 @@ export function home(stage:Stage,store:Projects,params:URLSearchParams){
       const data=JSON.parse(await file.text())
       if(data?.format===designFormat){
         const {assist}=await import('../interface/assist.ts')
-        await assist({materials:stage.molds,target:2500,data,open:p=>void openSaved(p)})
-      }else await openSaved(parse(data))
+        await assist({materials:stage.molds,target:2500,data,open:p=>void openSaved(p,'design_file')})
+      }else await openSaved(parse(data),'file')
     }catch{openDialog('Couldn’t open this file','<p>Choose a project file from Bricks Yard or a design file from your AI assistant.</p><div class="actions"><button data-action="import" class="outline">Choose a file</button></div>')}
   }
   $('#dialog').addEventListener('click',e=>{

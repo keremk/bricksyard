@@ -80,6 +80,7 @@ For contributors: approvals can be remembered by tool name, so a new or renamed 
 - Cloudflare stores the draft, its layout, optional form replies, any initial model and bounded assembly history. An inactive draft expires 30 days after its last change. Local browser projects and downloaded files are independent. Ownership quantities remain in that browser.
 - One Cloudflare Durable Object coordinates a project's revisions and browser connections. A second object counts new projects using daily address hashes. The pilot allows up to 300 new projects across the service per UTC day, up to 100 from one address and 600 project calls per draft per day. See [limits](../connector/limits.ts).
 - Assembly code runs in a short-lived worker inside a sandboxed frame with an opaque origin and network access disabled. The website revalidates the returned model using its own catalog and placement checks. The main page and Cloudflare Worker never import the agent's construction modules. `look` returns a rendered view of the model, with the owner's camera restored afterward.
+- Website analytics never receive a request, or the name, ID or link of a draft. See [what is counted](analytics.md) and the [privacy notice](https://bricksyard.app/?privacy).
 - The [file-based importer](ai-designs.md) still works for local JSON exchanges. An offline HTML guide contains the chosen model and the editor. Online collaboration requires reopening a project in the website.
 
 ## Reproducing Porto Lume

@@ -31,6 +31,8 @@ import { net,orders } from './order.ts'
 import { Buying } from './buying.ts'
 import { themes } from './theme.ts'
 import { glide } from './glide.ts'
+import { editKind } from '../project/edit.ts'
+import { track,trackPage } from '../analytics/analytics.ts'
 
 const compact=matchMedia('(max-width: 760px)')
 // Addresses that ask for something once. A reload opens the set as it is.
@@ -98,7 +100,10 @@ export class Desk {
       const {assist}=await import('./assist.ts')
       await assist({
         materials:this.stage.molds,target,data,hash,
-        open:p=>this.open(p)
+        open:p=>{
+          this.open(p)
+          track('set_created',{how:'design_file'})
+        }
       })
     }catch(error){
       console.warn(error)
@@ -157,6 +162,10 @@ export class Desk {
     for(const [key,value] of new URLSearchParams(setLink(this.draft.model.id)))url.searchParams.set(key,value)
     try{history.replaceState(null,'',url)}catch{/* Some file URL viewers disallow this. */}
   }
+  // One page can turn into another in several steps. Count only where they end.
+  private page(){
+    queueMicrotask(()=>trackPage(this.buying?'buy':this.guide?'instructions':'build',this.draft.model.id))
+  }
   private find(id:string){return sampleOf(id)?.make()??this.store.find(id)}
   private open(p:Project) {
     this.buying?.close()
@@ -178,6 +187,7 @@ export class Desk {
     else {this.store.use(p.id);this.saved()}
     this.details()
     this.route()
+    this.page()
   }
   private saved(){
     if(isSample(this.draft.model)){
@@ -193,6 +203,8 @@ export class Desk {
     this.store.keep(p).then(()=>{if(p===this.draft.model)this.saved()})
   }
   private changed=(model:Project)=>{
+    // Undo and redo are not another edit.
+    if(this.draft.previous&&!this.draft.redoable)track('set_edited',{what:editKind(this.draft.previous,model)},true)
     if(isSample(model)){
       model=beginCopy(this.draft,this.store)
       // The buying panel says so itself, next to what changed.
@@ -265,6 +277,7 @@ export class Desk {
       $('#drawer').hidden=compact.matches||!this.prevOpen
     }
     this.updateBridge()
+    this.page()
   }
   private full(){
     this.focusMode=!this.focusMode
@@ -380,8 +393,10 @@ export class Desk {
         this.editor.disabled=false
         view.close()
         $('#bar .buy-button').focus({preventScroll:true})
+        this.page()
       }
     })
+    this.page()
   }
   private locate(id:number){
     const piece=this.draft.find(id)
@@ -447,6 +462,7 @@ export class Desk {
           if(!name)return 'Give this set a name'
           if(limit&&target<g.count)return 'Raise the limit to include every piece.'
           this.store.keep({...p,name,target,limit}).then(()=>{
+            track('set_created',{how:'selection'})
             this.notify(this.store.canSave?'Saved in Sets':'Kept in this tab only. Download a copy from Sets.')
           })
           this.store.use(model.id)
@@ -480,6 +496,7 @@ export class Desk {
           p.stages.unshift('Base')
         }
         this.open(p)
+        track('set_created',{how:'by_hand'})
         if(compact.matches)$('#drawer').hidden=!!pieces.length
         return ''
       },false,stage.molds);break
@@ -495,11 +512,14 @@ export class Desk {
         b.highlight(ids)
       });break
       case 'assist':void this.propose();break
-      case 'copy-set':this.open({...model,id:newId(),name:model.name.slice(0,73)+' copy',revision:0});break
+      case 'copy-set':
+        this.open({...model,id:newId(),name:model.name.slice(0,73)+' copy',revision:0})
+        track('set_created',{how:'copy'})
+        break
       case 'sets':case 'open':projects(this.store,model,stage.molds);break
       case 'import':closeDialog();$('#file').click();break
       case 'exports':exportFiles(model);break
-      case 'export':exportProject(model);break
+      case 'export':exportProject(model);track('set_exported',{file:'project'});break
       case 'portable':{
         if(!model.pieces.length){this.notify('Add a brick to start your guide.');return}
         if(this.savingGuide)break
@@ -507,12 +527,13 @@ export class Desk {
         this.notify('Preparing your offline guide…')
         makePortable(model).then(html=>{
           download(html,filename(model)+'-interactive.html','text/html;charset=utf-8')
+          track('set_exported',{file:'guide'})
           this.notify('Open the HTML file in a browser to build offline.')
         }).catch(e=>this.notify(e instanceof Error?e.message:'Could not prepare this guide.'))
           .finally(()=>{this.savingGuide=false})
         break
       }
-      case 'ldraw':download(ldraw(model),filename(model)+'.ldr');break
+      case 'ldraw':download(ldraw(model),filename(model)+'.ldr');track('set_exported',{file:'ldraw'});break
       case 'booklet':printGuide(model,stage.molds,this.notify,this.guide?this.guide.index+1:0);break
       case 'photo':{
         if(this.savingPhoto)break
@@ -522,6 +543,7 @@ export class Desk {
         this.notify('Finishing the image…')
         stage.photograph().then(blob=>{
           download(blob,filename(model)+'.png')
+          track('set_exported',{file:'picture'})
           this.notify('Image ready')
         }).catch(e=>this.notify(e.message)).finally(()=>{
           this.savingPhoto=false
@@ -602,6 +624,7 @@ export class Desk {
         if(data?.format===designFormat)await this.propose(data)
         else{
           this.open(parse(data))
+          track('set_created',{how:'file'})
           this.notify('Project imported as a new set')
         }
       }catch(e){this.notify(e instanceof Error&&!(e instanceof SyntaxError)?e.message:'Choose a Bricks Yard JSON file.')}

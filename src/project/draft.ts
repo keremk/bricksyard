@@ -34,6 +34,8 @@ export class Draft {
     this.past=this.past.map(move)
     this.future=this.future.map(move)
   }
+  // The set before the latest edit
+  get previous(){return this.past.at(-1)}
   get undoable(){return !!this.past.length}
   get redoable(){return !!this.future.length}
   find(id:number){return this.model.pieces.find(p=>p.id===id)}

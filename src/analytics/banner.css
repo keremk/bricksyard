@@ -1,0 +1,39 @@
+/* The top right corner, under the header and whatever sits there. The bottom holds the controls. */
+#analytics-banner{
+  --top:clamp(74px,calc(4.6vh + 58px),122px);
+  position:fixed;z-index:8;top:var(--top);right:20px;width:344px;max-height:calc(100dvh - var(--top) - 12px);
+  padding:17px 19px;overflow:auto;color:var(--ink);background:var(--panel);border-radius:14px;box-shadow:var(--pop);
+  font-size:14px;line-height:1.45;user-select:text
+}
+#analytics-banner p{color:color-mix(in srgb,var(--ink) 86%,var(--panel));text-wrap:pretty}
+#analytics-banner a{color:var(--ink)}
+#analytics-banner div{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+/* In the editor it hangs below the view cube, and makes way for the selected part. */
+:root:has(#bench) #analytics-banner{--top:calc(var(--bar) + var(--inset) + 154px);right:var(--inset)}
+:root:has(#editor:not([hidden])) #analytics-banner{right:calc(var(--inset) + 275px)}
+/* An AI app may cover the right side of this window. */
+:root:has(#live-top) #analytics-banner{--top:calc(var(--bar) + 23px);left:23px;right:auto}
+:root:has(#privacy) #analytics-banner{--top:calc(var(--bar) + 20px)}
+.privacy-links{display:flex;flex-wrap:wrap;gap:0 20px}
+.privacy-links>:is(a,button){display:inline-flex;align-items:center;min-height:40px;font-weight:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px}
+/* Small windows have no room below the view cube. Leave the toolbar free, or cover the model beside a shopping list. */
+@media(max-width:760px),(max-height:540px){
+  :root #analytics-banner{--top:calc(var(--bar) + 10px)}
+  :root:has(#bench) #analytics-banner{--top:calc(var(--bar) + 10px)}
+}
+@media(max-width:760px) and (min-height:541px){
+  :root:has(#bench):not(:has(#buying:not([hidden]))) #analytics-banner{--top:calc(var(--bar) + 63px)}
+}
+@media(max-width:760px){
+  :root:has(#editor:not([hidden])) #analytics-banner{right:var(--inset)}
+}
+@media(max-width:560px){
+  :root:has(#app) #analytics-banner{left:10px;right:10px;width:auto;padding:15px 17px}
+}
+/* On a narrow front page the question and its button come first. Stay above the set switcher. */
+@media(max-width:760px) and (orientation:portrait),(max-width:499px){
+  :root:has(#start) #analytics-banner{
+    top:auto;bottom:calc(92px + env(safe-area-inset-bottom));max-height:calc(100dvh - 332px - env(safe-area-inset-bottom))
+  }
+}
+@media print{#analytics-banner{display:none}}

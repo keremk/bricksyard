@@ -11,6 +11,7 @@ import { $,escape,modal,number } from '../interface/controls.ts'
 import { icon } from '../interface/icons.ts'
 import { themeButton,themes } from '../interface/theme.ts'
 import { asset } from '../assets.ts'
+import { track,trackPage,type Events } from '../analytics/analytics.ts'
 import { follow } from './connection.ts'
 import { build } from './box.ts'
 import { changes,summary } from './changes.ts'
@@ -62,6 +63,9 @@ export function livePage(link:{id:string;key:string},stage:Stage,store:Projects)
   // The app that was opened, and the one who answers there
   const place=()=>app?.name??(current?.by?apps.find(a=>a.agent===current!.by)!.name:'your chat')
   const agent=()=>current?.by??app?.agent??'Your agent'
+  trackPage('live','own')
+  const progress=(step:Events['design_progress']['step'])=>track('design_progress',{step,
+    app:app?.id??apps.find(a=>a.agent===current?.by)?.id??'other',kind:current?.seed?.pieces.length?'change':'new'})
   stage.grid(0)
   stage.nav.steady=true
   $('#loading').hidden=true
@@ -69,7 +73,11 @@ export function livePage(link:{id:string;key:string},stage:Stage,store:Projects)
   $('#live-plus').onclick=()=>stage.nav.magnify(1.25)
   $('#live-minus').onclick=()=>stage.nav.magnify(.8)
   themes(theme=>stage.lightAt(theme==='dark'?'dusk':'day'))
-  $('#live-download').onclick=()=>{if(model)exportProject(model)}
+  $('#live-download').onclick=()=>{
+    if(!model)return
+    exportProject(model)
+    track('set_exported',{file:'project'})
+  }
   $('#live-open').onclick=()=>{
     if(!model)return
     if(!store.canSave){exportProject(model);return}
@@ -149,6 +157,7 @@ export function livePage(link:{id:string;key:string},stage:Stage,store:Projects)
     if(launch?.request){
       launch={...launch,request:undefined}
       keepLaunch(launch)
+      progress('connected')
     }
     say('Connected',current?.seed?.pieces.length?agent()+' is looking at your set':agent()+' is planning your set','Keep this window open.')
   }
@@ -157,6 +166,8 @@ export function livePage(link:{id:string;key:string},stage:Stage,store:Projects)
     if(draft.by)recognize(draft.by)
     current=draft
     const {phase,target,title,about,layout}=draft
+    // A reload shows an earlier step again. Count only the news that arrives here.
+    if(previous&&previous.phase!==phase&&phase!=='brief')progress(phase)
     // An empty set is a new one.
     const seed=draft.seed?.pieces.length?draft.seed:undefined
     document.title=title+' · Bricks Yard'
