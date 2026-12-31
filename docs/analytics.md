@@ -75,6 +75,10 @@ pnpm analytics:dashboard
 
 The first command runs each query and changes nothing. The second one also creates or updates the **Bricks Yard** dashboard and prints its address. It finds charts by name and overwrites edits made in PostHog.
 
+The numbers at the top count the people who opened Design with AI or Modify with AI, and those who sent a request. Each person counts once in the period.
+
+Visits by country has a row for visits without a country. PostHog [removes the IP address](https://posthog.com/docs/privacy/data-collection) of visitors who haven't chosen Yes before it looks up the country.
+
 The site hides the referrer between its own pages, so the table of referrers asks for the one a visit started with.
 
 Both read `POSTHOG_PERSONAL_API_KEY` from `.publish.vars`, which Git ignores, or from the environment. Copy `.publish.vars.example` to start. The key is a [personal API key](https://posthog.com/docs/api) limited to the project, with Dashboard: Write, Insight: Write, Query: Read and Project: Read. The key of another site in the same project works, too.

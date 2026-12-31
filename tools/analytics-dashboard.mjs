@@ -71,12 +71,43 @@ const table = (query) => ({
 });
 
 const visits = (name = "Visits", properties = []) => series("$pageview", { math: "unique_session", name, properties });
+// Each person counts once in the whole period, however often they tried.
+const people = (event, kind) =>
+  trends([series(event, { math: "dau", name: "People", properties: [is("kind", kind)] })], { display: "BoldNumber" });
 const byEvent = (property) => ({ breakdown: property, breakdown_type: "event" });
 
 /* ── the charts, in dashboard order (12 columns) ── */
 
 const week = { interval: "week", dateFrom: "-90d", display: "ActionsBar" };
 const CHARTS = [
+  {
+    name: "People who opened Design with AI",
+    description: "Tried to build a new set with AI in the last 30 days. Visitors who chose Yes only.",
+    width: 3,
+    height: 3,
+    query: people("design_opened", "new"),
+  },
+  {
+    name: "People who sent a new set to AI",
+    description: "Went on from Design with AI to an AI app in the last 30 days. Visitors who chose Yes only.",
+    width: 3,
+    height: 3,
+    query: people("design_sent", "new"),
+  },
+  {
+    name: "People who opened Modify with AI",
+    description: "Tried to change a set with AI in the last 30 days. Visitors who chose Yes only.",
+    width: 3,
+    height: 3,
+    query: people("design_opened", "change"),
+  },
+  {
+    name: "People who sent a change to AI",
+    description: "Went on from Modify with AI to an AI app in the last 30 days. Visitors who chose Yes only.",
+    width: 3,
+    height: 3,
+    query: people("design_sent", "change"),
+  },
   {
     name: "Bricks Yard visits by channel",
     description: "Visits to bricksyard.app per week, split by where visitors came from.",
@@ -97,8 +128,23 @@ const CHARTS = [
     name: "Bricks Yard unique visitors per day",
     description:
       "Different browsers that visited each day, last 30 days. A visitor who has not answered the banner gets a new code every day, so add up days with care. One who opens several pages before clicking Yes can be counted twice that day.",
-    width: 12,
+    width: 6,
     query: trends([series("$pageview", { math: "dau", name: "Unique visitors" })]),
+  },
+  {
+    name: "Bricks Yard visits by country",
+    description:
+      "Visits in the last 30 days by country, and how many of them opened Design or Modify with AI. PostHog finds no country for visitors who have not chosen Yes.",
+    width: 6,
+    query: table(`
+      SELECT coalesce(nullIf(properties.$geoip_country_name, ''), 'Not known (did not choose Yes)') AS country,
+        uniqIf($session_id, event = '$pageview') AS visits,
+        uniqIf($session_id, event = 'design_opened') AS opened_ai
+      FROM events
+      WHERE event IN ('$pageview', 'design_opened') AND ${RECENT_SQL}
+      GROUP BY country
+      ORDER BY visits DESC
+      LIMIT 250`),
   },
   {
     name: "Bricks Yard visits by page",
